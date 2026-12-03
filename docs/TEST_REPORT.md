@@ -14,7 +14,7 @@ Os seis bytes finais foram conferidos no BIN como três ponteiros little-endian 
 
 ## Ainda não medido
 
-O Stella 7.0c abriu a ROM em modo debugger e permaneceu responsivo, mas o canal de automação de janelas não estava disponível para inspecionar a tela ou emitir comandos do debugger. Portanto não se afirma a imagem estável, as transições observadas, o breakpoint de falha ou 10.000 frames.
+O teste padrão foi reduzido para 1.800 frames por decisão do usuário. O Stella 7.0c abriu a ROM em modo debugger e permaneceu responsivo; a execução final pelo `@Computer` ainda deve registrar a imagem, as transições, o breakpoint de falha e `_fCount`.
 
 ## Limitações
 

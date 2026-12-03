@@ -8,4 +8,4 @@
 - Stella: 7.0c Windows ZIP, SHA-256 local `44102ccf8af74b021cf143db346e561c5d6ed2a2e91d79ee6d3c99d7c42f4653`; o release consultado não publica digest.
 - CI e build local são independentes de instalação por pacote.
 
-O estado só deve ser marcado `COMPLETED` após a revisão da ROM no Stella, a evidência dos 10.000 frames e a aprovação do usuário para integração.
+O teste de longa duração foi reduzido por decisão do usuário para 1.800 frames; o estado só deve ser marcado `COMPLETED` após a revisão da ROM no Stella, a evidência desse teste e a aprovação do usuário para integração.
