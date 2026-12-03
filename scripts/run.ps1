@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [switch]$Debug,
+    [switch]$Debugger,
     [string]$StellaPath = $env:STELLA_PATH
 )
 $ErrorActionPreference = 'Stop'
@@ -15,6 +15,6 @@ if ([string]::IsNullOrWhiteSpace($StellaPath)) {
 }
 if ([string]::IsNullOrWhiteSpace($StellaPath) -or -not (Test-Path -LiteralPath $StellaPath)) { throw 'Stella não encontrado.' }
 $args = @()
-if ($Debug) { $args += '-debug' }
+if ($Debugger) { $args += '-debug' }
 $args += $rom
 Start-Process -FilePath $StellaPath -ArgumentList $args -WorkingDirectory (Split-Path $StellaPath) -Wait

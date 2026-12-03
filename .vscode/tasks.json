@@ -20,7 +20,7 @@
       "label": "Skate Action: debug Stella",
       "type": "shell",
       "command": "powershell.exe",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Debug"],
+      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Debugger"],
       "dependsOn": "Skate Action: build diagnostic ROM",
       "problemMatcher": []
     }

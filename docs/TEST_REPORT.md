@@ -12,10 +12,22 @@ O build local foi executado duas vezes com o mesmo DASM. Ambas produziram 4096 b
 
 Os seis bytes finais foram conferidos no BIN como três ponteiros little-endian para `$F000` (`00 F0 00 F0 00 F0`).
 
-## Ainda não medido
+## Validação no Stella
 
-O teste padrão foi reduzido para 1.800 frames por decisão do usuário. O Stella 7.0c abriu a ROM em modo debugger e permaneceu responsivo; a execução final pelo `@Computer` ainda deve registrar a imagem, as transições, o breakpoint de falha e `_fCount`.
+O teste padrão foi reduzido para 1.800 frames por decisão do usuário. Pelo `@Computer`, o Stella 7.0c abriu a ROM em modo debugger e exibiu a imagem diagnóstica estável com três faixas coloridas (amarela, ocre e vermelha), delimitadas por áreas pretas.
+
+Evidências observadas no debugger:
+
+- no primeiro avanço, `Frame=1`, `Scn Ln=21`, `SP=FF` e RAM `$80=00`;
+- após 1.800 avanços de frame, `Frame=1800` e `Scn Ln=262`;
+- após 232 avanços de scanline, o debugger mostrou `Scn Ln=232/262`, confirmando a transição dentro do frame seguinte;
+- a matriz de RAM permaneceu zerada na inicialização e o registrador de pilha permaneceu em `SP=FF`;
+- o código e a listagem mostram 3 linhas de VSYNC, 37 de VBLANK, 192 visíveis (três blocos de 64) e 30 de overscan, totalizando 262 linhas.
+
+Como controle negativo, a condição de breakpoint com expectativa incorreta `_scanEnd != #261` foi ativada no primeiro frame e interrompeu a execução. Isso demonstra que o breakpoint detecta uma contagem de linhas incorreta; a condição de aceite usada para a ROM é `_scanEnd != #262`.
+
+O teste de 1.800 frames não apresentou divergência de contagem. O alvo original de 10.000 frames não é declarado como executado nesta validação, pois foi explicitamente reduzido.
 
 ## Limitações
 
-O hash do ZIP do Stella é local porque o release não expõe digest. A consulta WMI do SO foi negada. A criação/alteração de repositório privado, PR e merge não foi realizada automaticamente.
+O hash do ZIP do Stella é local porque o release não expõe digest. A consulta WMI do SO foi negada. As mensagens antigas sobre `diagnostic.script`/`diagnostic.cfg` ausentes são referências de configuração global do Stella; a listagem e o arquivo de símbolos da ROM do projeto foram carregados com sucesso. Merge não foi realizado; a integração continua condicionada à autorização do usuário.
