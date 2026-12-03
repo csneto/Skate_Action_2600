@@ -115,11 +115,15 @@ NoUp:
 NoDown:
 
         ; Duas linhas reservadas a posicionamento horizontal e HMOVE.
-        LDA     #$00
-        LDX     #$20
-        TXA
+        ; O atraso e reduzido para 1..7 iteracoes: nunca pode atravessar
+        ; uma scanline e alterar a contagem fixa do VBLANK.
+        LDA     PlayerX
+        LSR
+        LSR
+        STA     $84
+        LDA     #$08
         SEC
-        SBC     PlayerX          ; X maior = menor atraso = direita
+        SBC     $84              ; X maior = menor atraso = direita
         TAX
 PositionDelay:
         DEX
