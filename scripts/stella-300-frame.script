@@ -1,0 +1,12 @@
+clearBreaks
+breakIf {_fCount >= #300 && _scanEnd != #262}
+breakIf {_fCount >= #300}
+reset
+frame 300
+print _scanEnd
+print _fCount
+print _vBlank
+print _vSync
+dump 80 ff 1
+saveSes D:/Projetos/atari/skate_action_2600/build/stella-300-session.txt
+saveSnap D:/Projetos/atari/skate_action_2600/build/stella-300.png

@@ -3,3 +3,11 @@ breakIf {_fCount > #0 && _scanEnd != #261}
 frame 1
 print _scanEnd
 print _fCount
+
+clearBreaks
+breakIf {_fCount > #0 && _scanEnd != #262}
+breakIf {_fCount >= #300}
+reset
+run
+print _scanEnd
+print _fCount

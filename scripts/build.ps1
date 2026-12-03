@@ -42,7 +42,15 @@ $bin = Get-Item -LiteralPath (Join-Path $outPath 'diagnostic.bin')
 if ($bin.Length -ne 4096) { throw "BIN deve ter 4096 bytes; encontrado $($bin.Length)." }
 $hash = (Get-FileHash -LiteralPath $bin.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 $dasmHash = (Get-FileHash -LiteralPath $DasmPath -Algorithm SHA256).Hash.ToLowerInvariant()
-$dasmVersion = '2.20.16 (release-pinned; executable has no standalone version flag)'
+$dasmIdentity = (& $DasmPath 2>&1 | Select-Object -First 1 | Out-String).Trim()
+$knownDasmExecutableSha256 = '9847e978380ccc856c38c5add3b2a6b991b47148f1eed2d852d0967dd995bb99'
+if ($dasmHash -eq $knownDasmExecutableSha256 -and $dasmIdentity -eq 'DASM 2.20.16') {
+    $dasmVersion = '2.20.16 (identity verified by executable SHA-256 and banner)'
+    $dasmIdentityVerified = $true
+} else {
+    $dasmVersion = 'unknown (identity not verified)'
+    $dasmIdentityVerified = $false
+}
 $report = [ordered]@{
     source = (Resolve-Path $sourcePath).Path
     source_sha256 = (Get-FileHash -LiteralPath $sourcePath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -52,6 +60,8 @@ $report = [ordered]@{
     dasm_path = (Resolve-Path $DasmPath).Path
     dasm_sha256 = $dasmHash
     dasm_version = $dasmVersion
+    dasm_identity_verified = $dasmIdentityVerified
+    dasm_identity_banner = $dasmIdentity
     arguments = ($args -join ' ')
     generated_utc = [DateTime]::UtcNow.ToString('o')
 }

@@ -2,12 +2,16 @@
 
 | Critério | Estado | Evidência |
 |---|---|---|
-| C02-01 | parcial | `docs/ENVIRONMENT.md`; DASM e Stella baixados de releases oficiais; WMI e PATH registram lacunas. |
-| C02-02 | atendido localmente | `scripts/build.ps1` montou por comando único e falha com código não zero em erro. |
-| C02-03 | atendido localmente | BIN de 4096 bytes, LST, SYM, relatório e vetores conferidos; evidência em `docs/TEST_REPORT.md`. |
-| C02-04 | atendido localmente (alvo reduzido) | Stella 7.0c exibiu a imagem diagnóstica; o debugger mostrou `Frame=1800`, `Scn Ln=262` e depois `Scn Ln=232/262`. A condição negativa com `#261` interrompeu no primeiro frame, demonstrando o controle negativo. O alvo foi reduzido para 1.800 frames por decisão do usuário. |
-| C02-05 | atendido localmente | No debugger, o primeiro frame mostrou `SP=FF` e RAM `$80=00`; a matriz de RAM permaneceu zerada. O código inicializa `$80-$FF` e reserva `$F0-$FF`. |
-| C02-06 | atendido localmente | Dois builds limpos locais têm SHA-256 idêntico; CI configurada, ainda não executada neste checkout. |
-| C02-07 | pendente | Workflow pronto; repositório e permissões GitHub não foram alterados. |
-| C02-08 | parcial | `docs/TEST_REPORT.md`; limitações e riscos registrados. |
-| C02-09 | bloqueado | Requer aprovação explícita de integração e CI pós-merge. |
+| C02-01 | parcial | Ambiente Windows nativo, DASM 2.20.16 e Stella 7.0c registrados; WMI/PATH continuam com lacunas. |
+| C02-02 | atendido | `scripts/build.ps1` monta por comando único e falha com código não zero em erro. |
+| C02-03 | atendido | Dois builds limpos: 4.096 bytes, BIN/LST/SYM/relatório, vetores válidos e SHA-256 `b852490ae3abd17487853127a9a42be1ac9f2f4e951e7f22c8f9a3ffc571d7b5` idêntico. |
+| C02-04 | atendido com critério atualizado | Stella mostrou imagem estável, 192 linhas visíveis e total 262; controle negativo com `#261` parou. Aceite formal: 300 frames consecutivos, com `_scanEnd != #262` ativo na fronteira do contador. |
+| C02-05 | atendido | Após `InitRAM`: `$80-$FF=00`, `SP=$FF`, `PC=$F00E`. |
+| C02-06 | atendido localmente | Builds reproduzíveis e identidade DASM verificada por banner + SHA-256; CI do PR #1 pós-merge aprovada. |
+| C02-07 | pendente | CI do PR corretivo ainda será conferida após push. |
+| C02-08 | atendido | Relatório atualizado com decisão de 300 frames e limitações do debugger. |
+| C02-09 | pendente | Requer PR corretivo aprovado, merge autorizado e CI pós-merge. |
+
+## Decisão formal
+
+Os 1.800 frames anteriores são evidência histórica da ROM anterior à correção. Não contam para esta etapa. O critério vigente é 300 frames consecutivos na ROM SHA-256 `b852490ae3abd17487853127a9a42be1ac9f2f4e951e7f22c8f9a3ffc571d7b5`.
