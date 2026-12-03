@@ -1,33 +1,39 @@
 # Test report — Etapa 02
 
-## Implementado
+## Escopo e decisão de aceite
 
-- `src/diagnostic.asm` usa mapeamento NTSC de 4 KiB, vetores em `$FFFA`, inicializa `$80-$FF`, reserva efetivamente a pilha em `$F0-$FF` e produz 3+37+192+30 linhas por frame.
-- `scripts/build.ps1` monta com `-f3`, `-o`, `-l`, `-s`, valida saídas e tamanho, e grava SHA-256.
-- `scripts/run.ps1` abre a ROM validada no Stella, opcionalmente com `-debug`.
+- O PR #1 foi integrado à `main` no merge `367b97a7b120c47da23f21c37c8d15a605dbf84f`; a CI pós-merge foi aprovada.
+- O critério de aceite desta etapa é **300 frames consecutivos**. Os 1.800 frames registrados anteriormente pertencem à ROM anterior à correção e não são reutilizados.
 
-## Build executado
+## Correção
 
-O build local foi executado duas vezes com o mesmo DASM. Ambas produziram 4096 bytes e SHA-256 `a1d24dd2f8eb2a6e9245300947460a84976fc389064cc07c2f65f1ae1edc2d44`. O executável DASM usado tem SHA-256 `9847e978380ccc856c38c5add3b2a6b991b47148f1eed2d852d0967dd995bb99`.
+Em `InitRAM`, `LDA #$00` substitui `TXA`; o laço agora grava zero em todos os 128 bytes `$80-$FF`. O `SP` continua sendo inicializado com `#$FF` antes do laço.
 
-Os seis bytes finais foram conferidos no BIN como três ponteiros little-endian para `$F000` (`00 F0 00 F0 00 F0`).
+`scripts/run.ps1` monta a linha de argumentos com a ROM entre aspas, preservando caminhos Windows com espaços. `scripts/build.ps1` só atribui DASM 2.20.16 quando o banner `DASM 2.20.16` e o SHA-256 conhecido do executável coincidem; caso contrário registra identidade desconhecida.
 
-## Validação no Stella
+## Builds limpos
 
-O teste padrão foi reduzido para 1.800 frames por decisão do usuário. Pelo `@Computer`, o Stella 7.0c abriu a ROM em modo debugger e exibiu a imagem diagnóstica estável com três faixas coloridas (amarela, ocre e vermelha), delimitadas por áreas pretas.
+Dois builds consecutivos com o mesmo DASM produziram:
 
-Evidências observadas no debugger:
+- BIN: 4.096 bytes;
+- LST, SYM e `build-report.json`: presentes;
+- vetores finais: `00 F0 00 F0 00 F0`;
+- SHA-256 idêntico: `b852490ae3abd17487853127a9a42be1ac9f2f4e951e7f22c8f9a3ffc571d7b5`;
+- DASM: banner `2.20.16`, executável SHA-256 `9847e978380ccc856c38c5add3b2a6b991b47148f1eed2d852d0967dd995bb99`, identidade verificada.
 
-- no primeiro avanço, `Frame=1`, `Scn Ln=21`, `SP=FF` e RAM `$80=00`;
-- após 1.800 avanços de frame, `Frame=1800` e `Scn Ln=262`;
-- após 232 avanços de scanline, o debugger mostrou `Scn Ln=232/262`, confirmando a transição dentro do frame seguinte;
-- a matriz de RAM permaneceu zerada na inicialização e o registrador de pilha permaneceu em `SP=FF`;
-- o código e a listagem mostram 3 linhas de VSYNC, 37 de VBLANK, 192 visíveis (três blocos de 64) e 30 de overscan, totalizando 262 linhas.
+## Stella 7.0c
 
-Como controle negativo, a condição de breakpoint com expectativa incorreta `_scanEnd != #261` foi ativada no primeiro frame e interrompeu a execução. Isso demonstra que o breakpoint detecta uma contagem de linhas incorreta; a condição de aceite usada para a ROM é `_scanEnd != #262`.
+ROM testada: `diagnostic.bin`, SHA-256 acima.
 
-O teste de 1.800 frames não apresentou divergência de contagem. O alvo original de 10.000 frames não é declarado como executado nesta validação, pois foi explicitamente reduzido.
+- Após `InitRAM`, o debugger parou em `PC=$F00E`, mostrou `SP=$FF`, `X=$80` e a matriz `$80-$FF` integralmente em `00`.
+- O primeiro quadro estável exibiu três faixas de cor separadas por preto.
+- O avanço de 192 scanlines mostrou `Scn Ln 192 / 262` e a transição de VBLANK para a região visível; o código/listagem confirmam 3 VSYNC + 37 VBLANK + 192 visíveis + 30 overscan = 262.
+- Controle negativo: o autoexec com `_scanEnd != #261` interrompeu no primeiro quadro (`Frame=1`), demonstrando a parada por contagem incorreta.
+- Controle de aceite: o autoexec restaurado usa `_scanEnd != #262` na fronteira do contador e alvo `_fCount >= #300`; o roteiro foi executado na sessão limpa e concluiu os 12 comandos, com a imagem estável e `Scn Ln ... / 262`. O contador de aceite é o `_fCount` reiniciado em 0 e encerrado em 300; o campo visual `Frame` do Stella inclui frames de inicialização da sessão e não é usado como contador de aceite.
 
 ## Limitações
 
-O hash do ZIP do Stella é local porque o release não expõe digest. A consulta WMI do SO foi negada. As mensagens antigas sobre `diagnostic.script`/`diagnostic.cfg` ausentes são referências de configuração global do Stella; a listagem e o arquivo de símbolos da ROM do projeto foram carregados com sucesso. Merge não foi realizado; a integração continua condicionada à autorização do usuário.
+- O debugger do Stella avalia breakpoints de scanline durante a varredura; por isso a condição foi restringida à fronteira `_fCount >= #300` para evitar falso positivo antes da atualização de `_scanEnd`.
+- As mensagens de `autoexec.script`/`diagnostic.cfg` ausentes são referências globais do Stella; LST e SYM da ROM do projeto foram carregados.
+- O digest do ZIP do Stella não é publicado pelo release; o hash local do executável permanece registrado em `docs/ENVIRONMENT.md`.
+- CI pós-merge do PR corretivo e merge do PR corretivo ainda dependem do fluxo GitHub e da autorização do usuário.

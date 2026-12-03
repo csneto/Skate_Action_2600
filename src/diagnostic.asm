@@ -20,7 +20,7 @@ Reset:
         ; Initialize all 128 RIOT RAM bytes ($80-$FF) before any stack use.
         LDX     #$00
 InitRAM:
-        TXA
+        LDA     #$00
         STA     $80,X
         INX
         BPL     InitRAM
