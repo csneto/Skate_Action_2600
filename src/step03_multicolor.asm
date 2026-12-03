@@ -50,7 +50,7 @@ InitRAM:
         STA     PF1
         STA     PF2
         STA     HMP0
-        LDA     #$03             ; P0 largura simples
+        LDA     #$00             ; P0 unico, sem copias NUSIZ
         STA     NUSIZ0
         LDA     #$08             ; X inicial = 8, Y logico inicial = 20
         STA     PlayerX
@@ -116,7 +116,11 @@ NoDown:
 
         ; Duas linhas reservadas a posicionamento horizontal e HMOVE.
         LDA     #$00
-        LDX     PlayerX
+        LDX     #$20
+        TXA
+        SEC
+        SBC     PlayerX          ; X maior = menor atraso = direita
+        TAX
 PositionDelay:
         DEX
         BNE     PositionDelay
@@ -142,14 +146,11 @@ SkyLines:
         DEX
         BNE     SkyLines
 
-        ; Rua estatica. A faixa de playfield torna o limite legivel.
+        ; Rua estatica, sem playfield repetido: o marrom e a superficie da rua.
         LDA     #$32
         STA     COLUBK
-        LDA     #$1E
-        STA     COLUPF
-        LDA     #$F0
-        STA     PF0
         LDA     #$00
+        STA     PF0
         STA     PF1
         STA     PF2
 
