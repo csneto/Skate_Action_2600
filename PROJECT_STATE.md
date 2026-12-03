@@ -1,0 +1,11 @@
+# Project State
+
+## Etapa 02 — em execução local
+
+- Baseline histórica: preservada em `etapas/` e não incluída na implementação.
+- Branch de trabalho: `feat/step-02-environment`.
+- DASM: v2.20.16 Windows ZIP, SHA-256 `5ffaba02afb2fda824d13a4f680c8105aad8297a6d40df647fb4beabb0270202`.
+- Stella: 7.0c Windows ZIP, SHA-256 local `44102ccf8af74b021cf143db346e561c5d6ed2a2e91d79ee6d3c99d7c42f4653`; o release consultado não publica digest.
+- CI e build local são independentes de instalação por pacote.
+
+O estado só deve ser marcado `COMPLETED` após a revisão da ROM no Stella, a evidência dos 10.000 frames e a aprovação do usuário para integração.

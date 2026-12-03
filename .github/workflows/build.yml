@@ -1,0 +1,37 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  diagnostic-rom:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Download and verify DASM
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'dasm.zip'
+          Invoke-WebRequest 'https://github.com/dasm-assembler/dasm/releases/download/v2.20.16/dasm-v2.20.16-windows.zip' -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne '5ffaba02afb2fda824d13a4f680c8105aad8297a6d40df647fb4beabb0270202') { throw 'DASM SHA-256 mismatch' }
+          Expand-Archive $zip (Join-Path $env:RUNNER_TEMP 'dasm') -Force
+          "DASM_PATH=$(Join-Path $env:RUNNER_TEMP 'dasm\dasm.exe')" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Build twice
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          powershell -NoProfile -File .\scripts\build.ps1 -DasmPath $env:DASM_PATH
+          $first = (Get-FileHash .\build\diagnostic.bin -Algorithm SHA256).Hash
+          Remove-Item .\build -Recurse -Force
+          powershell -NoProfile -File .\scripts\build.ps1 -DasmPath $env:DASM_PATH
+          $second = (Get-FileHash .\build\diagnostic.bin -Algorithm SHA256).Hash
+          if ($first -ne $second) { throw "Non-reproducible build: $first vs $second" }
+          if ((Get-Item .\build\diagnostic.bin).Length -ne 4096) { throw 'BIN size mismatch' }
+      - name: Upload build evidence
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
+        with:
+          name: diagnostic-rom
+          path: build/

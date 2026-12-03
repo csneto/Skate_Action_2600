@@ -1,0 +1,59 @@
+[CmdletBinding()]
+param(
+    [string]$DasmPath = $env:DASM_PATH,
+    [string]$Source = 'src\diagnostic.asm',
+    [string]$OutDir = 'build'
+)
+
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+Set-Location $root
+
+if ([string]::IsNullOrWhiteSpace($DasmPath)) {
+    $candidate = Join-Path $root '.tools\dasm\expanded\dasm.exe'
+    if (Test-Path -LiteralPath $candidate) { $DasmPath = $candidate }
+    else {
+        $cmd = Get-Command dasm -ErrorAction SilentlyContinue
+        if ($cmd) { $DasmPath = $cmd.Source }
+    }
+}
+if ([string]::IsNullOrWhiteSpace($DasmPath) -or -not (Test-Path -LiteralPath $DasmPath)) {
+    throw 'DASM não encontrado. Defina DASM_PATH ou coloque o executável em .tools\dasm\expanded\dasm.exe.'
+}
+
+$sourcePath = Join-Path $root $Source
+if (-not (Test-Path -LiteralPath $sourcePath)) { throw "Fonte não encontrada: $Source" }
+$outPath = Join-Path $root $OutDir
+New-Item -ItemType Directory -Force -Path $outPath | Out-Null
+foreach ($name in @('diagnostic.bin','diagnostic.lst','diagnostic.sym','build-report.json')) {
+    $p = Join-Path $outPath $name
+    if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
+}
+
+$args = @($sourcePath, '-f3', "-o$(Join-Path $outPath 'diagnostic.bin')", "-l$(Join-Path $outPath 'diagnostic.lst')", "-s$(Join-Path $outPath 'diagnostic.sym')")
+$dasmOutput = (& $DasmPath @args 2>&1 | Out-String)
+$dasmOutput.TrimEnd() | Write-Output
+$exitCode = $LASTEXITCODE
+if ($exitCode -ne 0) { throw "DASM falhou com código $exitCode." }
+
+$required = @('diagnostic.bin','diagnostic.lst','diagnostic.sym') | ForEach-Object { Join-Path $outPath $_ }
+foreach ($p in $required) { if (-not (Test-Path -LiteralPath $p)) { throw "Saída ausente: $p" } }
+$bin = Get-Item -LiteralPath (Join-Path $outPath 'diagnostic.bin')
+if ($bin.Length -ne 4096) { throw "BIN deve ter 4096 bytes; encontrado $($bin.Length)." }
+$hash = (Get-FileHash -LiteralPath $bin.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+$dasmHash = (Get-FileHash -LiteralPath $DasmPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$dasmVersion = '2.20.16 (release-pinned; executable has no standalone version flag)'
+$report = [ordered]@{
+    source = (Resolve-Path $sourcePath).Path
+    source_sha256 = (Get-FileHash -LiteralPath $sourcePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    binary = $bin.FullName
+    binary_size = $bin.Length
+    binary_sha256 = $hash
+    dasm_path = (Resolve-Path $DasmPath).Path
+    dasm_sha256 = $dasmHash
+    dasm_version = $dasmVersion
+    arguments = ($args -join ' ')
+    generated_utc = [DateTime]::UtcNow.ToString('o')
+}
+$report | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $outPath 'build-report.json') -Encoding UTF8
+Write-Output "Build OK: $($bin.Length) bytes, SHA-256 $hash"
