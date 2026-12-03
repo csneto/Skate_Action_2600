@@ -1,5 +1,12 @@
 # Changelog
 
+## Etapa 03 — fundação gráfica multicolorida
+
+- Adicionada ROM `step03` NTSC 4 KiB com kernel 2LK, P0 8×12, cores por linha e rua estática.
+- Adicionados movimento provisório por joystick, diagonais e limites X/Y sem iniciar física ou gameplay.
+- Build, launcher, tarefas VS Code e CI preservam o alvo diagnóstico e montam os dois alvos.
+- Relatório registra SHA-256, memória, temporização deduzida e pendências de validação no Stella.
+
 ## Etapa 02 — closeout corretivo
 
 - Registrado o merge do PR #1 em `367b97a7b120c47da23f21c37c8d15a605dbf84f` e a CI pós-merge aprovada.

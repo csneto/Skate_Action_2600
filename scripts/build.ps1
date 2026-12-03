@@ -1,8 +1,10 @@
 [CmdletBinding()]
 param(
     [string]$DasmPath = $env:DASM_PATH,
-    [string]$Source = 'src\diagnostic.asm',
-    [string]$OutDir = 'build'
+    [ValidateSet('diagnostic','step03')]
+    [string]$Target = 'diagnostic',
+    [string]$Source,
+    [string]$OutDir
 )
 
 $ErrorActionPreference = 'Stop'
@@ -21,24 +23,31 @@ if ([string]::IsNullOrWhiteSpace($DasmPath) -or -not (Test-Path -LiteralPath $Da
     throw 'DASM não encontrado. Defina DASM_PATH ou coloque o executável em .tools\dasm\expanded\dasm.exe.'
 }
 
+if ([string]::IsNullOrWhiteSpace($Source)) {
+    $Source = if ($Target -eq 'step03') { 'src\step03_multicolor.asm' } else { 'src\diagnostic.asm' }
+}
+if ([string]::IsNullOrWhiteSpace($OutDir)) {
+    $OutDir = if ($Target -eq 'step03') { 'build\step03' } else { 'build' }
+}
+$artifact = if ($Target -eq 'step03') { 'step03' } else { 'diagnostic' }
 $sourcePath = Join-Path $root $Source
 if (-not (Test-Path -LiteralPath $sourcePath)) { throw "Fonte não encontrada: $Source" }
 $outPath = Join-Path $root $OutDir
 New-Item -ItemType Directory -Force -Path $outPath | Out-Null
-foreach ($name in @('diagnostic.bin','diagnostic.lst','diagnostic.sym','build-report.json')) {
+foreach ($name in @("$artifact.bin","$artifact.lst","$artifact.sym",'build-report.json')) {
     $p = Join-Path $outPath $name
     if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
 }
 
-$args = @($sourcePath, '-f3', "-o$(Join-Path $outPath 'diagnostic.bin')", "-l$(Join-Path $outPath 'diagnostic.lst')", "-s$(Join-Path $outPath 'diagnostic.sym')")
+$args = @($sourcePath, '-f3', "-o$(Join-Path $outPath "$artifact.bin")", "-l$(Join-Path $outPath "$artifact.lst")", "-s$(Join-Path $outPath "$artifact.sym")")
 $dasmOutput = (& $DasmPath @args 2>&1 | Out-String)
 $dasmOutput.TrimEnd() | Write-Output
 $exitCode = $LASTEXITCODE
 if ($exitCode -ne 0) { throw "DASM falhou com código $exitCode." }
 
-$required = @('diagnostic.bin','diagnostic.lst','diagnostic.sym') | ForEach-Object { Join-Path $outPath $_ }
+$required = @("$artifact.bin","$artifact.lst","$artifact.sym") | ForEach-Object { Join-Path $outPath $_ }
 foreach ($p in $required) { if (-not (Test-Path -LiteralPath $p)) { throw "Saída ausente: $p" } }
-$bin = Get-Item -LiteralPath (Join-Path $outPath 'diagnostic.bin')
+$bin = Get-Item -LiteralPath (Join-Path $outPath "$artifact.bin")
 if ($bin.Length -ne 4096) { throw "BIN deve ter 4096 bytes; encontrado $($bin.Length)." }
 $hash = (Get-FileHash -LiteralPath $bin.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 $dasmHash = (Get-FileHash -LiteralPath $DasmPath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -53,6 +62,7 @@ if ($dasmHash -eq $knownDasmExecutableSha256 -and $dasmIdentity -eq 'DASM 2.20.1
 }
 $report = [ordered]@{
     source = (Resolve-Path $sourcePath).Path
+    target = $Target
     source_sha256 = (Get-FileHash -LiteralPath $sourcePath -Algorithm SHA256).Hash.ToLowerInvariant()
     binary = $bin.FullName
     binary_size = $bin.Length

@@ -1,13 +1,17 @@
 [CmdletBinding()]
 param(
     [switch]$Debugger,
+    [switch]$Step03,
     [string]$StellaPath = $env:STELLA_PATH
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $root
-$rom = Join-Path $root 'build\diagnostic.bin'
-if (-not (Test-Path -LiteralPath $rom)) { & (Join-Path $root 'scripts\build.ps1') }
+$rom = Join-Path $root (if ($Step03) { 'build\step03\step03.bin' } else { 'build\diagnostic.bin' })
+if (-not (Test-Path -LiteralPath $rom)) {
+    if ($Step03) { & (Join-Path $root 'scripts\build.ps1') -Target step03 }
+    else { & (Join-Path $root 'scripts\build.ps1') -Target diagnostic }
+}
 if ([string]::IsNullOrWhiteSpace($StellaPath)) {
     $candidate = Join-Path $root '.tools\stella\expanded\Stella-7.0c\Stella.exe'
     if (Test-Path -LiteralPath $candidate) { $StellaPath = $candidate }

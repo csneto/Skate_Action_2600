@@ -12,6 +12,6 @@
 
 PR corretivo #2 integrado em `965a77b9729124365b84b56b744590b6c5aaf7fc`; CI pós-merge aprovada no run #7. `main` local sincronizada nesse SHA.
 
-## Etapa 03 — PENDING
+## Etapa 03 — EM IMPLEMENTAÇÃO
 
-Prompt preparado: **“Etapa 03 — Fundação gráfica multicolorida”**. Implementação não iniciada.
+Kernel 2LK, sprite P0 8×12 multicolorido, rua estática, movimento provisório e alvo `step03` implementados na branch `feat/step-03-multicolor-foundation`. Build local do alvo: 4096 bytes, SHA-256 `188f2d4b243b1340bb109d7f58effe1ee5cd1113cf0920dc41fa22c093d40bd1`. Captura/debugger Stella e teste de 300 frames permanecem pendentes; não marcar como COMPLETED antes dessas evidências.
