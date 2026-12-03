@@ -1,5 +1,10 @@
 # Changelog
 
+## Fluxo de teste no Stella
+
+- Documentado o procedimento padrão para abrir cada ROM diretamente no Stella, com montagem automática e opção de debugger.
+- Definida a regra para que novos alvos mantenham launcher explícito e o diagnóstico como regressão.
+
 ## Etapa 03 — fundação gráfica multicolorida
 
 - Adicionada ROM `step03` NTSC 4 KiB com kernel 2LK, P0 8×12, cores por linha e rua estática.

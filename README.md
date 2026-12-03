@@ -17,6 +17,16 @@ powershell -NoProfile -File .\scripts\build.ps1 -Target step03
 powershell -NoProfile -File .\scripts\run.ps1 -Step03
 ```
 
+## Teste prático no Stella
+
+O fluxo padrão já abre o Stella com a ROM correta e monta automaticamente se necessário:
+
+```powershell
+powershell -NoProfile -File .\scripts\run.ps1 -Step03
+```
+
+Para o debugger, acrescente `-Debugger`. O procedimento completo para esta e para as próximas etapas está em [docs/TEST_WORKFLOW.md](docs/TEST_WORKFLOW.md).
+
 O build gera `build/diagnostic.bin`, `.lst`, `.sym` e `build-report.json`. O script falha se DASM não for encontrado, retornar código diferente de zero ou produzir uma ROM que não tenha exatamente 4096 bytes.
 
 Para abrir no Stella:
