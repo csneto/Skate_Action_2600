@@ -1,0 +1,28 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Skate Action: build diagnostic ROM",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/build.ps1"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Skate Action: run Stella",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1"],
+      "dependsOn": "Skate Action: build diagnostic ROM",
+      "problemMatcher": []
+    },
+    {
+      "label": "Skate Action: debug Stella",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Debugger"],
+      "dependsOn": "Skate Action: build diagnostic ROM",
+      "problemMatcher": []
+    }
+  ]
+}

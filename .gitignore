@@ -1,0 +1,8 @@
+build/
+.tools/
+etapas/
+*.ses
+*.log
+*.tmp
+stella.sqlite3*
+.vscode/*.local.json
