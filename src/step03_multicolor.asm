@@ -139,6 +139,7 @@ VBlankLines:
         STA     WSYNC
         DEX
         BNE     VBlankLines
+        LDA     #$00             ; encerra VBLANK independentemente de X
         STA     VBLANK
 
         ; 64 linhas de ceu.
