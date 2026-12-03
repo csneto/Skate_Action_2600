@@ -1,8 +1,8 @@
 # Current Task
 
-## Encerramento da Etapa 02
+## Etapa 02 — COMPLETED
 
-Concluir commit, push, PR corretivo e CI da correção de inicialização da RAM, preservando as evidências do Stella, o critério formal de 300 frames consecutivos e as limitações do debugger. A integração do PR corretivo requer autorização explícita do usuário.
+Correção integrada no PR #2; CI do PR e CI pós-merge aprovadas. Evidências do Stella, critério formal de 300 frames consecutivos e limitações do debugger estão preservados.
 
 ## Etapa 03 — PENDING
 

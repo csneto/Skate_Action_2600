@@ -9,3 +9,5 @@
 - Critério de aceite formal atualizado para 300 frames consecutivos; os 1.800 frames anteriores ficam explicitamente vinculados à ROM pré-correção.
 - Atualizados relatório e matriz com RAM, SP, imagem, 192 linhas visíveis, 262 linhas totais, controle negativo e limitações do debugger.
 - Preparado o prompt da Etapa 03 — Fundação gráfica multicolorida; implementação mantida pendente.
+- PR corretivo #2 integrado na `main` em `965a77b9729124365b84b56b744590b6c5aaf7fc`; CI pós-merge aprovada no run #7.
+- Estado final registrado: Etapa 02 `COMPLETED`, Etapa 03 `PENDING`.

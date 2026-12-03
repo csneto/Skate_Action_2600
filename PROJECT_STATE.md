@@ -1,6 +1,6 @@
 # Project State
 
-## Etapa 02 — closeout corretivo
+## Etapa 02 — COMPLETED
 
 - PR #1 integrado à `main` em `367b97a7b120c47da23f21c37c8d15a605dbf84f`; CI pós-merge aprovada.
 - Branch de trabalho: `fix/step-02-closeout`.
@@ -10,4 +10,8 @@
 - Aceite vigente: 300 frames consecutivos. Os 1.800 frames são históricos da ROM anterior.
 - Stella: RAM zerada após `InitRAM`, `SP=FF`, imagem estável, 192 linhas visíveis e total 262; controle negativo `#261` acionado.
 
-Estado operacional: aguardando commit/push, PR corretivo, CI do PR e autorização para integrar. Após merge autorizado: confirmar CI pós-merge, sincronizar `main`, marcar Etapa 02 `COMPLETED` e Etapa 03 `PENDING`.
+PR corretivo #2 integrado em `965a77b9729124365b84b56b744590b6c5aaf7fc`; CI pós-merge aprovada no run #7. `main` local sincronizada nesse SHA.
+
+## Etapa 03 — PENDING
+
+Prompt preparado: **“Etapa 03 — Fundação gráfica multicolorida”**. Implementação não iniciada.

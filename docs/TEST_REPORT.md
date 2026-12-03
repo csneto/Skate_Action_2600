@@ -36,4 +36,4 @@ ROM testada: `diagnostic.bin`, SHA-256 acima.
 - O debugger do Stella avalia breakpoints de scanline durante a varredura; por isso a condição foi restringida à fronteira `_fCount >= #300` para evitar falso positivo antes da atualização de `_scanEnd`.
 - As mensagens de `autoexec.script`/`diagnostic.cfg` ausentes são referências globais do Stella; LST e SYM da ROM do projeto foram carregados.
 - O digest do ZIP do Stella não é publicado pelo release; o hash local do executável permanece registrado em `docs/ENVIRONMENT.md`.
-- CI pós-merge do PR corretivo e merge do PR corretivo ainda dependem do fluxo GitHub e da autorização do usuário.
+- PR corretivo #2 integrado no merge `965a77b9729124365b84b56b744590b6c5aaf7fc`; CI pós-merge aprovada no run #7.
