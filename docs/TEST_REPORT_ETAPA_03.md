@@ -11,7 +11,13 @@ powershell -NoProfile -File .\scripts\build.ps1 -Target diagnostic
 powershell -NoProfile -File .\scripts\build.ps1 -Target step03
 ```
 
-O alvo diagnóstico conserva SHA-256 `b852490ae3abd17487853127a9a42be1ac9f2f4e951e7f22c8f9a3ffc571d7b5`. O alvo gráfico gera `build\step03\step03.bin`, 4096 bytes, SHA-256 `2063707d0e33d0071dab54092d43f0b55c68dd4ca1bf4e26b10d4c7389b85f44`, além de LST, SYM e `build-report.json`. Os vetores dos dois são `00 F0 00 F0 00 F0`.
+O alvo diagnóstico conserva SHA-256 `b852490ae3abd17487853127a9a42be1ac9f2f4e951e7f22c8f9a3ffc571d7b5`. O alvo gráfico gera `build\step03\step03.bin`, 4096 bytes, SHA-256 `a380ac8e87efdb86e2be41fbabb315f6a0e253ed7b56f72358195983b3d043bd`, além de LST, SYM e `build-report.json`. Os vetores dos dois são `00 F0 00 F0 00 F0`.
+
+## Controle adaptado da referência
+
+A rotina de direções foi alinhada ao exemplo `controls.a` do 8bitworkshop: P0 usa `SWCHA` com `D7=direita`, `D6=esquerda`, `D5=baixo` e `D4=cima`, em nível baixo. A amostra continua sendo armazenada uma vez por quadro em `JoyState`, permitindo diagonais ao processar os dois eixos da mesma leitura.
+
+Referência consultada: [8bitworkshop Atari 2600 controls example](https://8bitworkshop.com/latest/?platform=vcs&file=examples%2Fcontrols.a).
 
 O build foi executado localmente com sucesso para os dois alvos. Dois builds consecutivos de cada alvo produziram os mesmos hashes; a comparação também está configurada na CI para ambos.
 
