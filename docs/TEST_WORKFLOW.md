@@ -29,8 +29,19 @@ powershell -NoProfile -File .\scripts\run.ps1 -Step04 -Debugger
 No debugger, avance com `frame #5` e `runToPc $f040` até `FrameMeasured`.
 Leia `print _fCount` e `print _scanEnd`. Os scripts de controle e negativo
 usam as pseudovariáveis do Stella e assumem F0=6. Para outro ponto de
-partida, ajuste F0 e F0+300 nas condições. Execute `run` após carregar
-o roteiro e registre o motivo da parada, PC, contador e scanlines.
+partida, ajuste F0 e F0+300 nas condições. Execute
+`exec scripts/stella-step04-control.script` e registre PC, contador e scanlines.
+Partindo de F0 em uma sessão limpa, repita com
+`exec scripts/stella-step04-negative.script`. O positivo deve parar em
+F0+300 com 262 linhas. O negativo deve parar em F0+1 por encontrar 262
+quando a expectativa foi ajustada para 261.
+
+Use `stepWhile` nos próximos testes de temporização no Stella. Para cada
+ROM, confirme pelo SYM e por passo a instrução executada uma vez por quadro
+logo após a atualização de `_fCount` e `_scanEnd`. A condição deve parar
+na primeira divergência elegível ou no contador-alvo. Registre F0, PC,
+contadores inicial e final, linhas e motivo da parada. Repita o controle
+negativo com a mesma ROM e a mesma fronteira.
 
 ## ROM de diagnóstico
 
