@@ -109,8 +109,9 @@ PhaseReady:
 
         LDA     PlayerX
         JSR     SetHorizPos
-        STA     WSYNC
+        ; HMOVE antes da proxima WSYNC evita o HMOVE blank na borda esquerda.
         STA     HMOVE
+        STA     WSYNC
 
 WaitVBlank:
         LDA     INTIM
