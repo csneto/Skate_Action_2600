@@ -23,6 +23,29 @@
       "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Debugger"],
       "dependsOn": "Skate Action: build diagnostic ROM",
       "problemMatcher": []
+    },
+    {
+      "label": "Skate Action: build Etapa 03",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/build.ps1", "-Target", "step03"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Skate Action: run Etapa 03",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Step03"],
+      "dependsOn": "Skate Action: build Etapa 03",
+      "problemMatcher": []
+    },
+    {
+      "label": "Skate Action: debug Etapa 03",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Step03", "-Debugger"],
+      "dependsOn": "Skate Action: build Etapa 03",
+      "problemMatcher": []
     }
   ]
 }

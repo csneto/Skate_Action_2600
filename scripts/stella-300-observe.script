@@ -1,0 +1,10 @@
+clearBreaks
+reset
+frame 300
+print _scanEnd
+print _fCount
+print _vBlank
+print _vSync
+dump 80 ff 1
+saveSes D:/Projetos/atari/skate_action_2600/build/stella-300-observe-session.txt
+saveSnap D:/Projetos/atari/skate_action_2600/build/stella-300-observe.png
