@@ -18,4 +18,4 @@ Kernel 2LK, sprite P0 8×12 multicolorido, céu azul claro, rua cinza clara, mov
 
 ## Etapa 04 — IMPLEMENTATION READY FOR REVIEW
 
-Alvo `step04` implementado na branch `feat/step-04-character-movement`, com personagem 8×12, poses Normal/Impulso, movimento direto em X/Y, limite esquerdo visual em X=0, espelhamento horizontal ao mover para a esquerda e posicionamento horizontal alinhado à técnica `complexscene.a`. Build local: 4096 bytes, SHA-256 `6a7ac9a3fbfe0de579366ede4ddef05ccf93fa91df880c32f0fbe7a58d2efe31`. Stella, CI e aprovação do encerramento continuam pendentes.
+Alvo `step04` validado com DASM e Stella 7.0c na branch `feat/step-04-character-movement`. Limites visuais X=0–152 e Y=72–144. ROM de 4096 bytes, SHA-256 `ccf99088476ea5361dc1543e3daceb518fe1dbc484e5020cff222c27ec53b22a`. A rodada contínua com `run` do C04-06 e a aprovação de encerramento seguem abertas.

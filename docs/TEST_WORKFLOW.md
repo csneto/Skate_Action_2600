@@ -26,9 +26,11 @@ powershell -NoProfile -File .\scripts\run.ps1 -Step04
 powershell -NoProfile -File .\scripts\run.ps1 -Step04 -Debugger
 ```
 
-No debugger, use `scripts/stella-step04-control.script` na fronteira
-`FrameObservation`. `_scanEnd + 256 * _scanEndHi` deve ser 262; o script
-negativo troca a expectativa para 261 e deve parar no primeiro quadro.
+No debugger, avance com `frame #5` e `runToPc $f040` até `FrameMeasured`.
+Leia `print _fCount` e `print _scanEnd`. Os scripts de controle e negativo
+usam as pseudovariáveis do Stella e assumem F0=6. Para outro ponto de
+partida, ajuste F0 e F0+300 nas condições. Execute `run` após carregar
+o roteiro e registre o motivo da parada, PC, contador e scanlines.
 
 ## ROM de diagnóstico
 
