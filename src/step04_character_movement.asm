@@ -244,7 +244,7 @@ CheckVertical:
         ; Somente baixo pressionado.
         LDA     JoyState
         AND     #%00110000
-        CMP     #%00100000
+        CMP     #%00010000
         BNE     CheckUp
         LDX     PlayerY
         CPX     #$90
@@ -257,7 +257,7 @@ CheckUp:
         ; Somente cima pressionado.
         LDA     JoyState
         AND     #%00110000
-        CMP     #%00010000
+        CMP     #%00100000
         BNE     UpdatePhase
         LDX     PlayerY
         CPX     #$48
