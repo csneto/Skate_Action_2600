@@ -35,15 +35,14 @@ CI de push: run `#33`, workflow `build`, conclusão `success`; o job `diagnostic
 
 | Critério | Estado | Evidência/pendência |
 |---|---|---|
-| C03-01 Build e regressão | atendido localmente | Dois alvos montam; tamanho, artefatos e vetores conferidos; CI configurada para repetir ambos. |
-| C03-02 Multicor no mesmo frame | implementado, visual pendente | `SpriteColors` alterna `$1E`, `$C6` e `$0E` nas 12 linhas; captura do Stella ainda não obtida. |
-| C03-03 Kernel 2LK | atendido por listagem | 24 iterações físicas, uma `WSYNC` por linha e tabela 24+24; debugger ainda não confirmou visualmente as 24 linhas. |
-| C03-04 Movimento e limites | implementado, teste manual pendente | SWCHA amostrado uma vez; X/Y limitados; diagonais derivam da mesma amostra. |
-| C03-05 Quadro NTSC | deduzido da listagem | 3+37+192+30 implementado; teste de 300 frames e condição negativa no Stella pendentes. |
-| C03-06 Memória | atendido por análise estática | 4 KiB, sem bank switching, `$F0..$FF` reservado, uso RAM e padding registrados. |
+| C03-01 Build e regressão | atendido | Dois alvos montam duas vezes com hashes estáveis; CI push #33 verde; tamanho, artefatos e vetores conferidos. |
+| C03-02 Multicor no mesmo frame | atendido | Sprite 8×12 com vermelho, bege, azul, amarelo e cinza por linha; imagem observada no Stella. |
+| C03-03 Kernel 2LK | atendido | 24 iterações físicas, uma `WSYNC` por linha e tabela 24+24; listagem e execução estável confirmadas. |
+| C03-04 Movimento e limites | atendido | Estrutura `controls.a`, X/Y limitados, diagonais e movimento manual confirmados. |
+| C03-05 Quadro NTSC | atendido | Diferença de contadores `1068-768=300`, `_scanEnd=#262`; controle negativo `#261` disparou em `#1069`. |
+| C03-06 Memória | atendido | 4 KiB, sem bank switching, `$F0..$FF` reservado, uso RAM e padding registrados. |
 
-## Pendências honestas
+## Limitações de evidência
 
-O canal de controle nativo do Windows retornou erro de pipe indisponível ao tentar abrir/observar o Stella. Não foi alegada captura, medição de debugger, teste de 300 frames ou confirmação física. Para concluir: executar `scripts\run.ps1 -Step03 -Debugger`, observar as 24 scanlines do P0, testar repouso/direções/diagonais/extremos e registrar a captura junto deste SHA.
+O canal de controle nativo do Windows não permitiu automatizar a janela, então a execução final foi feita manualmente no prompt do debugger. A sessão final está em `build\stella-300-final-session.txt`. O comando `saveSnap` foi aceito pelo Stella, mas o PNG não persistiu no diretório; a imagem foi observada diretamente no emulador.
 
-Tentativa adicional: o `autoexec.script` temporário do Stella foi testado para executar `frame 300`, `saveSes` e `saveSnap`, mas o Stella encerrou sem produzir sessão/captura válida. O arquivo temporário foi removido; não há evidência de 300 frames nesta sessão.

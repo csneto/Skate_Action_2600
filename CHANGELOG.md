@@ -1,5 +1,11 @@
 # Changelog
 
+## Etapa 03 — conclusão
+
+- Etapa 03 marcada como `COMPLETED` após validação manual no Stella.
+- 300 frames confirmados por diferença de contadores (`768→1068`) com `_scanEnd=#262`.
+- Controle negativo com expectativa de `#261` disparou em `#1069`.
+
 ## Fluxo de teste no Stella
 
 - Documentado o procedimento padrão para abrir cada ROM diretamente no Stella, com montagem automática e opção de debugger.
