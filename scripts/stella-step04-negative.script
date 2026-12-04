@@ -1,0 +1,5 @@
+; Controle negativo: mesma ROM/fronteira, expectativa propositalmente 261.
+breakIf {_fCount > #0 && (_scanEnd + #256 * _scanEndHi) != #261}
+print _fCount
+print _scanEnd
+print _scanEndHi

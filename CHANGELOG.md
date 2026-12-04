@@ -1,5 +1,11 @@
 # Changelog
 
+## Etapa 04 — implementação para revisão
+
+- Adicionado o alvo `step04` com personagem P0, poses Normal/Impulso e movimentação por SWCHA.
+- Atualizados build, launcher, tarefas VS Code e CI para manter diagnostic/step03 e montar os três alvos.
+- Registrados matriz e relatório da Etapa 04; Stella permanece pendente por indisponibilidade do canal nativo de controle.
+
 ## Etapa 03 — conclusão
 
 - Etapa 03 marcada como `COMPLETED` após validação manual no Stella.

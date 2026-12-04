@@ -18,6 +18,18 @@ Para abrir o debugger:
 powershell -NoProfile -File .\scripts\run.ps1 -Step03 -Debugger
 ```
 
+## Etapa 04 — personagem e movimentação
+
+```powershell
+powershell -NoProfile -File .\scripts\build.ps1 -Target step04
+powershell -NoProfile -File .\scripts\run.ps1 -Step04
+powershell -NoProfile -File .\scripts\run.ps1 -Step04 -Debugger
+```
+
+No debugger, use `scripts/stella-step04-control.script` na fronteira
+`FrameObservation`. `_scanEnd + 256 * _scanEndHi` deve ser 262; o script
+negativo troca a expectativa para 261 e deve parar no primeiro quadro.
+
 ## ROM de diagnóstico
 
 O alvo histórico da Etapa 02 continua disponível:

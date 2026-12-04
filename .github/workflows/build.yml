@@ -37,6 +37,13 @@ jobs:
           $secondStep03 = (Get-FileHash .\build\step03\step03.bin -Algorithm SHA256).Hash
           if ($firstStep03 -ne $secondStep03) { throw "Non-reproducible Etapa 03 build: $firstStep03 vs $secondStep03" }
           if ((Get-Item .\build\step03\step03.bin).Length -ne 4096) { throw 'Etapa 03 BIN size mismatch' }
+          powershell -NoProfile -File .\scripts\build.ps1 -Target step04 -DasmPath $env:DASM_PATH
+          $firstStep04 = (Get-FileHash .\build\step04\step04.bin -Algorithm SHA256).Hash
+          Remove-Item .\build\step04 -Recurse -Force
+          powershell -NoProfile -File .\scripts\build.ps1 -Target step04 -DasmPath $env:DASM_PATH
+          $secondStep04 = (Get-FileHash .\build\step04\step04.bin -Algorithm SHA256).Hash
+          if ($firstStep04 -ne $secondStep04) { throw "Non-reproducible Etapa 04 build: $firstStep04 vs $secondStep04" }
+          if ((Get-Item .\build\step04\step04.bin).Length -ne 4096) { throw 'Etapa 04 BIN size mismatch' }
       - name: Upload build evidence
         uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
         with:
