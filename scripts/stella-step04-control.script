@@ -1,8 +1,3 @@
-; Stella 7.0c: executar em FrameObservation (SYM) para observar a fronteira.
-; _scanEnd e _scanEndHi representam 262 = $0106.
-breakIf {_fCount > #0 && (_scanEnd + #256 * _scanEndHi) != #262}
-breakIf {_fCount >= #300}
-print _fCount
-print _scanEnd
-print _scanEndHi
-saveSes build/step04/stella-300-session.txt
+clearBreaks
+breakIf {pc == $f040 && _fCount > #6 && _scanEnd != #262}
+breakIf {pc == $f040 && _fCount == #306 && _scanEnd == #262}

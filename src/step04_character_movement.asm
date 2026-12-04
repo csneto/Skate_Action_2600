@@ -23,7 +23,7 @@ INTIM   = $0284
 TIM64T  = $0296
 
 ; RAM $80-$EF: jogo. $F0-$FF permanece reservado para a pilha.
-PlayerX     = $80             ; 0..153, origem horizontal do P0
+PlayerX     = $80             ; 0..152, P0 de 8 pixels inteiro na tela de 160
 PlayerY     = $81             ; 72..144, primeira linha fisica do P0
 JoyState    = $82             ; unica leitura de SWCHA por quadro
 PosePhase   = $83             ; 0..15: Normal 0..7, Impulso 8..15
@@ -76,6 +76,7 @@ Frame:
         LDA     #$00
         STA     VSYNC
 
+FrameMeasured:                  ; Stella atualiza _fCount e _scanEnd no fim do VSYNC
         ; 37 linhas VBLANK. A leitura de SWCHA ocorre uma unica vez.
         LDA     #$02
         STA     VBLANK
@@ -108,6 +109,7 @@ PoseSelected:
 PhaseReady:
 
         LDA     PlayerX
+        LDX     #$00             ; P0, com o mesmo timing indexado do complexscene.a
         JSR     SetHorizPos
         STA     WSYNC
         STA     HMOVE
@@ -139,7 +141,7 @@ SkyLines:
         LDX     PlayerY
         TXA
         SEC
-        SBC     #$40
+        SBC     #$41             ; a primeira WSYNC do sprite encerra a ultima linha da rua
         TAX
 RoadBefore:
         STA     WSYNC
@@ -155,14 +157,17 @@ Sprite2LK:
 DrawNormal:
         LDA     SpriteNormal2LK,Y
 DrawBitmap:
-        STA     GRP0
-        LDA     SpriteColors2LK,Y
-        STA     COLUP0
+        LDX     SpriteColors2LK,Y
+        ; Prepare a linha antes de WSYNC. Apos a fronteira, bitmap e cor
+        ; chegam nos ciclos 3 e 6, ainda no apagamento horizontal.
         STA     WSYNC
+        STA     GRP0
+        STX     COLUP0
         INY
         CPY     #$18
         BNE     Sprite2LK
         LDA     #$00
+        STA     WSYNC
         STA     GRP0
 
         LDA     #$A8
@@ -208,8 +213,8 @@ HorizDivideLoop:
         ASL
         ASL
         ASL
-        STA     RESP0
-        STA     HMP0
+        STA     RESP0,X
+        STA     HMP0,X
         RTS
 
 ; SWCHA: D7 direita, D6 esquerda, D5 baixo, D4 cima; ativo baixo.
@@ -224,7 +229,7 @@ MoveJoystick:
         CMP     #%01000000
         BNE     CheckLeft
         LDX     PlayerX
-        CPX     #$99
+        CPX     #$98
         BCS     CheckVertical
         INX
         STX     PlayerX
@@ -269,6 +274,7 @@ CheckUp:
         LDX     PlayerY
         CPX     #$48
         BCC     UpdatePhase
+        BEQ     UpdatePhase
         DEX
         STX     PlayerY
         INC     MoveFlag
