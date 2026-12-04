@@ -212,27 +212,29 @@ SkipMoveRight:
         STX     PlayerX
         RTS
 
-; 12 linhas logicas, cada uma duplicada em duas scanlines fisicas.
-; O contraste entre as cores evidencia a troca de COLUP0 no mesmo quadro.
+; Estudo "Normal" da referencia visual: 8x12 logico, cada linha
+; duplicada em duas scanlines fisicas para o kernel 2LK.
 SpriteBitmap2LK:
-        .byte   %00111000, %00111000
+        .byte   %00111100, %00111100 ; chapeu
+        .byte   %01111110, %01111110
+        .byte   %00111100, %00111100 ; rosto
+        .byte   %00111110, %00111110
+        .byte   %00011000, %00011000 ; tronco
         .byte   %01111100, %01111100
-        .byte   %00111000, %00111000
-        .byte   %01111100, %01111100
-        .byte   %11111110, %11111110
-        .byte   %10111010, %10111010
-        .byte   %00111000, %00111000
-        .byte   %01111100, %01111100
-        .byte   %11010110, %11010110
-        .byte   %10000010, %10000010
-        .byte   %01000100, %01000100
-        .byte   %11111110, %11111110
+        .byte   %11011010, %11011010 ; bracos
+        .byte   %00011000, %00011000
+        .byte   %00111100, %00111100 ; calca
+        .byte   %11000011, %11000011
+        .byte   %11111111, %11111111 ; shape
+        .byte   %01000010, %01000010 ; rodas
 
 SpriteColors2LK:
-        .byte   $1E, $1E, $1E, $1E, $1E, $1E
-        .byte   $C6, $C6, $C6, $C6, $C6, $C6
-        .byte   $C6, $C6, $C6, $C6, $0E, $0E
-        .byte   $0E, $0E, $0E, $0E, $0E, $0E
+        .byte   $46, $46, $46, $46 ; vermelho
+        .byte   $2E, $2E, $2E, $2E ; pele bege
+        .byte   $46, $46, $46, $46 ; vermelho
+        .byte   $86, $86, $86, $86 ; azul
+        .byte   $1E, $1E           ; amarelo
+        .byte   $0E, $0E           ; cinza claro
 
         ORG     $FFFA
         .word   Reset

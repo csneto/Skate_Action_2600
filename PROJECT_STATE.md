@@ -14,4 +14,4 @@ PR corretivo #2 integrado em `965a77b9729124365b84b56b744590b6c5aaf7fc`; CI pós
 
 ## Etapa 03 — EM IMPLEMENTAÇÃO
 
-Kernel 2LK, sprite P0 8×12 multicolorido, rua estática, movimento provisório e alvo `step03` implementados na branch `feat/step-03-multicolor-foundation`. Build local do alvo: 4096 bytes, SHA-256 `1d8b447db4d06fda6fe8161746112fdfd96392753816bea532911a459249ec84`. Captura/debugger Stella e teste de 300 frames permanecem pendentes; não marcar como COMPLETED antes dessas evidências.
+Kernel 2LK, sprite P0 8×12 multicolorido, rua estática, movimento provisório e alvo `step03` implementados na branch `feat/step-03-multicolor-foundation`. Build local do alvo: 4096 bytes, SHA-256 `83adb39fee0936378328ed527fb53912dfeff6037a1541d2b15bfaa04bfc8763`. Captura/debugger Stella e teste de 300 frames permanecem pendentes; não marcar como COMPLETED antes dessas evidências.
