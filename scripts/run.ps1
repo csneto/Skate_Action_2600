@@ -7,7 +7,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $root
-$rom = Join-Path $root (if ($Step03) { 'build\step03\step03.bin' } else { 'build\diagnostic.bin' })
+$romRelativePath = 'build\diagnostic.bin'
+if ($Step03) { $romRelativePath = 'build\step03\step03.bin' }
+$rom = Join-Path $root $romRelativePath
 if (-not (Test-Path -LiteralPath $rom)) {
     if ($Step03) { & (Join-Path $root 'scripts\build.ps1') -Target step03 }
     else { & (Join-Path $root 'scripts\build.ps1') -Target diagnostic }
