@@ -17,6 +17,7 @@ RESP0   = $10
 HMP0    = $20
 HMOVE   = $2A
 GRP0    = $1B
+REFP0   = $0B
 SWCHA   = $0280
 INTIM   = $0284
 TIM64T  = $0296
@@ -57,6 +58,7 @@ InitRAM:
         STA     PF2
         STA     HMP0
         STA     NUSIZ0
+        STA     REFP0           ; orientacao inicial: direita
         STA     _scanEnd
         STA     _scanEndHi
         LDA     #$80             ; X inicial 128
@@ -225,6 +227,8 @@ MoveJoystick:
         BCS     CheckVertical
         INX
         STX     PlayerX
+        LDA     #$00             ; direita: sem espelhamento
+        STA     REFP0
         INC     MoveFlag
         JMP     CheckVertical
 CheckLeft:
@@ -238,6 +242,8 @@ CheckLeft:
         BCC     CheckVertical
         DEX
         STX     PlayerX
+        LDA     #$08             ; esquerda: espelha P0 horizontalmente
+        STA     REFP0
         INC     MoveFlag
 
 CheckVertical:
@@ -294,8 +300,8 @@ SpriteImpulse2LK:
         .byte %00111100,%00111100, %01111110,%01111110
         .byte %00111100,%00111100, %00111110,%00111110
         .byte %00011000,%00011000, %01111100,%01111100
-        .byte %11011010,%11011010, %00011000,%00011000
-        .byte %00100100,%00100100, %10000011,%10000011
+        .byte %11011100,%11011100, %00011000,%00011000
+        .byte %00111100,%00111100, %11001100,%11001100
         .byte %11111111,%11111111, %01000010,%01000010
 
 ; 24 bytes compartilhados: 72 bytes de dados graficos ao todo.

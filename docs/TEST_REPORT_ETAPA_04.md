@@ -12,7 +12,7 @@ powershell -NoProfile -File .\scripts\build.ps1 -Target step04
 |---|---:|---|
 | diagnostic | 4096 | `b852490ae3abd17487853127a9a42be1ac9f2f4e951e7f22c8f9a3ffc571d7b5` |
 | step03 | 4096 | `aa5407ac695d6afa77835455239c0a1164bacd80abcdbf4b9e13fb40565227fa` |
-| step04 | 4096 | `3d130dc54ef7db4d382f2a67ccb551563130558682de91d790664d598c16d20e` |
+| step04 | 4096 | `1ed4086aff9d978da18b78a7ef47d801afb30901f9f2cbc1ef999904b5dd4069` |
 
 Cada alvo foi recompilado e o `step04` teve SHA idêntico em duas execuções. O script remove somente BIN/LST/SYM/relatório do alvo. Os seis bytes finais da listagem são `00 F0 00 F0 00 F0`.
 
