@@ -40,7 +40,7 @@ InitRAM:
         INX
         BPL     InitRAM
 
-        LDA     #$92             ; ceu NTSC
+        LDA     #$9C             ; ceu azul claro NTSC
         STA     COLUBK
         LDA     #$00
         STA     VBLANK
@@ -91,8 +91,8 @@ VBlankLines:
         LDA     #$00             ; encerra VBLANK independentemente de X
         STA     VBLANK
 
-        ; 64 linhas de ceu.
-        LDA     #$92
+        ; 64 linhas de ceu azul claro.
+        LDA     #$9C
         STA     COLUBK
         LDX     #$40
 SkyLines:
@@ -100,8 +100,8 @@ SkyLines:
         DEX
         BNE     SkyLines
 
-        ; Rua estatica: o marrom e a superficie da rua.
-        LDA     #$32
+        ; Rua estatica cinza claro; rodas usam $0E para contrastar.
+        LDA     #$0A
         STA     COLUBK
         LDA     #$00
         STA     PF0
