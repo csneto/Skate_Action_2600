@@ -5,6 +5,7 @@
 - Etapa 03 marcada como `COMPLETED` após validação manual no Stella.
 - 300 frames confirmados por diferença de contadores (`768→1068`) com `_scanEnd=#262`.
 - Controle negativo com expectativa de `#261` disparou em `#1069`.
+- Política do projeto atualizada: etapa marcada como `COMPLETED` deve ter o PR integrado, a CI pós-merge verificada e a `main` sincronizada.
 
 ## Fluxo de teste no Stella
 

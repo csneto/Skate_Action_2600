@@ -39,6 +39,18 @@ Cada nova ROM deve ter um nome de artefato e uma opção explícita no launcher.
 
 O launcher não substitui a validação: depois da abertura, registrar imagem observada, controles testados, limites, temporização e qualquer pendência no relatório da etapa.
 
+## Política de encerramento e merge
+
+Quando uma etapa tiver todos os critérios de aceite atendidos e for marcada como `COMPLETED`:
+
+1. confirmar build e CI do commit final;
+2. integrar o PR da etapa na `main`;
+3. aguardar e verificar a CI pós-merge;
+4. sincronizar a `main` local;
+5. registrar o SHA do merge e manter a próxima etapa como `PENDING`.
+
+Não deixar um PR aberto quando a própria etapa já foi declarada concluída. Se a CI final ainda estiver pendente, aguardar o resultado antes da integração.
+
 ## Ciclo recomendado
 
 ```powershell

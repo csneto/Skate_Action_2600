@@ -36,3 +36,5 @@ powershell -NoProfile -File .\scripts\run.ps1 -Debug
 ```
 
 Ferramentas locais ficam fora do Git em `.tools/`. O inventário, hashes, critérios e limitações estão em `docs/TEST_REPORT_ETAPA_03.md`.
+
+Quando uma etapa atingir `COMPLETED`, o PR correspondente deve ser integrado à `main`, validado novamente pela CI pós-merge e registrado no estado do projeto. A política completa está em [docs/TEST_WORKFLOW.md](docs/TEST_WORKFLOW.md).
