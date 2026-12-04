@@ -12,4 +12,4 @@ Estado: pronta para revisão; a validação visual/interativa no Stella está pe
 | C04-06 | pendente Stella | `FrameObservation` está no SYM; scripts positivo/negativo usam `_fCount`, `_scanEnd` e `_scanEndHi`. Teste de 300 quadros ainda não executado. |
 | C04-07 | parcialmente atendido | Listagem auditada: 24 scanlines físicas, 72 bytes gráficos, RAM `$80–$89`, pilha `$F0–$FF`, vetores no fim da ROM. Ciclos detalhados, SP e pior caminho precisam do debugger. |
 
-Hashes reproduzíveis: `step04` `90a5edfdbc137eb0e1fcb6550476d2a0ad51cd2f68cbcad4ddd203ba55980716`; `step03` `aa5407ac695d6afa77835455239c0a1164bacd80abcdbf4b9e13fb40565227fa`; `diagnostic` `b852490ae3abd17487853127a9a42be1ac9f2f4e951e7f22c8f9a3ffc571d7b5`.
+Hashes reproduzíveis: `step04` `3d130dc54ef7db4d382f2a67ccb551563130558682de91d790664d598c16d20e`; `step03` `aa5407ac695d6afa77835455239c0a1164bacd80abcdbf4b9e13fb40565227fa`; `diagnostic` `b852490ae3abd17487853127a9a42be1ac9f2f4e951e7f22c8f9a3ffc571d7b5`.

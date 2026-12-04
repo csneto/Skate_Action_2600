@@ -288,13 +288,14 @@ SpriteNormal2LK:
         .byte %00111100,%00111100, %11000011,%11000011
         .byte %11111111,%11111111, %01000010,%01000010
 
-; Impulso: mesma cabeca, rodas, shape e origem; braco e perna mudam.
+; Impulso: mesma cabeca, tronco, bracos, shape e rodas; a silhueta muda
+; somente na calca/perna, evitando animar o corpo.
 SpriteImpulse2LK:
         .byte %00111100,%00111100, %01111110,%01111110
         .byte %00111100,%00111100, %00111110,%00111110
         .byte %00011000,%00011000, %01111100,%01111100
-        .byte %11000110,%11000110, %00110000,%00110000
-        .byte %00111100,%00111100, %11000011,%11000011
+        .byte %11011010,%11011010, %00011000,%00011000
+        .byte %00100100,%00100100, %10000011,%10000011
         .byte %11111111,%11111111, %01000010,%01000010
 
 ; 24 bytes compartilhados: 72 bytes de dados graficos ao todo.
