@@ -20,6 +20,8 @@ HMP0    = $20
 HMOVE   = $2A
 GRP0    = $1B
 SWCHA   = $0280
+INTIM   = $0284
+TIM64T  = $0296
 
 ; RAM $80-$EF: estado de jogo. $F0-$FF fica reservado para a pilha.
 PlayerX = $80             ; coordenada Atari, 16..153
@@ -67,10 +69,13 @@ Frame:
         LDA     #$00
         STA     VSYNC
 
-        ; VBLANK: mesma estrutura do exemplo controls.a: uma amostra
-        ; por quadro, rotina MoveJoystick e posicionamento por RESP0/HMP0.
+        ; VBLANK: mesma estrutura do exemplo controls.a. O timer compensa
+        ; a scanline variavel consumida por SetHorizPos.
         LDA     #$02
         STA     VBLANK
+        LDA     #$2B             ; (37*76-13)/64, igual a TIMER_SETUP 37
+        STA     WSYNC
+        STA     TIM64T
         LDA     SWCHA
         STA     JoyState
         JSR     MoveJoystick
@@ -82,12 +87,11 @@ Frame:
         STA     WSYNC
         STA     HMOVE
 
-        ; Completa as 37 linhas de VBLANK.
-        LDX     #$23
-VBlankLines:
+        ; Aguarda a fronteira exata das 37 linhas de VBLANK.
+WaitVBlank:
+        LDA     INTIM
+        BNE     WaitVBlank
         STA     WSYNC
-        DEX
-        BNE     VBlankLines
         LDA     #$00             ; encerra VBLANK independentemente de X
         STA     VBLANK
 
