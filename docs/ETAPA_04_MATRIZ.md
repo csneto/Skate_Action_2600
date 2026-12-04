@@ -1,6 +1,6 @@
 # Matriz de aceite — Etapa 04
 
-Estado: aceite aprovado em 04/12/2026. O limite horizontal X=0–152 e o uso de `stepWhile` no C04-06 foram aprovados para o encerramento.
+Estado: COMPLETED em 04/12/2026, após o aceite de X=0–152 e de `stepWhile` no C04-06, o merge do PR #4 e a aprovação da CI pós-merge.
 
 | Critério | Estado | Evidência |
 |---|---|---|

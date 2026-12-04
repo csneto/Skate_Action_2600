@@ -18,6 +18,8 @@ Windows e DASM 2.20.16. Cada alvo foi recompilado duas vezes e manteve seu SHA. 
 
 A CI Windows do commit da ROM passou nos três alvos. [Execução 47259737860](https://github.com/csneto/Skate_Action_2600/actions/runs/47259737860)
 
+O PR #4 foi integrado em `63364c846c5cf758ed39c5b089684982d8eb1cec`. A recompilação local após o merge manteve o SHA-256 de `step04` e a CI Windows voltou a passar nos três alvos. [CI pós-merge 47260328358](https://github.com/csneto/Skate_Action_2600/actions/runs/47260328358)
+
 ## Auditoria estática
 
 - RAM de jogo: `$80–$89`; `$F0–$FF` reservado à pilha.

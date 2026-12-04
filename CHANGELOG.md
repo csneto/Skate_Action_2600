@@ -1,10 +1,11 @@
 # Changelog
 
-## Etapa 04 — aceite aprovado
+## Etapa 04 — conclusão
 
 - Adicionado o alvo `step04` com personagem P0, poses Normal/Impulso e movimentação por SWCHA.
 - Atualizados build, launcher, tarefas VS Code e CI para manter diagnostic/step03 e montar os três alvos.
 - Validados os limites X=0–152 e Y=72–144. O aceite de 300 quadros com `stepWhile` e o controle negativo passaram no Stella. O mesmo método passa a integrar o fluxo dos próximos testes de temporização.
+- Integrado o PR #4 em `63364c8`, com CI pós-merge aprovada na execução `47260328358`. Etapa 05 permanece pendente.
 
 ## Etapa 03 — conclusão
 
