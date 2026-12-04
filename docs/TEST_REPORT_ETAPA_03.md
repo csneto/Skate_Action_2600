@@ -21,6 +21,8 @@ Referência consultada: [8bitworkshop Atari 2600 controls example](https://8bitw
 
 O build foi executado localmente com sucesso para os dois alvos. Dois builds consecutivos de cada alvo produziram os mesmos hashes; a comparação também está configurada na CI para ambos.
 
+CI de push: run `#33`, workflow `build`, conclusão `success`; o job `diagnostic-rom` passou e inclui a montagem/repetição do alvo `step03`.
+
 ## Memória e temporização deduzidas
 
 - ROM útil: `$F000..$F117` = 280 bytes; padding: 3810 bytes antes dos vetores.
@@ -43,3 +45,5 @@ O build foi executado localmente com sucesso para os dois alvos. Dois builds con
 ## Pendências honestas
 
 O canal de controle nativo do Windows retornou erro de pipe indisponível ao tentar abrir/observar o Stella. Não foi alegada captura, medição de debugger, teste de 300 frames ou confirmação física. Para concluir: executar `scripts\run.ps1 -Step03 -Debugger`, observar as 24 scanlines do P0, testar repouso/direções/diagonais/extremos e registrar a captura junto deste SHA.
+
+Tentativa adicional: o `autoexec.script` temporário do Stella foi testado para executar `frame 300`, `saveSes` e `saveSnap`, mas o Stella encerrou sem produzir sessão/captura válida. O arquivo temporário foi removido; não há evidência de 300 frames nesta sessão.
