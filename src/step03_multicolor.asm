@@ -22,8 +22,8 @@ GRP0    = $1B
 SWCHA   = $0280
 
 ; RAM $80-$EF: estado de jogo. $F0-$FF fica reservado para a pilha.
-PlayerX = $80             ; posicionamento horizontal grosseiro, 4..28
-PlayerY = $81             ; deslocamento vertical logico na rua, 4..40
+PlayerX = $80             ; coordenada Atari, 16..153
+PlayerY = $81             ; linha fisica no quadro, 72..144
 JoyState = $82            ; amostra unica do joystick por quadro
 
         ORG     $F000
@@ -52,9 +52,9 @@ InitRAM:
         STA     HMP0
         LDA     #$00             ; P0 unico, sem copias NUSIZ
         STA     NUSIZ0
-        LDA     #$08             ; X inicial = 8, Y logico inicial = 20
+        LDA     #$80             ; X inicial = 128
         STA     PlayerX
-        LDA     #$14
+        LDA     #$60             ; Y inicial = 96
         STA     PlayerY
 
 Frame:
@@ -67,73 +67,22 @@ Frame:
         LDA     #$00
         STA     VSYNC
 
-        ; VBLANK: amostra o joystick uma vez e atualiza X/Y.
+        ; VBLANK: mesma estrutura do exemplo controls.a: uma amostra
+        ; por quadro, rotina MoveJoystick e posicionamento por RESP0/HMP0.
+        LDA     #$02
+        STA     VBLANK
         LDA     SWCHA
         STA     JoyState
+        JSR     MoveJoystick
 
-        LDA     JoyState
-        AND     #$80             ; direita P0, D7 (ativo baixo)
-        BNE     NoRight
+        ; Posicionamento horizontal do exemplo: divide X em passos de 15,
+        ; converte o resto para HMP0 e aplica HMOVE na scanline seguinte.
         LDA     PlayerX
-        CMP     #$1C
-        BCS     NoRight
-        CLC
-        ADC     #$01
-        STA     PlayerX
-NoRight:
-        LDA     JoyState
-        AND     #$40             ; esquerda P0, D6
-        BNE     NoLeft
-        LDA     PlayerX
-        CMP     #$04
-        BCC     NoLeft
-        BEQ     NoLeft
-        SEC
-        SBC     #$01
-        STA     PlayerX
-NoLeft:
-        LDA     JoyState
-        AND     #$10             ; cima P0, D4
-        BNE     NoUp
-        LDA     PlayerY
-        CMP     #$04
-        BEQ     NoUp
-        BCC     NoUp
-        SEC
-        SBC     #$01
-        STA     PlayerY
-NoUp:
-        LDA     JoyState
-        AND     #$20             ; baixo P0, D5
-        BNE     NoDown
-        LDA     PlayerY
-        CMP     #$28
-        BCS     NoDown
-        CLC
-        ADC     #$01
-        STA     PlayerY
-NoDown:
-
-        ; Duas linhas reservadas a posicionamento horizontal e HMOVE.
-        ; O atraso e reduzido para 1..7 iteracoes: nunca pode atravessar
-        ; uma scanline e alterar a contagem fixa do VBLANK.
-        LDA     PlayerX
-        LSR
-        LSR
-        STA     $84
-        LDA     #$08
-        SEC
-        SBC     $84              ; X maior = menor atraso = direita
-        TAX
-PositionDelay:
-        DEX
-        BNE     PositionDelay
-        STA     RESP0
+        JSR     SetHorizPos
         STA     WSYNC
         STA     HMOVE
-        STA     WSYNC
 
-        ; Completa as 37 linhas de VBLANK (as duas anteriores + 35).
+        ; Completa as 37 linhas de VBLANK.
         LDX     #$23
 VBlankLines:
         STA     WSYNC
@@ -151,7 +100,7 @@ SkyLines:
         DEX
         BNE     SkyLines
 
-        ; Rua estatica, sem playfield repetido: o marrom e a superficie da rua.
+        ; Rua estatica: o marrom e a superficie da rua.
         LDA     #$32
         STA     COLUBK
         LDA     #$00
@@ -159,39 +108,37 @@ SkyLines:
         STA     PF1
         STA     PF2
 
-        ; Cada passo Y representa duas scanlines fisicas.
+        ; PlayerY e uma coordenada fisica, como no exemplo controls.a.
+        ; O sprite permanece dentro da rua e ocupa 24 scanlines.
         LDX     PlayerY
         TXA
-        ASL
+        SEC
+        SBC     #$40             ; remove as 64 linhas de ceu
         TAX
 RoadBefore:
         STA     WSYNC
         DEX
         BNE     RoadBefore
 
-        ; Kernel 2LK: 12 linhas logicas x 2 scanlines. Cor e bitmap
-        ; sao buscados por linha; cada entrada permanece abaixo de 76 ciclos.
+        ; Kernel 2LK: dados expandidos para 24 scanlines, no mesmo padrao
+        ; de uma busca de bitmap/cor e um WSYNC por linha do exemplo.
         LDY     #$00
 Sprite2LK:
-        LDA     SpriteColors,Y
-        STA     COLUP0
-        LDA     SpriteBitmap,Y
+        LDA     SpriteBitmap2LK,Y
         STA     GRP0
-        STA     WSYNC
+        LDA     SpriteColors2LK,Y
+        STA     COLUP0
         STA     WSYNC
         INY
-        CPY     #$0C
+        CPY     #$18
         BNE     Sprite2LK
         LDA     #$00
         STA     GRP0
 
-        ; 104 - (2 * Y) linhas restantes de rua.
-        LDA     PlayerY
-        ASL
-        STA     $83
-        LDA     #$68
+        ; 192 - Y - 24 linhas restantes de rua.
+        LDA     #$A8
         SEC
-        SBC     $83
+        SBC     PlayerY
         TAX
 PostSprite:
         STA     WSYNC
@@ -208,25 +155,84 @@ OverscanLines:
         BNE     OverscanLines
         JMP     Frame
 
-; 8 pixels por linha logica. O contraste entre as cores evidencia a
-; mudanca de COLUP0 no mesmo quadro (pele, camisa, calca e skate).
-SpriteBitmap:
-        .byte   %00111000
-        .byte   %01111100
-        .byte   %00111000
-        .byte   %01111100
-        .byte   %11111110
-        .byte   %10111010
-        .byte   %00111000
-        .byte   %01111100
-        .byte   %11010110
-        .byte   %10000010
-        .byte   %01000100
-        .byte   %11111110
+; Posicionamento copiado estruturalmente de controls.a:
+; A = coordenada 0..159; o resto da divisao por 15 vira HMP0.
+SetHorizPos:
+        STA     WSYNC
+        SEC
+HorizDivideLoop:
+        SBC     #$0F
+        BCS     HorizDivideLoop
+        EOR     #$07
+        ASL
+        ASL
+        ASL
+        ASL
+        STA     RESP0
+        STA     HMP0
+        RTS
 
-SpriteColors:
-        .byte   $1E, $1E, $1E, $C6, $C6, $C6
-        .byte   $C6, $C6, $0E, $0E, $0E, $0E
+; A leitura do exemplo foi mantida, mas feita sobre JoyState para cumprir
+; a regra desta etapa de amostrar SWCHA uma vez por quadro.
+MoveJoystick:
+        ; vertical: coordenada cresce para baixo
+        LDX     PlayerY
+        LDA     #%00010000       ; cima, D4
+        BIT     JoyState
+        BNE     SkipMoveUp
+        CPX     #$48             ; limite superior: 72
+        BCC     SkipMoveUp
+        DEX
+SkipMoveUp:
+        LDA     #%00100000       ; baixo, D5
+        BIT     JoyState
+        BNE     SkipMoveDown
+        CPX     #$90             ; limite inferior: 144
+        BCS     SkipMoveDown
+        INX
+SkipMoveDown:
+        STX     PlayerY
+
+        ; horizontal: mesma ordem de testes do exemplo controls.a
+        LDX     PlayerX
+        LDA     #%01000000       ; esquerda, D6
+        BIT     JoyState
+        BNE     SkipMoveLeft
+        CPX     #$10             ; limite esquerdo: 16
+        BCC     SkipMoveLeft
+        DEX
+SkipMoveLeft:
+        LDA     #%10000000       ; direita, D7
+        BIT     JoyState
+        BNE     SkipMoveRight
+        CPX     #$99             ; limite direito: 153
+        BCS     SkipMoveRight
+        INX
+SkipMoveRight:
+        STX     PlayerX
+        RTS
+
+; 12 linhas logicas, cada uma duplicada em duas scanlines fisicas.
+; O contraste entre as cores evidencia a troca de COLUP0 no mesmo quadro.
+SpriteBitmap2LK:
+        .byte   %00111000, %00111000
+        .byte   %01111100, %01111100
+        .byte   %00111000, %00111000
+        .byte   %01111100, %01111100
+        .byte   %11111110, %11111110
+        .byte   %10111010, %10111010
+        .byte   %00111000, %00111000
+        .byte   %01111100, %01111100
+        .byte   %11010110, %11010110
+        .byte   %10000010, %10000010
+        .byte   %01000100, %01000100
+        .byte   %11111110, %11111110
+
+SpriteColors2LK:
+        .byte   $1E, $1E, $1E, $1E, $1E, $1E
+        .byte   $C6, $C6, $C6, $C6, $C6, $C6
+        .byte   $C6, $C6, $C6, $C6, $0E, $0E
+        .byte   $0E, $0E, $0E, $0E, $0E, $0E
 
         ORG     $FFFA
         .word   Reset
