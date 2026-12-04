@@ -229,12 +229,13 @@ SpriteBitmap2LK:
         .byte   %01000010, %01000010 ; rodas
 
 SpriteColors2LK:
-        .byte   $46, $46, $46, $46 ; vermelho
-        .byte   $2E, $2E, $2E, $2E ; pele bege
-        .byte   $46, $46, $46, $46 ; vermelho
-        .byte   $86, $86, $86, $86 ; azul
-        .byte   $1E, $1E           ; amarelo
-        .byte   $0E, $0E           ; cinza claro
+        .byte   $46, $46, $46, $46 ; 2 linhas: chapeu vermelho
+        .byte   $2E, $2E, $2E, $2E ; 2 linhas: rosto bege
+        .byte   $46, $46, $46, $46 ; 4 linhas: corpo vermelho
+        .byte   $46, $46, $46, $46
+        .byte   $86, $86, $86, $86 ; 2 linhas: calca azul
+        .byte   $1E, $1E           ; 1 linha: skate amarelo
+        .byte   $0E, $0E           ; 1 linha: roda cinza
 
         ORG     $FFFA
         .word   Reset

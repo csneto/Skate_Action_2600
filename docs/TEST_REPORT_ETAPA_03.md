@@ -11,7 +11,7 @@ powershell -NoProfile -File .\scripts\build.ps1 -Target diagnostic
 powershell -NoProfile -File .\scripts\build.ps1 -Target step03
 ```
 
-O alvo diagnóstico conserva SHA-256 `b852490ae3abd17487853127a9a42be1ac9f2f4e951e7f22c8f9a3ffc571d7b5`. O alvo gráfico gera `build\step03\step03.bin`, 4096 bytes, SHA-256 `83adb39fee0936378328ed527fb53912dfeff6037a1541d2b15bfaa04bfc8763`, além de LST, SYM e `build-report.json`. Os vetores dos dois são `00 F0 00 F0 00 F0`.
+O alvo diagnóstico conserva SHA-256 `b852490ae3abd17487853127a9a42be1ac9f2f4e951e7f22c8f9a3ffc571d7b5`. O alvo gráfico gera `build\step03\step03.bin`, 4096 bytes, SHA-256 `ccde4a4efcbc4e3147d11628f408192d4d379c3133d6226b71a17c6b04401d3c`, além de LST, SYM e `build-report.json`. Os vetores dos dois são `00 F0 00 F0 00 F0`.
 
 ## Controle adaptado da referência
 
