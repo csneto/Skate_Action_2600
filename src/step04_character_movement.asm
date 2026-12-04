@@ -109,9 +109,8 @@ PhaseReady:
 
         LDA     PlayerX
         JSR     SetHorizPos
-        ; HMOVE antes da proxima WSYNC evita o HMOVE blank na borda esquerda.
-        STA     HMOVE
         STA     WSYNC
+        STA     HMOVE
 
 WaitVBlank:
         LDA     INTIM
@@ -199,6 +198,7 @@ CountReady:
 ; A = coordenada 0..159; divisao por 15 para RESP0/HMP0.
 SetHorizPos:
         STA     WSYNC
+        BIT     $00             ; alinhamento de 3 ciclos, como no complexscene.a
         SEC
 HorizDivideLoop:
         SBC     #$0F
