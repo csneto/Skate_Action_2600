@@ -218,7 +218,7 @@ MoveJoystick:
         ; Horizontal: somente direita pressionada.
         LDA     JoyState
         AND     #%11000000
-        CMP     #%10000000
+        CMP     #%01000000
         BNE     CheckLeft
         LDX     PlayerX
         CPX     #$99
@@ -231,7 +231,7 @@ CheckLeft:
         ; Somente esquerda pressionada.
         LDA     JoyState
         AND     #%11000000
-        CMP     #%01000000
+        CMP     #%10000000
         BNE     CheckVertical
         LDX     PlayerX
         CPX     #$10
@@ -244,7 +244,7 @@ CheckVertical:
         ; Somente baixo pressionado.
         LDA     JoyState
         AND     #%00110000
-        CMP     #%00010000
+        CMP     #%00100000
         BNE     CheckUp
         LDX     PlayerY
         CPX     #$90
@@ -257,7 +257,7 @@ CheckUp:
         ; Somente cima pressionado.
         LDA     JoyState
         AND     #%00110000
-        CMP     #%00100000
+        CMP     #%00010000
         BNE     UpdatePhase
         LDX     PlayerY
         CPX     #$48
