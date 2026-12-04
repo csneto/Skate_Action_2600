@@ -23,7 +23,7 @@ INTIM   = $0284
 TIM64T  = $0296
 
 ; RAM $80-$EF: jogo. $F0-$FF permanece reservado para a pilha.
-PlayerX     = $80             ; 16..153, origem horizontal do P0
+PlayerX     = $80             ; 0..153, origem horizontal do P0
 PlayerY     = $81             ; 72..144, primeira linha fisica do P0
 JoyState    = $82             ; unica leitura de SWCHA por quadro
 PosePhase   = $83             ; 0..15: Normal 0..7, Impulso 8..15
@@ -239,8 +239,8 @@ CheckLeft:
         CMP     #%10000000
         BNE     CheckVertical
         LDX     PlayerX
-        CPX     #$10
-        BCC     CheckVertical
+        CPX     #$00
+        BEQ     CheckVertical
         DEX
         STX     PlayerX
         LDA     #$08             ; esquerda: espelha P0 horizontalmente

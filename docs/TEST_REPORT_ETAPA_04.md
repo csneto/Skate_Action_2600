@@ -12,7 +12,7 @@ powershell -NoProfile -File .\scripts\build.ps1 -Target step04
 |---|---:|---|
 | diagnostic | 4096 | `b852490ae3abd17487853127a9a42be1ac9f2f4e951e7f22c8f9a3ffc571d7b5` |
 | step03 | 4096 | `aa5407ac695d6afa77835455239c0a1164bacd80abcdbf4b9e13fb40565227fa` |
-| step04 | 4096 | `c786875a738ae292980ca36709d326b4c5101e61e51e57ee2c425dcc37266fb9` |
+| step04 | 4096 | `6a7ac9a3fbfe0de579366ede4ddef05ccf93fa91df880c32f0fbe7a58d2efe31` |
 
 Cada alvo foi recompilado e o `step04` teve SHA idêntico em duas execuções. O script remove somente BIN/LST/SYM/relatório do alvo. Os seis bytes finais da listagem são `00 F0 00 F0 00 F0`.
 
@@ -21,7 +21,7 @@ Cada alvo foi recompilado e o `step04` teve SHA idêntico em duas execuções. O
 - RAM de jogo: `$80–$89`; `$F0–$FF` reservado à pilha.
 - Inicialização: `PlayerX=128`, `PlayerY=96`, fase e contadores zerados.
 - SWCHA é lido uma vez em VBLANK e salvo em `JoyState`; D7/D6/D5/D4 são direita/esquerda/baixo/cima, ativos em nível baixo.
-- Limites inclusivos: X `$10..$99` (16..153) e Y `$48..$90` (72..144).
+- Limites inclusivos: X `$00..$99` (0..153) e Y `$48..$90` (72..144).
 - Fase 0..15; a pose usa a fase anterior ao incremento. Neutro ou bloqueio total grava Normal e zera a fase.
 - Dados gráficos: duas tabelas de 24 bytes e cores compartilhadas de 24 bytes, total real 72 bytes. Endereços: Normal `$F160`, Impulso `$F178`, cores `$F190`.
 - Kernel: 12 linhas lógicas × 2 = 24 scanlines físicas; frame nominal 3 + 37 + 192 + 30 = 262.
