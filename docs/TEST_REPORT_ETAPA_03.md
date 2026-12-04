@@ -26,7 +26,7 @@ O build foi executado localmente com sucesso para os dois alvos. Dois builds con
 - ROM útil: `$F000..$F117` = 280 bytes; padding: 3810 bytes antes dos vetores.
 - RAM: 4 bytes de estado; 124 bytes permanecem fora do estado atual, com `$F0..$FF` reservado à pilha.
 - Profundidade máxima observada/calculada da pilha: 0 bytes usados; não há `JSR`, `PHA` ou `PHP` no caminho principal.
-- Kernel 2LK: tabela contém 12 bitmaps e 12 cores; há duas instruções `STA WSYNC` por linha lógica, portanto 24 scanlines físicas.
+- Kernel 2LK: tabela contém 24 bitmaps e 24 cores físicos, com cada linha lógica duplicada; há uma instrução `STA WSYNC` por scanline física, portanto 24 scanlines físicas.
 - Cada trecho de scanline do kernel tem grande margem para 76 ciclos: a carga de cor/bitmap e a escrita em TIA ocorre antes de `WSYNC`; branches e cruzamentos foram mantidos em páginas próximas e a listagem deve ser a fonte final para auditoria de ciclos.
 
 ## Matriz de aceite
@@ -35,7 +35,7 @@ O build foi executado localmente com sucesso para os dois alvos. Dois builds con
 |---|---|---|
 | C03-01 Build e regressão | atendido localmente | Dois alvos montam; tamanho, artefatos e vetores conferidos; CI configurada para repetir ambos. |
 | C03-02 Multicor no mesmo frame | implementado, visual pendente | `SpriteColors` alterna `$1E`, `$C6` e `$0E` nas 12 linhas; captura do Stella ainda não obtida. |
-| C03-03 Kernel 2LK | atendido por listagem | 12 iterações e 2 `WSYNC` por iteração; debugger ainda não confirmou visualmente as 24 linhas. |
+| C03-03 Kernel 2LK | atendido por listagem | 24 iterações físicas, uma `WSYNC` por linha e tabela 24+24; debugger ainda não confirmou visualmente as 24 linhas. |
 | C03-04 Movimento e limites | implementado, teste manual pendente | SWCHA amostrado uma vez; X/Y limitados; diagonais derivam da mesma amostra. |
 | C03-05 Quadro NTSC | deduzido da listagem | 3+37+192+30 implementado; teste de 300 frames e condição negativa no Stella pendentes. |
 | C03-06 Memória | atendido por análise estática | 4 KiB, sem bank switching, `$F0..$FF` reservado, uso RAM e padding registrados. |
