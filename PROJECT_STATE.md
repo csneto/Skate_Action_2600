@@ -15,3 +15,7 @@ PR corretivo #2 integrado em `965a77b9729124365b84b56b744590b6c5aaf7fc`; CI pós
 ## Etapa 03 — COMPLETED
 
 Kernel 2LK, sprite P0 8×12 multicolorido, céu azul claro, rua cinza clara, movimento provisório e alvo `step03` implementados na branch `feat/step-03-multicolor-foundation`. Build local do alvo: 4096 bytes, SHA-256 `aa5407ac695d6afa77835455239c0a1164bacd80abcdbf4b9e13fb40565227fa`. Stella confirmou `_scanEnd=#262` após diferença de 300 frames (`768→1068`); o controle negativo com `#261` disparou em `#1069`. Etapa 04 permanece PENDING.
+
+## Etapa 04 — IMPLEMENTATION READY FOR REVIEW
+
+Alvo `step04` validado com DASM e Stella 7.0c na branch `feat/step-04-character-movement`. Limites visuais X=0–152 e Y=72–144. ROM de 4096 bytes, SHA-256 `ccf99088476ea5361dc1543e3daceb518fe1dbc484e5020cff222c27ec53b22a`. A rodada contínua com `run` do C04-06 e a aprovação de encerramento seguem abertas.

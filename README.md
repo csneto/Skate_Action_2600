@@ -17,6 +17,13 @@ powershell -NoProfile -File .\scripts\build.ps1 -Target step03
 powershell -NoProfile -File .\scripts\run.ps1 -Step03
 ```
 
+Para a Etapa 04 (personagem e movimentação):
+
+```powershell
+powershell -NoProfile -File .\scripts\build.ps1 -Target step04
+powershell -NoProfile -File .\scripts\run.ps1 -Step04
+```
+
 ## Teste prático no Stella
 
 O fluxo padrão já abre o Stella com a ROM correta e monta automaticamente se necessário:

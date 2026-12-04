@@ -1,0 +1,5 @@
+clearBreaks
+stepWhile {!(pc == $f040 && _fCount > #6 && (_scanEnd != #262 || _fCount == #306))}
+print pc
+print _fCount
+print _scanEnd
