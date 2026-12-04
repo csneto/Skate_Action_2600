@@ -72,7 +72,7 @@ Frame:
         STA     JoyState
 
         LDA     JoyState
-        AND     #$10             ; direita (ativo baixo)
+        AND     #$80             ; direita P0, D7 (ativo baixo)
         BNE     NoRight
         LDA     PlayerX
         CMP     #$1C
@@ -82,7 +82,7 @@ Frame:
         STA     PlayerX
 NoRight:
         LDA     JoyState
-        AND     #$20             ; esquerda
+        AND     #$40             ; esquerda P0, D6
         BNE     NoLeft
         LDA     PlayerX
         CMP     #$04
@@ -93,7 +93,7 @@ NoRight:
         STA     PlayerX
 NoLeft:
         LDA     JoyState
-        AND     #$80             ; cima
+        AND     #$10             ; cima P0, D4
         BNE     NoUp
         LDA     PlayerY
         CMP     #$04
@@ -104,7 +104,7 @@ NoLeft:
         STA     PlayerY
 NoUp:
         LDA     JoyState
-        AND     #$40             ; baixo
+        AND     #$20             ; baixo P0, D5
         BNE     NoDown
         LDA     PlayerY
         CMP     #$28
