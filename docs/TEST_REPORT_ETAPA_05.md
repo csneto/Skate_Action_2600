@@ -1,23 +1,54 @@
 # Relatório de teste — Etapa 05
 
-## Status: COMPLETED por solicitação do usuário
+## Status: aceite visual concedido; revisão técnica e integração pendentes
 
-Implementação de salto, obstáculos e colisão. A ROM atual foi montada; não foram executados novos testes nela, conforme solicitado. As medições abaixo pertencem às ROMs anteriores. Integração e CI permanecem pendentes.
+O usuário declarou a implementação concluída em 05/12/2026 e confirmou o aceite visual. A ROM final foi validada nesta rodada; o mesmo SHA identifica o BIN informado para o aceite visual. O PR aguarda revisão e autorização expressa para merge. A auditoria do pior caminho de VBLANK e a regressão prática exaustiva dos alvos históricos permanecem pendentes.
 
 Rastreabilidade: D01-09–17, D01-19–24, D01-28–31, D01-61–67 e D01-70. Esta etapa inclui obstáculos e recuperação, numerados como Etapa 06 no roadmap arquivado da Etapa 01.
 
 ## Build
 
-Hashes da última verificação de builds em duplicata:
+Windows nativo, DASM 2.20.16 e `scripts/verify-builds.ps1`: dois builds limpos de cada alvo geraram BIN/LST/SYM, BINs de 4096 bytes, três vetores iguais a `Reset` no SYM e hashes iguais entre as duas passagens. Os três hashes históricos coincidem com o relatório da Etapa 04:
 
 | alvo | tamanho | SHA-256 |
 |---|---:|---|
 | diagnostic | 4096 | `b852490ae3abd17487853127a9a42be1ac9f2f4e951e7f22c8f9a3ffc571d7b5` |
 | step03 | 4096 | `aa5407ac695d6afa77835455239c0a1164bacd80abcdbf4b9e13fb40565227fa` |
 | step04 | 4096 | `ccf99088476ea5361dc1543e3daceb518fe1dbc484e5020cff222c27ec53b22a` |
+| step05 (final) | 4096 | `de3819745b44674eba43dd6faee166ffa324956797d54552461ecd500c1d657d` |
 | step05 (anterior) | 4096 | `db27f64682dd87c5dc435f0f97b2f20ff713943bdcbda668c504b5e59e1783dd` |
 
-Windows com DASM 2.20.16. A ROM atual `step05` foi montada uma vez, com 4096 bytes e SHA-256 `de3819745b44674eba43dd6faee166ffa324956797d54552461ecd500c1d657d`; não foi testada nesta alteração.
+### ROM final — observações no Stella 7.0c
+
+`python scripts/test-step05-stella.py` passou. Os roteiros, estados e `results.json` locais estão em `build/step05/stella-5ie8dgaa/`. Eles registram os seguintes cenários dirigidos, com estado inicial injetado no debugger:
+
+- FIRE por borda, mantido e pressionado no pouso: F1 inicia salto; F35 pousa; segurar não reinicia; soltar e pressionar novamente inicia outro. Direita+baixo no ar levou (112,96) a (116,100). Z=10 em F13–F22 e Z=1 em F34.
+- Buraco e cavalete foram atravessados uma única vez. No cavalete, idades 0, 3 e 12 não causaram impacto durante o salto; idade 33 causou impacto no pouso. FIRE mantido no chão não evita impacto sem um salto em andamento. No buraco, Z=0 causou queda em F1 (`build/step05/stella-z_s4qg_2/low-hole-impact/`).
+- Contato no chão, desvio em Y, bordas, varredura entre amostras e tangência foram verificados; buraco Y=104 impactou e Y=109 não, com Yo=96. Pousar sobre o obstáculo causou queda.
+- Ambos os obstáculos permaneceram ativos após impacto em F15, saíram em F128 (X=-8), sem travessia, e um novo surgiu em F160. Queda e proteção foram verificadas, inclusive novo impacto após expiração da proteção.
+- PNGs da mesma configuração de travessia foram inspecionados em `build/step05/stella-8y_rp9et/visual-overlap/`; P0 e P1 aparecem na região sobreposta. Para ambos os tipos, as duas paridades de P1 junto ao P0 em X=0 foram inspecionadas em `build/step05/stella-z_s4qg_2/edge-overlap-0/` e `edge-overlap-1/`.
+
+#### Fronteira e temporização observadas
+
+O SYM final define `FrameMeasured=$F033`. Em Stella, após `frame #5`, o passo da instrução `STA VSYNC` em `$F031` mudou `_fCount` de 5 para 6, mantendo `_scanEnd=262`, e chegou a `$F033`; o passo seguinte chegou a `$F035` ainda em F6/262. Evidência: `build/step05/stella-pmh6hmfp/`. As pseudovariáveis são do Stella, não contadores da ROM.
+
+| janela e estado inicial | PC | F0 | parada positiva | motivo | controle negativo |
+|---|---|---:|---|---|---|
+| salto/travessia, direita pressionada, P0/P1 sobrepostos | `$F033` | 6 | F306, 262 linhas | alvo F0+300 | F7, 262 linhas, divergência da expectativa 261 |
+| impacto, queda e recuperação | `$F033` | 6 | F306, 262 linhas | alvo F0+300 | F7, 262 linhas, divergência da expectativa 261 |
+
+Cada `stepWhile` avalia F7–F306 inclusive e para na primeira divergência, inclusive em F306. O negativo restaura o estado inicial salvo, com a mesma ROM e fronteira, e muda somente a expectativa. Os estados e scripts usados estão em `timing-cross/` e `timing-fall/` da pasta da suíte.
+
+#### Regressão histórica nesta rodada
+
+- `diagnostic`: cópia com hash idêntico em diretório isolado para evitar a execução automática do antigo `diagnostic.script`; PC `$F016`, SP `$FF`, 262 linhas e RAM zerada, exceto `$D0–$D9` reservados pelo próprio roteiro de observação. Evidência em `build/step05/stella-bqni2nm7/reg-diagnostic/`.
+- `step03`: imagem de céu, rua e P0 inspecionada; posição inicial (128,96), direita até (131,96), 262 linhas.
+- `step04`: imagem inspecionada; (128,96) para (132,96) em quatro quadros à direita; limite esquerdo X=0; controle de 300 quadros F6→F306 com 262 linhas e negativo em F7. Evidências de ambos em `build/step05/stella-b_gy3ann/`.
+- Esta rodada não repetiu todos os limites, poses e combinações de entrada do relatório da Etapa 04; essa regressão exaustiva permanece pendente. Os hashes históricos são idênticos aos então aceitos.
+
+### Histórico — medições de ROMs anteriores
+
+As seções abaixo são históricas e não constituem evidência da ROM final.
 
 ### Caixa vertical do buraco — Stella 7.0c
 
@@ -45,6 +76,8 @@ Windows com DASM 2.20.16. A ROM atual `step05` foi montada uma vez, com 4096 byt
 
 - Jogo: `$80–$B8` (57 bytes)
 - Reservado: `$F0–$FF` (pilha)
+- Profundidade máxima estática: duas chamadas aninhadas (`Update` → `Sweep`), quatro bytes em `$FC–$FF`; Stella observou `SP=$FB` em `Sweep` (`build/step05/stella-z_s4qg_2/stack-depth/`).
+- `RomEnd=$F8C4`: 2244 bytes entre `$F000` e `$F8C3`, incluindo alinhamento e dados; 1846 bytes até os vetores em `$FFFA–$FFFF`.
 
 ### Inicialização
 
@@ -119,8 +152,9 @@ Windows com DASM 2.20.16. A ROM atual `step05` foi montada uma vez, com 4096 byt
 
 - VSYNC: 3 linhas
 - VBLANK: 37 linhas, incluindo posicionamento P0/P1
-- Sprites: 24 linhas lógicas (48 físicas com 2LK)
-- Rua: 192 linhas lógicas (162 acima, 30 abaixo)
+- Área visível: 192 linhas físicas; P0 ocupa 24 e P1 ocupa 12.
+- Na LST, `PrepareLine=$F080` e seus desvios permanecem na mesma página. O caminho conservador mais longo entre o fim de um `WSYNC` e o próximo, incluindo troca da cor de fundo, P1 presente e duas leituras indiretas com cruzamento de página, chega à escrita de `WSYNC` em até 72 dos 76 ciclos. As escritas de GRP0, COLUP0 e GRP1 ocorrem nos ciclos 3, 6 e 9 após a sincronização.
+- O limite do pior caminho completo de `Update` + `Prepare` + posicionamento dentro do VBLANK não foi demonstrado estaticamente; permanece pendente, apesar das janelas observadas de 262 linhas.
 - Overscan: 30 linhas
 - Total: 262 linhas NTSC
 
@@ -145,7 +179,7 @@ ROM: 4096 bytes sem bank switching, vetores em $FFFA–$FFFF apontando para Rese
 
 ## Pendências de integração
 
-PR, integração à `main` e CI não foram realizados. As evidências de Stella e de reprodutibilidade em duplicata não abrangem a ROM final.
+PR e CI devem ser conferidos no GitHub. Integração à `main` depende de autorização expressa; Etapa 06 permanece pendente.
 
 ## Observações
 

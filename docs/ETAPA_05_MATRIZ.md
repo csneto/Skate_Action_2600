@@ -1,20 +1,22 @@
 # Matriz de aceite — Etapa 05
 
-Estado: COMPLETED por solicitação do usuário em 05/12/2026.
+Implementação declarada concluída pelo usuário em 05/12/2026 e aceite visual concedido. ROM final: SHA-256 `de3819745b44674eba43dd6faee166ffa324956797d54552461ecd500c1d657d`. Revisão, CI e integração ainda não foram concluídas; não fazer merge sem autorização. Detalhes e caminhos locais em [relatório](TEST_REPORT_ETAPA_05.md).
 
-As evidências abaixo são da ROM anterior; não foi executada nova rodada na ROM final, conforme solicitado. A conclusão não indica aprovação da CI nem integração à `main`.
-
-| Critério | Estado | Evidência |
+| Critério | Estado | Evidência na ROM final |
 |---|---|---|
-| C05-01 | pendente | Build de `diagnostic`, `step03`, `step04` e `step05` com SHA-256 consistente. BINs com 4096 bytes. |
-| C05-02 | validado no Stella | Salto em (112,96): FIRE em F1, direita+baixo em F2–F5 leva a (116,100). F13 Z=10, F34 Z=1, F35 pousado em Normal; duração aumentada para 34 quadros com aprovação do usuário. |
-| C05-03 | pendente | FIRE mantido: segundo FIRE no ar inicia novo salto apenas após soltura e novo pressionamento. |
-| C05-04 | validado no Stella | Cavalete em X=120 e O=159: F34 toca a borda e F35 é o primeiro contato. Sem impacto: saída em F167, próxima entrada em F199. |
-| C05-05 | validado no Stella | Cavalete: (100,96), O=120, Yo=96. F15 toca a borda e F16 impacta; Y=85 e 96 impactam, Y=84 e 97 não. |
-| C05-06 | validado no Stella | FIRE em F11: buraco atravessado com registro único em F26; cavalete causa impacto em F16. |
-| C05-07 | validado no Stella | Cavalete O=122, FIRE em F1, direita a partir de F12: Z=10 durante a passagem e travessia única em F19. |
-| C05-08 | pendente | Pouso e varredura: múltiplas variantes (zerar Z, avanço, tangência, canto). Estados e resultados registrados. |
-| C05-09 | validado no Stella | Cavalete: F16 impacto, F30 bloqueio, F31 controle, proteção F31–F120, novo impacto F121. Obstáculo permanece até sair da tela. |
-| C05-10 | pendente | PNGs P0 em X=0 com P1 em ambas as paridades, ambos os tipos. |
-| C05-11 | pendente | Timing Stella: `stepWhile` F0+1 a F0+300. Positivo para 262 linhas. Negativo com 261 parar em F0+1. ROM SHA-256 preservado. |
-| C05-12 | pendente | Duas janelas de 300 quadros: salto com travessia + sobreposição gráfica; impacto com queda, pisca e recuperação. |
+| C05-01 | validado | Dois builds limpos por alvo, 4096 bytes, BIN/LST/SYM, vetores e hashes conferidos. |
+| C05-02 | validado no Stella | Salto de 34 quadros, platô Z=10 de dez quadros e controle X/Y no ar. |
+| C05-03 | validado no Stella | FIRE por borda; mantido no pouso não reinicia salto até soltar e pressionar novamente. |
+| C05-04 | validado no Stella | Cavalete em X=120 e O=159 causa impacto em F34; desvio em Y evita o impacto. |
+| C05-05 | validado no Stella | Cavalete: caixa X de 6 e Y de 12 pixels; limiares X e Y testados, inclusive toque de borda. |
+| C05-06 | validado no Stella | Buraco exige altura mínima; cavalete permite passagem durante o salto mesmo em baixa altura. |
+| C05-07 | validado no Stella | Travessia do cavalete durante salto registrada uma vez; buraco também atravessado. |
+| C05-08 | validado no Stella | Pouso sobre obstáculo, varredura entre amostras e tangência de canto testados. |
+| C05-09 | validado no Stella | Impacto, queda de 15 quadros, recuperação e 90 quadros de proteção; obstáculo continua ativo até a saída. |
+| C05-10 | validado no Stella | PNGs inspecionados com P0 em X=0 e P1 nas duas paridades, para ambos os tipos. |
+| C05-11 | validado no Stella | PC `$F033` confirmado por passo; F7–F306 com 262 linhas; negativo 261 para em F7. |
+| C05-12 | validado no Stella | Duas janelas de 300 quadros: salto/travessia e impacto/recuperação, ambas com controle negativo. |
+| Regressão histórica completa | pendente | Builds preservam hashes; testes práticos parciais passaram, mas nem todos os limites e poses históricos foram repetidos. |
+| Pior caminho VBLANK | pendente | Kernel auditado até 72/76 ciclos; limite estático completo de Update, Prepare e posicionamento não demonstrado. |
+
+As regras finais diferem do plano anterior: salto de 34 quadros com controle aéreo; buraco elíptico de 12 linhas; cavalete vermelho-escuro 8×12 com colisão 6×12 e passagem durante todo o salto; obstáculos persistem após o impacto. Essas regras substituem os limiares e a remoção de obstáculos descritos nas medições antigas.

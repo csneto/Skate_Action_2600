@@ -1,5 +1,7 @@
 # ETAPA 05 — Implementation Complete
 
+> Registro histórico anterior à validação técnica da ROM final. Para o estado atual, incluindo os testes realizados e pendências, consulte [o relatório](docs/TEST_REPORT_ETAPA_05.md) e [a matriz](docs/ETAPA_05_MATRIZ.md).
+
 ## Status Summary
 
 ✅ **IMPLEMENTATION COMPLETE** — Salto, obstáculos e colisão implementados

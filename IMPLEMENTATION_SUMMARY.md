@@ -1,5 +1,7 @@
 # Implementation Summary — Etapa 05
 
+> Historical implementation snapshot. For final-ROM validation and current pending items, see [the test report](docs/TEST_REPORT_ETAPA_05.md) and [acceptance matrix](docs/ETAPA_05_MATRIZ.md).
+
 ## Completion Status
 
 ✓ **COMPLETED** at the user's request

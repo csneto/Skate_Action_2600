@@ -1,5 +1,10 @@
 # Changelog
 
+## Etapa 05 — validação técnica
+
+- Builds duplos dos quatro alvos e testes Stella da ROM final executados; hash do aceite visual preservado.
+- Regressão histórica prática exaustiva e auditoria do pior caminho de VBLANK permanecem pendentes. Revisão e merge aguardam o fluxo autorizado pelo usuário.
+
 ## Etapa 05 — conclusão solicitada
 
 - Implementados salto, buraco, cavalete, colisões, queda e recuperação.
