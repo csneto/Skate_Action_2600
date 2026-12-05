@@ -1,0 +1,9 @@
+; Control script for step05 timing validation.
+; Runs 300 consecutive frames from F0, expecting 262 scanlines each.
+; Stops on success at F0+300 or on first failure (!=262 scanlines).
+
+clearBreaks
+stepWhile {!(pc == $f040 && _fCount > #6 && (_scanEnd != #262 || _fCount == #306))}
+print pc
+print _fCount
+print _scanEnd

@@ -3,6 +3,7 @@ param(
     [switch]$Debugger,
     [switch]$Step03,
     [switch]$Step04,
+    [switch]$Step05,
     [string]$StellaPath = $env:STELLA_PATH
 )
 $ErrorActionPreference = 'Stop'
@@ -11,9 +12,11 @@ Set-Location $root
 $romRelativePath = 'build\diagnostic.bin'
 if ($Step03) { $romRelativePath = 'build\step03\step03.bin' }
 if ($Step04) { $romRelativePath = 'build\step04\step04.bin' }
+if ($Step05) { $romRelativePath = 'build\step05\step05.bin' }
 $rom = Join-Path $root $romRelativePath
 if (-not (Test-Path -LiteralPath $rom)) {
-    if ($Step04) { & (Join-Path $root 'scripts\build.ps1') -Target step04 }
+    if ($Step05) { & (Join-Path $root 'scripts\build.ps1') -Target step05 }
+    elseif ($Step04) { & (Join-Path $root 'scripts\build.ps1') -Target step04 }
     elseif ($Step03) { & (Join-Path $root 'scripts\build.ps1') -Target step03 }
     else { & (Join-Path $root 'scripts\build.ps1') -Target diagnostic }
 }

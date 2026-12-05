@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$DasmPath = $env:DASM_PATH,
-    [ValidateSet('diagnostic','step03','step04')]
+    [ValidateSet('diagnostic','step03','step04','step05')]
     [string]$Target = 'diagnostic',
     [string]$Source,
     [string]$OutDir
@@ -26,6 +26,7 @@ if ([string]::IsNullOrWhiteSpace($DasmPath) -or -not (Test-Path -LiteralPath $Da
 if ([string]::IsNullOrWhiteSpace($Source)) {
     $Source = switch ($Target) {
         'step03' { 'src\step03_multicolor.asm' }
+        'step05' { 'src\step05_jump_obstacles.asm' }
         'step04' { 'src\step04_character_movement.asm' }
         default { 'src\diagnostic.asm' }
     }
@@ -33,12 +34,14 @@ if ([string]::IsNullOrWhiteSpace($Source)) {
 if ([string]::IsNullOrWhiteSpace($OutDir)) {
     $OutDir = switch ($Target) {
         'step03' { 'build\step03' }
+        'step05' { 'build\step05' }
         'step04' { 'build\step04' }
         default { 'build' }
     }
 }
 $artifact = switch ($Target) {
     'step03' { 'step03' }
+    'step05' { 'step05' }
     'step04' { 'step04' }
     default { 'diagnostic' }
 }
@@ -63,9 +66,12 @@ $bin = Get-Item -LiteralPath (Join-Path $outPath "$artifact.bin")
 if ($bin.Length -ne 4096) { throw "BIN deve ter 4096 bytes; encontrado $($bin.Length)." }
 $bytes = [System.IO.File]::ReadAllBytes($bin.FullName)
 $vectors = $bytes[4090..4095]
-$expectedVectors = @(0,240,0,240,0,240)
+$resetLine = Select-String -LiteralPath (Join-Path $outPath "$artifact.sym") -Pattern '^Reset\s+([0-9a-fA-F]{4})\s'
+if (-not $resetLine) { throw 'Reset ausente no SYM' }
+$reset = [Convert]::ToUInt16($resetLine.Matches[0].Groups[1].Value, 16)
+$expectedVectors = @(($reset -band 255), ($reset -shr 8)) * 3
 if (-not [System.Linq.Enumerable]::SequenceEqual([byte[]]$vectors, [byte[]]$expectedVectors)) {
-    throw "Vetores inválidos; esperado 00 F0 00 F0 00 F0, encontrado $([BitConverter]::ToString($vectors))"
+    throw "Vetores inválidos; esperado Reset nos três vetores, encontrado $([BitConverter]::ToString($vectors))"
 }
 $hash = (Get-FileHash -LiteralPath $bin.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 $dasmHash = (Get-FileHash -LiteralPath $DasmPath -Algorithm SHA256).Hash.ToLowerInvariant()
