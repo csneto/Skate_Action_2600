@@ -2,22 +2,21 @@
 
 ## Completion Status
 
-✓ **IMPLEMENTATION COMPLETE** (aab32e5)
-✓ **BUILDS REPRODUCIBLE** at 4096 bytes
-✓ **SHA-256 VERIFIED** across 2 builds each for all targets
-⏳ **FORMAL TESTING** pending Stella execution
+✓ **COMPLETED** at the user's request
+✓ **FINAL BUILD** is 4096 bytes
+⏳ **FINAL ROM** has not been tested or rebuilt twice; PR, merge and CI are pending
 
 ## Key Features Implemented
 
 ### Jump Mechanism
 - FIRE edge detection (INPT4, D7 active low)
 - 10-step height sequence: 0,3,8,9,10,10,9,8,3,1
-- 3 frames per step = 30 total frames from air to ground
+- 34 frames total, with 10 frames at Z=10
 - Full X/Y control in air
 - Maintains FIRE state during hold (no double-jump until release+repress)
 
 ### Obstacle System
-- Two types: buraco (Z≥3, low) and cavalete (Z≥8, high-contrast)
+- Two types: buraco (Z≥3) and cavalete (8×12 sprite, passable during a jump)
 - Generation: first at 32 pixels, then every 32 pixels after exit
 - Position Y: randomly from {88, 104, 120, 136}
 - Movement: 1 pixel left per frame, exits at X<-8
@@ -33,7 +32,7 @@
 - Freeze: 15 frames of movement block
 - Invulnerability: 90 frames with visual alternation
 - Blinking: 4-frame cycle (visible/invisible pattern)
-- Resets: JumpAge→30, PlayerZ→0, Obstacle removed
+- Resets: JumpAge→34, PlayerZ→0; the obstacle continues until it leaves the screen
 
 ### Graphics
 - P0: 4 poses (Normal, Impulso, Jump, Fall)
@@ -44,13 +43,13 @@
 ### Movement Preservation
 - X limits: 0–120 (from step04: 0–152 adjusted)
 - Y limits: 72–144 (maintained)
-- Y movement blocked while in air
+- X/Y movement remains available in air
 - Direction cancellation and saturation preserved
 
 ## Build Artifacts
 
 ```
-build/step05/step05.bin       4096 bytes, SHA-256: 0946bd774f3e61e141ad024de17c54dfe12c4f32110cf561aeb4d4668e167d3f
+build/step05/step05.bin       4096 bytes, SHA-256: de3819745b44674eba43dd6faee166ffa324956797d54552461ecd500c1d657d
 build/step05/step05.lst       Listing with cycle counts and addresses
 build/step05/step05.sym       Symbol table with memory layout
 build/step05/build-report.json Reproducibility metadata
@@ -63,12 +62,12 @@ build/step05/build-report.json Reproducibility metadata
 - Kernel: 24 logical lines (48 physical with 2LK)
 - Visible: 192 lines (road + sprites)
 - Overscan: 30 lines
-- **Total: 262 scanlines (NTSC standard)**
+- **Nominal total: 262 scanlines**; Stella measurements used an earlier ROM.
 
 ## Files Changed/Added
 
 ### Source
-- `src/step05_jump_obstacles.asm` (922 lines)
+- `src/step05_jump_obstacles.asm`
 
 ### Integration
 - `.github/workflows/build.yml` — simplified to use verify-builds.ps1
@@ -114,7 +113,7 @@ Python test harness covers:
 
 ## Notes
 
-- Implementation strictly follows requirements document from D01-09–17
+- Implementation traces back to stage requirements with subsequent gameplay changes requested by the user
 - Preserves Step04 movement mechanics (1 pixel/axis/frame)
 - Collision uses interpolation to handle mid-frame entry
 - Traversal tracking prevents false positives from corner touches

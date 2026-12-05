@@ -1,5 +1,12 @@
 # Changelog
 
+## Etapa 05 — conclusão solicitada
+
+- Implementados salto, buraco, cavalete, colisões, queda e recuperação.
+- Obstáculos continuam em movimento após impacto; cavalete vermelho escuro usa sprite 8×12 e permite passagem durante o salto.
+- ROM final de 4096 bytes: SHA-256 `de3819745b44674eba43dd6faee166ffa324956797d54552461ecd500c1d657d`.
+- Etapa declarada concluída a pedido do usuário; testes da ROM final, PR, integração e CI não foram executados.
+
 ## Etapa 04 — conclusão
 
 - Adicionado o alvo `step04` com personagem P0, poses Normal/Impulso e movimentação por SWCHA.

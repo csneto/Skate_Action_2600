@@ -1,6 +1,6 @@
 # Skate Action 2600
 
-Fundação técnica do port Atari 2600. A Etapa 02 contém a ROM de diagnóstico NTSC; a Etapa 03 acrescenta a primeira ROM gráfica multicolorida, com kernel 2LK, movimento provisório e rua estática. Gameplay completo, obstáculos, placar e áudio ficam para etapas posteriores.
+Fundação técnica do port Atari 2600. As ROMs incluem diagnóstico, fundação gráfica, movimentação e, na Etapa 05, salto, obstáculos, colisão e recuperação. Placar e áudio permanecem fora do escopo atual.
 
 ## Build local
 
@@ -24,6 +24,13 @@ powershell -NoProfile -File .\scripts\build.ps1 -Target step04
 powershell -NoProfile -File .\scripts\run.ps1 -Step04
 ```
 
+Para a Etapa 05 (salto e obstáculos):
+
+```powershell
+powershell -NoProfile -File .\scripts\build.ps1 -Target step05
+powershell -NoProfile -File .\scripts\run.ps1 -Step05
+```
+
 ## Teste prático no Stella
 
 O fluxo padrão já abre o Stella com a ROM correta e monta automaticamente se necessário:
@@ -39,7 +46,7 @@ O build gera `build/diagnostic.bin`, `.lst`, `.sym` e `build-report.json`. O scr
 Para abrir no Stella:
 
 ```powershell
-powershell -NoProfile -File .\scripts\run.ps1 -Debug
+powershell -NoProfile -File .\scripts\run.ps1 -Debugger
 ```
 
 Ferramentas locais ficam fora do Git em `.tools/`. O inventário, hashes, critérios e limitações estão em `docs/TEST_REPORT_ETAPA_03.md`.

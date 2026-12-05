@@ -52,6 +52,16 @@ powershell -NoProfile -File .\scripts\run.ps1
 powershell -NoProfile -File .\scripts\run.ps1 -Debugger
 ```
 
+## Etapa 05 — salto e obstáculos
+
+```powershell
+powershell -NoProfile -File .\scripts\build.ps1 -Target step05
+powershell -NoProfile -File .\scripts\run.ps1 -Step05
+powershell -NoProfile -File .\scripts\run.ps1 -Step05 -Debugger
+```
+
+O roteiro `scripts/test-step05-stella.py` e os controles de temporização estão disponíveis para validação. Os resultados da ROM anterior e as pendências da ROM final estão no [relatório da Etapa 05](TEST_REPORT_ETAPA_05.md).
+
 ## Regra para novos alvos
 
 Cada nova ROM deve ter um nome de artefato e uma opção explícita no launcher. O fluxo deve manter:
