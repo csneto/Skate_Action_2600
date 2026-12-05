@@ -1,4 +1,5 @@
 build/
+src/bin/
 .tools/
 etapas/
 *.ses
@@ -6,3 +7,4 @@ etapas/
 *.tmp
 stella.sqlite3*
 .vscode/*.local.json
+

@@ -22,6 +22,24 @@ PR #4 integrado à `main` em `63364c846c5cf758ed39c5b089684982d8eb1cec`. A [CI p
 
 ROM `step04` validada com DASM e Stella 7.0c. Limites X=0–152 e Y=72–144. ROM de 4096 bytes, SHA-256 `ccf99088476ea5361dc1543e3daceb518fe1dbc484e5020cff222c27ec53b22a`. O aceite aprovado usa `stepWhile` nos testes de temporização. Ver [relatório da Etapa 04](docs/TEST_REPORT_ETAPA_04.md).
 
-## Etapa 05 — PENDING
+## Etapa 05 — aceite visual concedido; revisão pendente
 
-Salto, obstáculos e colisões aguardam início.
+Implementação completa: salto via FIRE, obstáculos (buraco e cavalete), colisão com sweep interpolado, impacto e recuperação.
+
+ROM `step05` construída com DASM 2.20.16. Limites X=0–120, Y=72–144. ROM de 4096 bytes, SHA-256 `de3819745b44674eba43dd6faee166ffa324956797d54552461ecd500c1d657d`.
+
+Branch: `feat/step-05-jump-obstacles-collision`.
+Conclusão registrada por solicitação do usuário em 05/12/2026.
+
+Builds duplos reproduzíveis dos quatro alvos confirmados com DASM 2.20.16 e `verify-builds.ps1`; os hashes históricos não mudaram.
+
+Evidências e limitações:
+- Caixa Y do buraco validada em Stella: Y=104/Yo=96 impacta; Y=109/Yo=96 apenas toca a borda e não impacta.
+- Buracos e cavaletes persistem após o impacto até a saída; testes dirigidos no Stella confirmaram queda, recuperação e próxima geração.
+- Cavalete 8×12 vermelho escuro na cor `$44`, caixa de colisão 6×12. O salto em andamento permite a passagem.
+- A suíte Stella 7.0c passou na ROM final; duas janelas de 300 quadros e controles negativos foram observados.
+- Regressão prática histórica exaustiva e auditoria do pior caminho completo de VBLANK permanecem pendentes.
+- PR e CI devem ser conferidos no GitHub; merge depende de autorização expressa. Etapa 06 permanece pendente.
+
+Ver [matriz de aceite](docs/ETAPA_05_MATRIZ.md) e [relatório técnico](docs/TEST_REPORT_ETAPA_05.md).
+

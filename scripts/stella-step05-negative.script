@@ -1,0 +1,9 @@
+; Negative control for step05 timing.
+; Expects 261 scanlines instead of 262.
+; Should stop immediately at F0+1 when it finds 262.
+
+clearBreaks
+stepWhile {!(pc == $f033 && _fCount > #6 && (_scanEnd != #261 || _fCount == #306))}
+print pc
+print _fCount
+print _scanEnd

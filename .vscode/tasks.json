@@ -69,6 +69,29 @@
       "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Step04", "-Debugger"],
       "dependsOn": "Skate Action: build Etapa 04",
       "problemMatcher": []
+    },
+    {
+      "label": "Skate Action: build Etapa 05",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/build.ps1", "-Target", "step05"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Skate Action: run Etapa 05",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Step05"],
+      "dependsOn": "Skate Action: build Etapa 05",
+      "problemMatcher": []
+    },
+    {
+      "label": "Skate Action: debug Etapa 05",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Step05", "-Debugger"],
+      "dependsOn": "Skate Action: build Etapa 05",
+      "problemMatcher": []
     }
   ]
 }

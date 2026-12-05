@@ -52,6 +52,16 @@ powershell -NoProfile -File .\scripts\run.ps1
 powershell -NoProfile -File .\scripts\run.ps1 -Debugger
 ```
 
+## Etapa 05 — salto e obstáculos
+
+```powershell
+powershell -NoProfile -File .\scripts\build.ps1 -Target step05
+powershell -NoProfile -File .\scripts\run.ps1 -Step05
+powershell -NoProfile -File .\scripts\run.ps1 -Step05 -Debugger
+```
+
+O roteiro `scripts/test-step05-stella.py` e os controles de temporização estão disponíveis para validação. Os resultados da ROM final e as pendências estão no [relatório da Etapa 05](TEST_REPORT_ETAPA_05.md).
+
 ## Regra para novos alvos
 
 Cada nova ROM deve ter um nome de artefato e uma opção explícita no launcher. O fluxo deve manter:
@@ -74,7 +84,7 @@ Quando uma etapa tiver todos os critérios de aceite atendidos e for marcada com
 4. sincronizar a `main` local;
 5. registrar o SHA do merge e manter a próxima etapa como `PENDING`.
 
-Não deixar um PR aberto quando a própria etapa já foi declarada concluída. Se a CI final ainda estiver pendente, aguardar o resultado antes da integração.
+Quando o usuário solicitar revisão ou reservar a autorização de merge, manter o PR aberto e aguardar essa autorização. Se a CI final ainda estiver pendente, aguardar o resultado antes da integração.
 
 ## Ciclo recomendado
 

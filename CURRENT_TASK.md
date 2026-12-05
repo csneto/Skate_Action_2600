@@ -12,6 +12,26 @@ Fundação gráfica multicolorida concluída no PR #3. Build, movimento, debugge
 
 Aceite aprovado, PR #4 integrado e CI pós-merge aprovada. Use `stepWhile` para os próximos testes de temporização no Stella conforme [o fluxo de teste](docs/TEST_WORKFLOW.md).
 
-## Etapa 05 — PENDING
+## Etapa 05 — aceite visual concedido; revisão pendente
 
-Salto, obstáculos e colisões.
+Salto, obstáculos e colisões implementados em `feat/step-05-jump-obstacles-collision`.
+
+Implementação completa:
+- Salto via FIRE edge detection com 34 quadros e platô Z=10 de dez quadros
+- Dois tipos de obstáculos: buraco e cavalete
+- Colisão por software com sweep interpolado
+- Impacto: 15 quadros congelado, 90 de invulnerabilidade com pisca
+- Quatro poses P0 (Normal, Impulso, Salto, Queda)
+- Limites X=0–120, Y=72–144 preservados
+- ROM final: duas janelas de 300 quadros com 262 scanlines, controles negativos e fronteira confirmada por passo no Stella 7.0c.
+
+ROM: 4096 bytes, SHA-256 de3819745b44674eba43dd6faee166ffa324956797d54552461ecd500c1d657d.
+
+Caixa vertical do buraco atualizada para [Yo+22, Yo+34), correspondente às 12 scanlines da elipse. Stella confirmou impacto em Y=104 e ausência de impacto por toque de borda em Y=109, com Yo=96.
+
+Buracos e cavaletes permanecem ativos e avançam após o impacto até sair da tela; a contagem para o próximo começa na saída.
+
+Cavalete: sprite 8×12 vermelho escuro na cor $44, caixa X=[O+1,O+7), Y=[Yo+10,Yo+22). Salto em andamento permite a passagem; após o pouso, colisão volta a valer.
+
+Etapa declarada concluída a pedido do usuário; aceite visual confirmado. Builds duplos e suíte Stella da ROM final passaram. Permanecem pendentes a regressão histórica prática exaustiva e a auditoria do pior caminho de VBLANK; ver [matriz](docs/ETAPA_05_MATRIZ.md) e [relatório](docs/TEST_REPORT_ETAPA_05.md). PR e CI devem ser conferidos no GitHub. Integração à `main` depende de autorização expressa. Etapa 06 permanece pendente.
+
