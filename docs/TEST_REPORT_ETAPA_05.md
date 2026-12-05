@@ -1,8 +1,8 @@
 # Relatório de teste — Etapa 05
 
-## Status: aceite visual concedido; revisão técnica e integração pendentes
+## Status: integrada; validações pendentes
 
-O usuário declarou a implementação concluída em 05/12/2026 e confirmou o aceite visual. A ROM final foi validada nesta rodada; o mesmo SHA identifica o BIN informado para o aceite visual. O PR aguarda revisão e autorização expressa para merge. A auditoria do pior caminho de VBLANK e a regressão prática exaustiva dos alvos históricos permanecem pendentes.
+O usuário declarou a implementação concluída em 05/12/2026 e confirmou o aceite visual. A ROM final foi validada nesta rodada; o mesmo SHA identifica o BIN informado para o aceite visual. O PR #5 foi integrado após autorização em `5e6eae65857d30380e0fc9b66e421110eb595909`; a [CI pós-merge](https://github.com/csneto/Skate_Action_2600/actions/runs/47477656557) passou. A auditoria do pior caminho de VBLANK e a regressão prática exaustiva dos alvos históricos permanecem pendentes.
 
 Rastreabilidade: D01-09–17, D01-19–24, D01-28–31, D01-61–67 e D01-70. Esta etapa inclui obstáculos e recuperação, numerados como Etapa 06 no roadmap arquivado da Etapa 01.
 
@@ -179,7 +179,7 @@ ROM: 4096 bytes sem bank switching, vetores em $FFFA–$FFFF apontando para Rese
 
 ## Pendências de integração
 
-PR e CI devem ser conferidos no GitHub. Integração à `main` depende de autorização expressa; Etapa 06 permanece pendente.
+PR #5 integrado e CI pós-merge aprovada. As pendências técnicas acima continuam abertas; Etapa 06 permanece pendente.
 
 ## Observações
 

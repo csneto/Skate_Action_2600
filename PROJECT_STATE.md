@@ -22,7 +22,7 @@ PR #4 integrado à `main` em `63364c846c5cf758ed39c5b089684982d8eb1cec`. A [CI p
 
 ROM `step04` validada com DASM e Stella 7.0c. Limites X=0–152 e Y=72–144. ROM de 4096 bytes, SHA-256 `ccf99088476ea5361dc1543e3daceb518fe1dbc484e5020cff222c27ec53b22a`. O aceite aprovado usa `stepWhile` nos testes de temporização. Ver [relatório da Etapa 04](docs/TEST_REPORT_ETAPA_04.md).
 
-## Etapa 05 — aceite visual concedido; revisão pendente
+## Etapa 05 — integrada; validações pendentes
 
 Implementação completa: salto via FIRE, obstáculos (buraco e cavalete), colisão com sweep interpolado, impacto e recuperação.
 
@@ -39,7 +39,7 @@ Evidências e limitações:
 - Cavalete 8×12 vermelho escuro na cor `$44`, caixa de colisão 6×12. O salto em andamento permite a passagem.
 - A suíte Stella 7.0c passou na ROM final; duas janelas de 300 quadros e controles negativos foram observados.
 - Regressão prática histórica exaustiva e auditoria do pior caminho completo de VBLANK permanecem pendentes.
-- PR e CI devem ser conferidos no GitHub; merge depende de autorização expressa. Etapa 06 permanece pendente.
+- PR #5 integrado à `main` em `5e6eae65857d30380e0fc9b66e421110eb595909`, após autorização do usuário. [CI pós-merge aprovada](https://github.com/csneto/Skate_Action_2600/actions/runs/47477656557). Etapa 06 permanece pendente.
 
 Ver [matriz de aceite](docs/ETAPA_05_MATRIZ.md) e [relatório técnico](docs/TEST_REPORT_ETAPA_05.md).
 

@@ -1,6 +1,6 @@
 # Matriz de aceite — Etapa 05
 
-Implementação declarada concluída pelo usuário em 05/12/2026 e aceite visual concedido. ROM final: SHA-256 `de3819745b44674eba43dd6faee166ffa324956797d54552461ecd500c1d657d`. Revisão, CI e integração ainda não foram concluídas; não fazer merge sem autorização. Detalhes e caminhos locais em [relatório](TEST_REPORT_ETAPA_05.md).
+Implementação declarada concluída pelo usuário em 05/12/2026 e aceite visual concedido. ROM final: SHA-256 `de3819745b44674eba43dd6faee166ffa324956797d54552461ecd500c1d657d`. PR #5 integrado após autorização em `5e6eae65857d30380e0fc9b66e421110eb595909`; [CI pós-merge aprovada](https://github.com/csneto/Skate_Action_2600/actions/runs/47477656557). As pendências abaixo permanecem abertas. Detalhes e caminhos locais em [relatório](TEST_REPORT_ETAPA_05.md).
 
 | Critério | Estado | Evidência na ROM final |
 |---|---|---|

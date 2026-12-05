@@ -3,7 +3,8 @@
 ## Etapa 05 — validação técnica
 
 - Builds duplos dos quatro alvos e testes Stella da ROM final executados; hash do aceite visual preservado.
-- Regressão histórica prática exaustiva e auditoria do pior caminho de VBLANK permanecem pendentes. Revisão e merge aguardam o fluxo autorizado pelo usuário.
+- PR #5 integrado em `5e6eae65857d30380e0fc9b66e421110eb595909`; [CI pós-merge aprovada](https://github.com/csneto/Skate_Action_2600/actions/runs/47477656557).
+- Regressão histórica prática exaustiva e auditoria do pior caminho de VBLANK permanecem pendentes; Etapa 06 permanece pendente.
 
 ## Etapa 05 — conclusão solicitada
 

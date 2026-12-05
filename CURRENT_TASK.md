@@ -12,7 +12,7 @@ Fundação gráfica multicolorida concluída no PR #3. Build, movimento, debugge
 
 Aceite aprovado, PR #4 integrado e CI pós-merge aprovada. Use `stepWhile` para os próximos testes de temporização no Stella conforme [o fluxo de teste](docs/TEST_WORKFLOW.md).
 
-## Etapa 05 — aceite visual concedido; revisão pendente
+## Etapa 05 — integrada; validações pendentes
 
 Salto, obstáculos e colisões implementados em `feat/step-05-jump-obstacles-collision`.
 
@@ -33,5 +33,5 @@ Buracos e cavaletes permanecem ativos e avançam após o impacto até sair da te
 
 Cavalete: sprite 8×12 vermelho escuro na cor $44, caixa X=[O+1,O+7), Y=[Yo+10,Yo+22). Salto em andamento permite a passagem; após o pouso, colisão volta a valer.
 
-Etapa declarada concluída a pedido do usuário; aceite visual confirmado. Builds duplos e suíte Stella da ROM final passaram. Permanecem pendentes a regressão histórica prática exaustiva e a auditoria do pior caminho de VBLANK; ver [matriz](docs/ETAPA_05_MATRIZ.md) e [relatório](docs/TEST_REPORT_ETAPA_05.md). PR e CI devem ser conferidos no GitHub. Integração à `main` depende de autorização expressa. Etapa 06 permanece pendente.
+Etapa declarada concluída a pedido do usuário; aceite visual confirmado. Builds duplos e suíte Stella da ROM final passaram. Permanecem pendentes a regressão histórica prática exaustiva e a auditoria do pior caminho de VBLANK; ver [matriz](docs/ETAPA_05_MATRIZ.md) e [relatório](docs/TEST_REPORT_ETAPA_05.md). PR #5 integrado após autorização em `5e6eae65857d30380e0fc9b66e421110eb595909`; [CI pós-merge aprovada](https://github.com/csneto/Skate_Action_2600/actions/runs/47477656557). Etapa 06 permanece pendente.
 
