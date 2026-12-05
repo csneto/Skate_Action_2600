@@ -19,6 +19,7 @@ INPT4   = $03C
 SWCHA   = $0280
 INTIM   = $0284
 TIM64T  = $0296
+JumpDuration = 34
 
         SEG.U Vars
         ORG $80
@@ -30,7 +31,7 @@ CurrentPose ds 1             ; Normal=0, Impulso=1, Salto=2, Queda=3
 MoveFlag ds 1
 FireHeld ds 1
 FireEdge ds 1
-JumpAge ds 1                 ; 30 = grounded
+JumpAge ds 1                 ; JumpDuration = grounded
 PlayerZ ds 1
 OldX ds 1
 OldY ds 1
@@ -47,8 +48,13 @@ PassState ds 1               ; 0 waiting, 1 frontal crossing, 2 invalid
 Crossings ds 1
 XStart ds 1
 XFinish ds 1
+XLower ds 1
+XUpper ds 1
+XLowerMid ds 1
+XUpperMid ds 1
 YStart ds 1
 YFinish ds 1
+YLimit ds 1
 Threshold ds 1
 MidZ ds 1
 FirstHalf ds 1
@@ -57,7 +63,7 @@ PosePtr ds 2
 ColorPtr ds 2
 ScreenX ds 1
 P1Top ds 1
-Rows ds 8
+Rows ds 12
 Line ds 1
 NextP1 ds 1
 P0Top ds 1
@@ -85,7 +91,7 @@ ClearTIA:
         sta PlayerX
         lda #96         ; PlayerY = 96
         sta PlayerY
-        lda #30
+        lda #JumpDuration
         sta JumpAge
         lda #$a7        ; seed para LFSR
         sta Seed
@@ -128,7 +134,7 @@ PrepareLine:
         tya
         sec
         sbc P1Top
-        cmp #8
+        cmp #12
         bcc HasP1
         lda #0
         beq P1Ready
@@ -218,13 +224,15 @@ ShowPlayer:
         lda #0
         sta ScreenX
         sta P1Top                ; inactive rows cleared below
-        ldx #7
+        ldx #11
 ClearRows:
         sta Rows,x
         dex
         bpl ClearRows
         lda Active
-        beq GraphicsReady
+        bne PrepareObstacle
+        rts
+PrepareObstacle:
         ldx ObstacleType
         lda ObstacleY
         clc
@@ -252,13 +260,50 @@ ClipRight:
         lda #152
         sta ScreenX
 CopyRows:
-        ; Shift the finite set of row patterns once, then expand eight rows.
-        lda #$ff
+        lda ObstacleType
+        bne RampRows
+        lda #$18
         sta Rows
-        lda #$42
-        sta Rows+1
         lda #$7e
+        sta Rows+1
+        lda #$ff
         sta Rows+2
+        jmp ShiftRows
+RampRows:
+        ldy #11
+CopyRamp:
+        lda RampBitmap,y
+        sta Rows,y
+        dey
+        bpl CopyRamp
+        cpx #0
+        beq RampReady
+        lda ScreenX
+        beq RampShiftLeft
+RampShiftRight:
+        ldy #11
+RampRightRow:
+        lda Rows,y
+        lsr
+        sta Rows,y
+        dey
+        bpl RampRightRow
+        dex
+        bne RampShiftRight
+RampReady:
+        rts
+RampShiftLeft:
+        ldy #11
+RampLeftRow:
+        lda Rows,y
+        asl
+        sta Rows,y
+        dey
+        bpl RampLeftRow
+        dex
+        bne RampShiftLeft
+        rts
+ShiftRows:
         cpx #0
         beq ExpandRows
         lda ScreenX
@@ -277,29 +322,27 @@ ShiftLeft:
         dex
         bne ShiftLeft
 ExpandRows:
-        lda ObstacleType
-        beq Hole
+Hole:
         lda Rows+1
-        ldx #7
-Feet:
-        sta Rows,x
-        dex
-        cpx #1
-        bne Feet
+        sta Rows+10
         lda Rows
-        sta Rows+1
+        sta Rows+11
+        lda Rows+2
+        ldx #7
+HoleBody:
+        sta Rows+2,x
+        dex
+        bpl HoleBody
 GraphicsReady:
         rts
-Hole:
-        lda Rows+2
-        sta Rows+1
-        lda #0
-        sta Rows+2
-        rts
 TopOffsets:
-        .byte 22,14
+        .byte 22,10
 P1Colors:
-        .byte $00,$38
+        .byte $00,$44
+RampBitmap:
+        .byte %00000111,%00001111,%00011111,%00111011,%01110011
+        .byte %11100011,%11000011,%11000011,%11000000,%11000000
+        .byte %11000000,%11000000
 PoseLow:
         .byte <Normal,<Impulse,<Jump,<Fall
 PosePages:
@@ -337,7 +380,7 @@ CheckProtection:
 Control:
         jsr MoveJoystick
         ldx JumpAge
-        cpx #30
+        cpx #JumpDuration
         bcc AdvanceJump
         lda FireEdge
         beq World
@@ -395,7 +438,7 @@ SelectPose:
         bne StorePose
         dex
         lda JumpAge
-        cmp #30
+        cmp #JumpDuration
         bcc StorePose
         ldx #0
         lda PosePhase
@@ -432,7 +475,16 @@ NearScreen:
 FarAway:
         rts
 InRange:
-        sta XFinish              ; O-X+8; interior is (2,14)
+        sta XFinish              ; O-X+8
+        ldx ObstacleType
+        lda XLowerBounds,x
+        sta XLower
+        asl
+        sta XLowerMid
+        lda XUpperBounds,x
+        sta XUpper
+        asl
+        sta XUpperMid
         lda ObstacleX
         sec
         sbc OldX
@@ -446,38 +498,45 @@ InRange:
         sta FirstHalf
         sta SecondHalf
         lda XStart
-        cmp #3
+        cmp XLower
         bcc CheckSecond
-        cpx #28
+        beq CheckSecond
+        cpx XUpperMid
         bcs CheckSecond
         inc FirstHalf
 CheckSecond:
-        cpx #5
+        cpx XLowerMid
         bcc CheckHalves
+        beq CheckHalves
         lda XFinish
-        cmp #14
+        cmp XUpper
         bcs CheckHalves
         inc SecondHalf
 CheckHalves:
         lda FirstHalf
         ora SecondHalf
-        beq SweepDone
+        bne CheckVertical
+        jmp SweepDone
+CheckVertical:
+        ldx ObstacleType
+        lda YLimits,x
+        sta YLimit
         lda OldY
         sec
         sbc ObstacleY
         clc
-        adc #4
-        sta YStart               ; 0..8 = positive overlap
+        adc YBiases,x
+        sta YStart
         lda PlayerY
         sec
         sbc ObstacleY
         clc
-        adc #4
+        adc YBiases,x
         sta YFinish
-        cmp #9
+        cmp YLimit
         bcc VerticalOverlap
         lda YStart
-        cmp #9
+        cmp YLimit
         bcs Invalidate
 VerticalOverlap:
         lda Protection
@@ -485,6 +544,12 @@ VerticalOverlap:
         lda FallLeft
         bne Invalidate
         ldx ObstacleType
+        beq CheckHoleHeight
+        lda JumpAge
+        cmp #JumpDuration
+        bcs Impact
+        jmp CheckPass
+CheckHoleHeight:
         lda MinHeight,x
         sta Threshold
         asl
@@ -512,26 +577,28 @@ CheckPass:
         cmp #1
         beq ContinuePass
         lda XStart
-        cmp #14
+        cmp XUpper
         bcc Invalidate
         bne FrontEntered
         lda YStart
-        cmp #9
+        cmp YLimit
         bcs Invalidate
 FrontEntered:
         inc PassState
 ContinuePass:
         lda YFinish
-        cmp #9
+        cmp YLimit
         bcc CheckExit
         ; When X exits strictly before t=1 the late Y tangency is irrelevant.
         lda XFinish
-        cmp #2
+        cmp XLower
         bcs Invalidate
 CheckExit:
         lda XFinish
-        cmp #3
-        bcs SweepDone
+        cmp XLower
+        bcc Passed
+        bne SweepDone
+Passed:
         inc Crossings
 Invalidate:
         lda #2
@@ -541,13 +608,11 @@ SweepDone:
 Impact:
         lda #15
         sta FallLeft
-        lda #30
+        lda #JumpDuration
         sta JumpAge
         lda #0
         sta PlayerZ
         sta PosePhase
-        sta Active
-        sta WorldGap
         lda #2
         sta PassState
         rts
@@ -555,10 +620,20 @@ Impact:
 Lanes:
         .byte 88,104,120,136
 MinHeight:
-        .byte 3,8
+        .byte 3,3
+; X is biased by 8. Both obstacles use [O+1,O+7).
+XLowerBounds:
+        .byte 2,2
+XUpperBounds:
+        .byte 14,14
+; Hole uses [Yo+22,Yo+34); ramp uses [Yo+10,Yo+22).
+YBiases:
+        .byte 1,13
+YLimits:
+        .byte 14,14
 Heights:
         .byte 0,0,0,3,3,3,8,8,8,9,9,9,10,10,10
-        .byte 10,10,10,9,9,9,8,8,8,3,3,3,1,1,1,0
+        .byte 10,10,10,10,10,10,10,9,9,9,8,8,8,3,3,3,1,1,1,0
 
 MoveJoystick:
         LDA     #$00
@@ -598,11 +673,7 @@ CheckLeftMove:
         INC     MoveFlag
 
 CheckVerticalMove:
-        ; Somente baixo pressionado (permitido somente se em chao).
-        LDA     JumpAge
-        CMP     #30
-        BNE     CheckUpMove
-        
+        ; Somente baixo pressionado.
         LDA     JoyState
         AND     #%00110000
         CMP     #%00010000
@@ -615,11 +686,7 @@ CheckVerticalMove:
         INC     MoveFlag
         JMP     UpdatePhaseMove
 CheckUpMove:
-        ; Somente cima pressionada (permitido somente se em chao).
-        LDA     JumpAge
-        CMP     #30
-        BNE     UpdatePhaseMove
-        
+        ; Somente cima pressionada.
         LDA     JoyState
         AND     #%00110000
         CMP     #%00100000

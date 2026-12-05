@@ -45,10 +45,17 @@ def session(name, commands, rom=ROM):
     try:
         last = directory / f"state/{rom.stem}.st{len(expected)-1}"
         deadline = time.monotonic() + 180
-        while not last.exists() or last.stat().st_size < 2048:
+        while not last.exists() or last.stat().st_size == 0:
             if proc.poll() is not None or time.monotonic() > deadline:
                 raise RuntimeError(f"Stella did not finish {directory}")
             time.sleep(.1)
+        size = last.stat().st_size
+        time.sleep(.2)
+        while last.stat().st_size != size:
+            if proc.poll() is not None or time.monotonic() > deadline:
+                raise RuntimeError(f"Stella did not finish writing {last}")
+            size = last.stat().st_size
+            time.sleep(.2)
         for i, checks in enumerate(expected):
             state = (directory / f"state/{rom.stem}.st{i}").read_bytes()
             start = state.index(bytes.fromhex("abcded")) - 0x57
@@ -84,59 +91,109 @@ def jump_cases():
     session("jump", START + [fire] + check(1, JumpAge=0) +
             ["joy0Right #0", "joy0Down #0"] + check(5, PlayerX=116, PlayerY=100) +
             ["joy0Right #1", "joy0Down #1", release, at(9), fire] +
-            check(13, PlayerZ=10) + [release] + check(30, PlayerZ=1) +
-            [fire] + check(31, PlayerZ=0, CurrentPose=0, JumpAge=30) +
-            check(35, JumpAge=30) + [release, at(36), fire] + check(37, JumpAge=0))
-    for name, kind, edge, impact in [("low-hole",0,11,False), ("low-bar",1,11,True),
-                                     ("full-bar",1,7,False)]:
+            check(13, PlayerZ=10) + [release] + check(34, PlayerZ=1) +
+            [fire] + check(35, PlayerZ=0, CurrentPose=0, JumpAge=34) +
+            check(39, JumpAge=34) + [release, at(40), fire] + check(41, JumpAge=0))
+    for name, kind, edge, impact_frame in [("low-hole",0,11,None), ("low-bar",1,11,None)]:
         session(name, fixture(kind=kind) + [at(edge-1), fire] +
-                check(15, FallLeft=15 if impact else 0, OldZ=3 if edge==11 else 8) +
-                check(25, Crossings=0) + check(26, Crossings=int(not impact)) +
-                check(27, Crossings=int(not impact)))
+                check(impact_frame or 15, FallLeft=15 if impact_frame else 0) +
+                check(25, Crossings=0) + check(26, Crossings=int(not impact_frame)) +
+                check(27, Crossings=int(not impact_frame)))
 
 
 def contact_cases():
-    for y in (96,92,91):
-        hit = y != 91
+    for y in (82,83,96,97):
+        hit = 83 <= y <= 96
         session(f"risk-{y}", fixture(y=y) + check(14, Active=1, ObstacleX=106) +
-                check(15, Active=int(not hit), FallLeft=15 if hit else 0))
+                check(15, Active=1, FallLeft=15 if hit else 0))
+    for y, hit in ((104, True), (109, False)):
+        session(f"hole-vertical-{y}", fixture(y=y, kind=0) +
+                check(15, Active=1, FallLeft=15 if hit else 0))
+    for kind in (0, 1):
+        impact_frame = 15
+        session(f"impact-retains-{kind}", fixture(kind=kind) +
+                check(impact_frame, Active=1, ObstacleX=120-impact_frame, FallLeft=15, PassState=2, Crossings=0) +
+                check(impact_frame+14, Active=1, ObstacleX=106-impact_frame, FallLeft=1, Crossings=0) +
+                check(impact_frame+15, Active=1, ObstacleX=105-impact_frame, Protection=90, Crossings=0) +
+                check(impact_frame+104, Active=1, ObstacleX=16-impact_frame, Protection=1, Crossings=0) +
+                check(127, Active=1, ObstacleX=249, Crossings=0) +
+                check(128, Active=0, ObstacleX=248, WorldGap=0, Crossings=0) +
+                check(159, Active=0, WorldGap=31) +
+                check(160, Active=1, ObstacleX=159, WorldGap=0))
     session("reaction",fixture(x=120,o=159) + check(33,Active=1,ObstacleX=126) +
             check(34,FallLeft=15))
-    session("dodge",fixture(x=120,o=159) + [at(28),"joy0Up #0"] +
-            check(33,PlayerY=91) + ["joy0Up #1"] + check(34,Active=1,FallLeft=0) +
+    session("dodge",fixture(x=120,o=159) + [at(28),"joy0Down #0"] +
+            check(33,PlayerY=101) + ["joy0Down #1"] + check(34,Active=1,FallLeft=0) +
             check(166,Active=1,ObstacleX=249) + check(167,Active=0,ObstacleX=248) +
             check(198,WorldGap=31) + check(199,Active=1,ObstacleX=159,Crossings=0))
-    session("landing",fixture(o=106,JumpAge=29,PlayerZ=1) +
-            check(1,FallLeft=15,JumpAge=30,PlayerZ=0,Active=0))
-    session("half-entry",fixture(o=107,JumpAge=6,PlayerZ=8) + ["joy0Right #0"] +
-            check(1,Active=1,PassState=1,PlayerZ=8))
-    # dx=-5 -> -7 exits at t=1/2; dy=-5 -> -4 enters immediately.
-    session("between",fixture(o=95,y=91) + ["joy0Right #0","joy0Down #0"] +
+    session("landing",fixture(o=105,JumpAge=33,PlayerZ=1) +
+            check(1,FallLeft=15,JumpAge=34,PlayerZ=0,Active=1))
+    session("half-entry",fixture(o=106,JumpAge=12,PlayerZ=10) + ["joy0Right #0"] +
+            check(1,Active=1,PassState=1,PlayerZ=10))
+    # dx=-5 -> -7 exits at t=1/2; dy=-14 -> -13 enters immediately.
+    session("between",fixture(o=95,y=82) + ["joy0Right #0","joy0Down #0"] +
             check(1,FallLeft=15))
-    # dx=-6 -> -8 and dy=-5 -> -4: only the initial corner coincides.
-    session("corner",fixture(o=94,y=91) + ["joy0Right #0","joy0Down #0"] +
+    # dx=-6 -> -8 and dy=-14 -> -13: only the initial corner coincides.
+    session("corner",fixture(o=94,y=82) + ["joy0Right #0","joy0Down #0"] +
             check(1,FallLeft=0,Active=1,Crossings=0))
     inject = poke(Active=1,ObstacleX=105,ObstacleY=96,PassState=0)
-    session("recovery",fixture() + check(15,FallLeft=15,Active=0,CurrentPose=3) +
+    session("recovery",fixture() + check(15,FallLeft=15,Active=1,CurrentPose=3) +
             ["joy0Fire #0","joy0Right #0"] + check(29,PlayerX=100,FallLeft=1,CurrentPose=3) +
-            inject + check(30,PlayerX=101,CurrentPose=0,Protection=90,PassState=2,JumpAge=30) +
+            inject + check(30,PlayerX=101,CurrentPose=0,Protection=90,PassState=2,JumpAge=34) +
             ["joy0Right #1"] + check(33,Protection=87) + check(34,Protection=86) +
             [at(118)] + inject + check(119,Protection=1,FallLeft=0) +
-            check(120,FallLeft=15,Active=0,Protection=0))
+            check(120,FallLeft=15,Active=1,Protection=0))
+
+
+def ramp_cases():
+    for y, hit in ((82, False), (83, True), (96, True), (97, False)):
+        session(f"ramp-y{y}", fixture(y=y, o=106) +
+                check(1, FallLeft=15 if hit else 0))
+    for o, hit in ((107, False), (106, True), (95, True), (94, False)):
+        session(f"ramp-x{o}", fixture(o=o) + check(1, FallLeft=15 if hit else 0))
+    for age, z, hit in ((0, 0, False), (3, 2, False), (12, 10, False), (33, 1, True)):
+        session(f"ramp-age{age}", fixture(o=106, JumpAge=age, PlayerZ=z) +
+                check(1, FallLeft=15 if hit else 0))
+    session("ramp-held-ground", fixture(o=106, FireHeld=128) + ["joy0Fire #0"] +
+            check(1, FallLeft=15, JumpAge=34))
+    session("ramp-start-jump", fixture(o=106) + ["joy0Fire #0"] +
+            check(1, FallLeft=0, JumpAge=0, PlayerZ=0))
+    session("ramp-cross", fixture(o=122) + ["joy0Fire #0", at(11), "joy0Right #0"] +
+            check(14, PlayerZ=10, FallLeft=0, PassState=1) +
+            check(20, PlayerZ=10, FallLeft=0, Crossings=1) + check(21, Crossings=1))
+    session("jump-duration", START + ["joy0Fire #0"] + check(1, JumpAge=0) +
+            check(13, PlayerZ=10) + check(22, PlayerZ=10) + check(23, PlayerZ=9) +
+            check(34, PlayerZ=1) + check(35, JumpAge=34, PlayerZ=0, CurrentPose=0) +
+            check(36, JumpAge=34))
+    patterns = [0x07, 0x0f, 0x1f, 0x3b, 0x73, 0xe3, 0xc3, 0xc3, 0xc0, 0xc0, 0xc0, 0xc0]
+    for name, start, shift in (("center", 121, 0), ("right", 160, -7), ("left", 252, 5)):
+        session(f"ramp-clip-{name}", fixture(o=start) + check(1, Active=1, P1Top=106))
+        data = (BASE / f"ramp-clip-{name}" / "state" / "step05.st0").read_bytes()
+        ram = data[data.index(bytes.fromhex("abcded")) - 0x57:][:128]
+        actual = list(ram[SYM["Rows"] - 128:SYM["Rows"] - 128 + 12])
+        expected = [((v << shift) & 255) if shift > 0 else (v >> -shift)
+                    for v in patterns]
+        if actual != expected:
+            raise AssertionError((name, actual, expected))
 
 
 def timing():
-    for name, commands in [("cross",fixture(o=114)+["joy0Fire #0"]),("fall",fixture())]:
+    for name, commands in [("cross",fixture(o=108,JumpAge=12,PlayerZ=10)+["joy0Right #0"]),
+                           ("fall",fixture())]:
         positive = (ROOT/"scripts/stella-step05-control.script").read_text().splitlines()
         negative = (ROOT/"scripts/stella-step05-negative.script").read_text().splitlines()
+        final = dict(frame=306,pc=SYM["FrameMeasured"],lines=262)
+        if name == "cross":
+            final["Crossings"] = 1
         session("timing-"+name,commands+[dict(frame=6,pc=SYM["FrameMeasured"],lines=262)] +
-                positive+[dict(frame=306,pc=SYM["FrameMeasured"],lines=262),
-                          "loadState 0"] + negative+[dict(frame=7,pc=SYM["FrameMeasured"],lines=262)])
+                positive+[final, "loadState 0"] +
+                negative+[dict(frame=7,pc=SYM["FrameMeasured"],lines=262)])
 
 
 if __name__ == "__main__":
     print(BASE, flush=True)
     jump_cases()
     contact_cases()
+    ramp_cases()
     timing()
 
