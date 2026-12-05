@@ -22,6 +22,21 @@ PR #4 integrado à `main` em `63364c846c5cf758ed39c5b089684982d8eb1cec`. A [CI p
 
 ROM `step04` validada com DASM e Stella 7.0c. Limites X=0–152 e Y=72–144. ROM de 4096 bytes, SHA-256 `ccf99088476ea5361dc1543e3daceb518fe1dbc484e5020cff222c27ec53b22a`. O aceite aprovado usa `stepWhile` nos testes de temporização. Ver [relatório da Etapa 04](docs/TEST_REPORT_ETAPA_04.md).
 
-## Etapa 05 — PENDING
+## Etapa 05 — REVIEW
 
-Salto, obstáculos e colisões aguardam início.
+Implementação completa: salto via FIRE, obstáculos (buraco e cavalete), colisão com sweep interpolado, impacto e recuperação.
+
+ROM `step05` construída com DASM 2.20.16. Limites X=0–120, Y=72–144. ROM de 4096 bytes, SHA-256 `0946bd774f3e61e141ad024de17c54dfe12c4f32110cf561aeb4d4668e167d3f`.
+
+Branch: `feat/step-05-jump-obstacles-collision`.
+Commit: `aab32e5` (feat: implement etapa 05 jump, obstacles and collision).
+
+Builds reproduzíveis confirmados (DASM 2.20.16, verify-builds.ps1).
+
+Testes formais no Stella aguardando execução:
+- Python test harness: `scripts/test-step05-stella.py`
+- Control script: `scripts/stella-step05-control.script` (262 linhas × 300 frames)
+- Negative script: `scripts/stella-step05-negative.script` (expectativa 261)
+
+Ver [matriz de aceite](docs/ETAPA_05_MATRIZ.md) e [relatório técnico](docs/TEST_REPORT_ETAPA_05.md).
+
