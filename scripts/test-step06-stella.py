@@ -156,25 +156,25 @@ def coin_cases():
     h.RESULTS.append(dict(session="coin-lfsr-model", period=255, special=51))
     Z = (0, 0, 0)
     # Spawn: the obstacle reaches column 119 on update 6; seed $5B -> $95: common,
-    # X=155, lane 1 (Y=96), next trigger 56+37=93. It moves 1 px per update.
+    # X=151, lane 1 (Y=96), next trigger 56+37=93. It moves 1 px per update.
     session("coin-spawn", fixture(o=125) + check(5, CoinActive=0) +
-            check(6, CoinActive=1, CoinX=155, CoinType=0, CoinY=96, CoinSeed=0x95, CoinTrigger=93) +
-            check(7, CoinX=154, ObstacleX=118))
-    # Seeds giving 51 (special: 8 px, X=151, lane 3, trigger 68) and 52 (common, lane 0).
+            check(6, CoinActive=1, CoinX=151, CoinType=0, CoinY=96, CoinSeed=0x95, CoinTrigger=93) +
+            check(7, CoinX=150, ObstacleX=118))
+    # Seeds giving 51 (special, lane 3, trigger 68) and 52 (common, lane 0); both 8 px at X=151.
     session("coin-special-51", fixture(o=125, CoinSeed=0x66) +
             check(6, CoinActive=1, CoinX=151, CoinType=1, CoinY=136, CoinSeed=51, CoinTrigger=68))
     session("coin-common-52", fixture(o=125, CoinSeed=0x68) +
-            check(6, CoinActive=1, CoinX=155, CoinType=0, CoinY=76, CoinSeed=52, CoinTrigger=69))
+            check(6, CoinActive=1, CoinX=151, CoinType=0, CoinY=76, CoinSeed=52, CoinTrigger=69))
     # No spawn while a coin is active.
     session("coin-one-active", fixture(o=125, CoinActive=1, CoinX=50, CoinY=136) +
             check(6, CoinActive=1, CoinX=44, CoinSeed=0x5B, CoinTrigger=119))
-    # Collection: common +40 when [CoinX,CoinX+4) meets [PlayerX,PlayerX+8).
+    # Collection: common +40 when [CoinX,CoinX+8) meets [PlayerX,PlayerX+8).
     coin_session("coin-collect-common", START + coin(110) + check(2, CoinActive=1, CoinX=108) +
                  check(3, CoinActive=0), {0: Z, 1: (0, 0, 0x40)})
     coin_session("coin-collect-special", START + coin(112, kind=1) + check(4, CoinActive=1, CoinX=108) +
                  check(5, CoinActive=0), {0: Z, 1: (0, 0x01, 0x00)})
-    coin_session("coin-left-edge-in", START + coin(98) + check(1, CoinActive=0), {0: (0, 0, 0x40)})
-    coin_session("coin-left-edge-out", START + coin(97) + check(1, CoinActive=1, CoinX=96), {0: Z})
+    coin_session("coin-left-edge-in", START + coin(94) + check(1, CoinActive=0), {0: (0, 0, 0x40)})
+    coin_session("coin-left-edge-out", START + coin(93) + check(1, CoinActive=1, CoinX=92), {0: Z})
     # Y: PlayerY - CoinY in [-8, 8) collects (half-open).
     for dy, hit in ((7, True), (8, False), (-8, True), (-9, False)):
         coin_session(f"coin-dy{dy}", START + coin(105, y=96 - dy) +
@@ -196,10 +196,10 @@ def coin_cases():
                  h.poke(CoinActive=1, CoinX=108, CoinY=96, CoinType=0) +
                  check(15, FallLeft=0, Lives=3, CoinActive=0), {0: (0, 0, 0x40)})
     # Widest coin at the right edge for a long stretch: 262 lines every checked frame.
-    session("coin-timing", START + h.poke(CoinActive=1, CoinX=155, CoinY=136, CoinType=1,
+    session("coin-timing", START + h.poke(CoinActive=1, CoinX=151, CoinY=136, CoinType=1,
                                           CoinTrigger=200, PlayerY=144) +
-            check(1, CoinX=154) + check(60, CoinX=95) + check(150, CoinX=5) +
-            check(155, CoinActive=0))
+            check(1, CoinX=150) + check(60, CoinX=91) + check(150, CoinX=1) +
+            check(151, CoinActive=0))
 
 
 def timing_cases():

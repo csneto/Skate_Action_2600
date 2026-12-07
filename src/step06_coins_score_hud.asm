@@ -40,7 +40,6 @@ HudX = 48                    ; 06.5: score P0 at 48, P1 at 56, three close copie
 ScoreColor = $0e
 LivesColor = $46
 SkyColor = $9c
-CoinColor = $1e              ; 06.6: shared with PF via COLUPF (D01-69)
 CoinSeedStart = $5b          ; 06.6: own LFSR, fixed seed (D06-06/14)
 CoinTriggerStart = 119
 OverscanTime = 36            ; 06.2: INTIM reaches 0 about 11+35*64 cycles after the write, in overscan line 29 (cycle ~47)
@@ -98,9 +97,9 @@ Score ds 3                   ; 06.4: six BCD digits, Score = 100000s/10000s (D01
 NextLife ds 2                ; 06.4: next extra-life threshold /100, BCD; $FFFF = none left
 Facing ds 1                  ; 06.5: skater REFP0 value (P0 is shared with the score)
 CoinActive ds 1              ; 06.6: one coin at a time (D06-05)
-CoinX ds 1                   ; left edge, 155/151 down to 1; gone at 0 (D06-07)
+CoinX ds 1                   ; left edge, 151 down to 1; gone at 0 (D06-07)
 CoinY ds 1                   ; ground line in PlayerY units
-CoinType ds 1                ; 0 common (40, 4 px), 1 special (100, 8 px)
+CoinType ds 1                ; 0 common (40, gold), 1 special (100, cyan); both 8x8
 CoinSeed ds 1                ; own LFSR: obstacle sequence unchanged (D06-06)
 CoinTrigger ds 1             ; obstacle column that spawns the next coin
 RamEnd ds 0
@@ -320,7 +319,8 @@ HudDivide1:
         ldx ObstacleType
         lda P1Colors,x
         sta COLUP1
-        lda #CoinColor
+        ldx CoinType             ; coin colour by value (owner, 07/12/2026)
+        lda CoinColors,x
         sta COLUPF
         sta WSYNC               ; end of line 15
         lda #SkyColor           ; line 16: no sprite can reach it (P0 top >= 62, P1 top >= 98)
@@ -1077,25 +1077,29 @@ CoinDone:
         rts
 
 CoinSpawnX:
-        .byte 155,151            ; enters whole at the right edge (D06-07)
+        .byte 151,151            ; enters whole at the right edge (D06-07)
 CoinLanes:
         .byte 76,96,116,136
 CoinWidthM1:
-        .byte 3,7
+        .byte 7,7
 CoinXSpan:
-        .byte 11,15              ; 7 + width
+        .byte 15,15              ; 7 + width
 CoinPointsLow:
         .byte $40,$00            ; BCD: 40 and 100 points (D01-25)
 CoinPointsHigh:
         .byte $00,$01
+; Owner decision 07/12/2026: both coins 8 px x 8 lines, value by colour
+; (revises D01-68 size rule for now; round coins deferred to Stage 07, P06-01).
 CoinSizes:
-        .byte $20,$30            ; CTRLPF Ball width 4 and 8 px
+        .byte $30,$30            ; CTRLPF Ball width 8 px
 CoinTopOffsets:
-        .byte 20,16              ; heights 4 and 8 lines
+        .byte 16,16              ; 8 lines, bottom at CoinY+23
 CoinRowsLow:
-        .byte <CoinRows4,<CoinRows8
+        .byte <CoinRows8,<CoinRows8
 CoinRowsHigh:
-        .byte >CoinRows4,>CoinRows8
+        .byte >CoinRows8,>CoinRows8
+CoinColors:
+        .byte $1e,$ae            ; gold 40, cyan 100 (COLUPF, shared with the lives in the HUD)
 
 ReadFire:
         lda INPT4
@@ -1294,13 +1298,10 @@ Fall:
 Blank:
         ds 192,0
 ; 06.6: Ball rows. Coin lines are 92..159 and the street reads lines 65..191,
-; so each block needs 92 zero bytes before it and 100 after it.
+; so the block needs 92 zero bytes before it (Blank) and 100 after it.
 CoinRows8:
         .byte 2,2,2,2,2,2,2,2
         ds 100,0
-CoinRows4:
-        .byte 2,2,2,2
-        ds 104,0
 RomEnd:
         ORG $fffa
         .word Reset,Reset,Reset

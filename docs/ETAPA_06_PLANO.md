@@ -9,7 +9,7 @@ Aprovado pelo proprietário em 07/12/2026, já com a reconciliação com o pacot
 | D06-01 | `src/step06_coins_score_hud.asm` nasce como cópia fiel do step05 (mesmo hash no primeiro commit). | Metodologia |
 | D06-02 | `Update` passa para o overscan, cronometrado por `TIM64T`; o VBLANK fica com preparação gráfica e posicionamento. Comportamento por quadro inalterado. | Auditoria 06.0 (margem de 2,9%); MEMORY_BUDGET |
 | D06-03 | Laço visível dividido por região (placar, céu, rua) para liberar ciclos; a Ball da moeda precisa caber em ≤ 76 ciclos medidos. Alternativa B: Ball atualizada a cada 2 linhas na rua. | D01-62/63 |
-| D06-04 | Moeda = Ball, diferenciada pelo tamanho: comum (40) com 4 px, especial (100) com 8 px; cor via `COLUPF`, compartilhável com o PF. | D01-25/64/68/69 |
+| D06-04 | Moeda = Ball de 8×8 nas duas; o valor é indicado pela cor: comum (40) dourada, especial (100) ciano, via `COLUPF`. Revisado pelo proprietário em 07/12/2026: a diferença por tamanho e o formato redondo ficam para a Etapa 07 (P06-01). | D01-25/64/68/69 |
 | D06-05 | Uma moeda ativa, gerada por distância, com espaçamento mínimo e reserva de reação à direita; não surge sobreposta ao obstáculo. Valores a medir. | D01-20/21/31 |
 | D06-06 | LFSR próprio da moeda (preserva a sequência de obstáculos do step05); especial com probabilidade exata de 51/255 = 20%. | D01-19/26 |
 | D06-07 | A Ball não é recortada: a moeda entra inteira em X=155 e some ao atingir X=0. | Limitação documentada |
@@ -40,7 +40,7 @@ Aprovado pelo proprietário em 07/12/2026, já com a reconciliação com o pacot
 
 | ID | Pendência | Origem | Etapa sugerida |
 |---|---|---|---|
-| P06-01 | Mudar o formato das moedas. Hoje são retângulos sólidos da Ball (comum 4×4, especial 8×8). Um formato arredondado ou com contorno exige largura variável por linha ou outro objeto (míssil ou player), com impacto no laço da rua (72/76 ciclos). | Teste visual do proprietário na 06.6 (07/12/2026) | Etapa 07, que revisa o kernel da rua e o PF; a decisão é do proprietário no planejamento da etapa |
+| P06-01 | Moedas redondas como o buraco. A Ball só desenha retângulos, então é preciso um player. A proposta é compartilhar o P1 entre obstáculo e moeda, em faixas verticais separadas: o laço da rua fica em cerca de 68/76 ciclos, a moeda nunca fica na altura dos obstáculos e aparece um traço de HMOVE na linha da troca. Isso revisa a D01-64 e as D06-03/04/05. Até lá, as duas moedas são Ball 8×8 e o valor é indicado pela cor (dourada 40, ciano 100), o que revisa por ora a D01-68. | Teste visual e decisão do proprietário na 06.6 (07/12/2026) | Etapa 07 (decidido pelo proprietário) |
 
 ## Critérios C06 (resumo)
 
