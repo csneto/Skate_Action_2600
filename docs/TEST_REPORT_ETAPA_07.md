@@ -27,3 +27,15 @@ A suíte do step06 também passou no Stella 7.0c (194 verificações), depois da
 **Ajuste após o teste visual (D07-17).** Largada em X=16 (10% da tela), limite direito X=112 (75% da tela) e zonas 0–37 / 38–75 / 76–112; velocidades inalteradas. ROM `6f355750adadd100cb6490b31df8b587ecaf991f6aa5beb9d7371081d160e43d`. A pedido do proprietário, **a bateria de testes do Stella não foi repetida** nesta ROM; as 320 verificações acima são da ROM anterior. Feitos só o build e a auditoria estática (margens inalteradas). Os casos de zona e de reinício do `test-step07-stella.py` foram atualizados, mas ainda não executados; a variante `FORCE_SLOW` mantém a largada e o limite antigos para os casos herdados.
 
 **Não verificado.** Chave RESET (só no teste visual), sensação das três velocidades (teste do proprietário) e hardware real (Etapa 13). A variante `FORCE_SLOW` difere da ROM só nas duas tabelas de velocidade.
+
+## PR 2 — cenário (D07-10 a D07-13)
+
+**ROM.** `step07`, 4096 bytes, SHA-256 `d9dca9b7788c8588c06b10c05a32f1f30ed56a3ebe9a0dfb6872a4c7d8c34c29`, `RomEnd=$FD72` (648 bytes livres; a reserva de 10% é 410). RAM `$80`–`$E5` (102 de 128 bytes).
+
+**Mudanças.** Céu, sol e horizonte nas linhas 16–63; faixas nas linhas 86–87 e 170–171; o trecho 65–91 da rua virou um laço próprio (só o skatista). O cálculo do cenário roda em linhas visíveis do céu, sem custo no VBLANK ou no overscan.
+
+**Auditoria.** VBLANK 11,6% e overscan 10,5% de margem.
+
+**Testes (Stella 7.0c, sem janela).** `python scripts/test-step07-stella.py`: 336 verificações aprovadas, já com a D07-17 (isso cobre a ROM do ajuste, que não tinha passado pela bateria). Novas: posição do sol, rolagem e parada das faixas, obstáculo nas bordas. Capturas do dia e do crepúsculo inspecionadas.
+
+**Não verificado.** Aparência em movimento (teste do proprietário), tecla RESET e hardware real.

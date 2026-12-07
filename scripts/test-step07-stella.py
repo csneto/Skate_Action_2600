@@ -34,7 +34,7 @@ _spec = importlib.util.spec_from_file_location("suite06", ROOT / "scripts/test-s
 s6 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(s6)
 h = s6.h
-h.SCRATCH = 0xE4
+h.SCRATCH = 0xE8
 
 START, session, fixture, check, at = h.START, h.session, h.fixture, h.check, h.at
 FIRE, RELEASE = "joy0Fire #0", "joy0Fire #1"
@@ -176,6 +176,19 @@ def hud_cases():
         expect(name, 1, "Digit", *pointers((0x12, 0x34, 0x56)))
 
 
+def scenery_cases():
+    """Sun position per time left (D07-12) and road scroll (D07-10)."""
+    for time, top in ((0x60, 20), (0x45, 25), (0x30, 33), (0x15, 41), (0x00, 47)):
+        session(f"sun-{time:02x}", clocks(10, time=time, GameState=1) + check(3, SunTop=top))
+    session("road", clocks(10, RoadPos=0, Active=0) + check(10, RoadPos=10) +
+            h.poke(PlayerX=100, PixAcc=0) + check(18, RoadPos=21) +
+            h.poke(GameState=1) + check(30, RoadPos=21))
+    # Obstacle at both screen edges: it is positioned behind the horizon now.
+    for o in (0, 152, 159, 0xF9):
+        session(f"edge-{o}", clocks(40, Active=1, ObstacleX=o, ObstacleY=136, PlayerY=76) +
+                check(2) + check(6))
+
+
 def timing_cases():
     pc = h.SYM["FrameMeasured"]
     positive = (ROOT / "scripts/stella-step05-control.script").read_text().replace("$f033", h.PC).splitlines()
@@ -201,5 +214,6 @@ if __name__ == "__main__":
     step_cases()
     end_cases()
     hud_cases()
+    scenery_cases()
     timing_cases()
     print(f"PASS: {len(h.RESULTS)} checks", flush=True)

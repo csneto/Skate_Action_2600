@@ -1,5 +1,9 @@
 # Changelog
 
+## Etapa 07 (PR 2) — cenário
+- Sky changes with the time left (day, afternoon, dusk, twilight), setting sun, static horizon and two scrolling dashed lanes.
+- step07 Stella suite: 336 checks, windowless.
+
 ## Etapa 07 (PR 1) — movimento do mundo
 - New step07 target: three speed zones by X, 1000-unit distance, 60 s clock, bottom indicators, nightfall GAME OVER and provisional arrival.
 - Variable 1/2-pixel world step in obstacle, coin and collision; smaller sprite padding (1032 bytes free, still 4 KiB).

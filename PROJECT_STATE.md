@@ -70,3 +70,10 @@ Subetapa 06.0 (nenhuma ROM alterada):
 - Plano aprovado em 07/12/2026: [plano e decisões D07](docs/ETAPA_07_PLANO.md). A ROM continua em 4 KiB (D07-16).
 - PR 1 (PR #14) aceito visualmente pelo proprietário em 07/12/2026, com D07-17 (largada a 10%, limite em 75%): velocidades por X, distância, tempo, indicadores inferiores e fins de partida. Ver [relatório](docs/TEST_REPORT_ETAPA_07.md).
 - Pendentes: cenário (PR 2); formato da moeda (P06-01) e fechamento (PR 3).
+
+## Retomada (07/12/2026) — onde continuar
+
+- PR 1 integrado: PR #14, `8931f60`, CI pós-merge aprovada.
+- PR 2 (cenário) aberto na branch `claude/project-thread-g0vpt0`, aguardando o teste visual do proprietário: `git switch main; git pull; .\scripts	est-pr.ps1 -Pr <número do PR 2>`.
+- Depois: o proprietário escolhe o formato da moeda (P06-01: redonda dividindo o P1, ou a Ball quadrada) e vem o PR 3 com o fechamento (matriz C07, relatório, prompt da Etapa 08). Atenção: o P1 agora também desenha o sol, no céu.
+- Restam 648 bytes de ROM (reserva de 10% = 410) e a ROM continua em 4 KiB.
