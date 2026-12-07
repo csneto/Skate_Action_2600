@@ -90,6 +90,29 @@ def score_cases():
             check(20, Crossings=0, FallLeft=0))
 
 
+def hud_case(name, score, lives):
+    """06.5: the digit pointers built in VBLANK follow the score (D06-15)."""
+    commands = fixture(Lives=lives) + bytes_at("Score", *score) + check(3, Lives=lives)
+    session(name, commands)
+    slot = sum(isinstance(c, dict) for c in commands) - 1
+    data = (h.BASE / name / "state" / f"{h.ROM.stem}.st{slot}").read_bytes()
+    ram = data[data.index(bytes.fromhex("abcded")) - 0x57:][:128]
+    base = h.SYM["Digit"] - 128
+    font = h.SYM["Font"]
+    digits = [n for b in score for n in (b >> 4, b & 15)]
+    expect = [v for d in digits for v in ((font + 8 * d) & 0xFF, font >> 8)]
+    got = list(ram[base:base + 12])
+    if got != expect:
+        raise AssertionError((name, [hex(v) for v in got], [hex(v) for v in expect]))
+    h.RESULTS.append(dict(session=name, digits=digits))
+
+
+def hud_cases():
+    hud_case("hud-digits-123456", (0x12, 0x34, 0x56), 5)
+    hud_case("hud-digits-789008", (0x78, 0x90, 0x08), 1)
+    hud_case("hud-digits-999999", (0x99, 0x99, 0x99), 0)
+
+
 def timing_cases():
     """300 consecutive frames with 262 lines through the last fall and GAME OVER."""
     pc = h.SYM["FrameMeasured"]
@@ -108,5 +131,6 @@ if __name__ == "__main__":
     h.timing()
     lives_cases()
     score_cases()
+    hud_cases()
     timing_cases()
     print(f"PASS: {len(h.RESULTS)} checks", flush=True)

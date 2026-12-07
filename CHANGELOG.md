@@ -1,5 +1,10 @@
 # Changelog
 
+## Etapa 06.4/06.5 — pontuação, vida extra e placar
+- BCD score (6 digits) with +10 per valid jump, extra life every 2000 points (max 5), saturation at 999999.
+- HUD on the top 16 lines: 48-pixel score kernel and lives as playfield blocks; sky starts at line 16.
+- Audit adapted to the HUD; Stella suite 146 checks.
+
 ## Etapa 06.3 — vidas, GAME OVER e RESET
 
 - step06: 3 lives, exactly one lost per impact; after the last fall the world freezes (GAME OVER); a new FIRE press or the RESET switch (edge, highest priority) restarts from the power-on state, with FIRE treated as held so the restart does not jump.

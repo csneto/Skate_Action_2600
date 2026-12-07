@@ -3,15 +3,22 @@ VSYNC   = $00
 VBLANK  = $01
 WSYNC   = $02
 NUSIZ0  = $04
+NUSIZ1  = $05
 COLUP0  = $06
 COLUP1  = $07
+COLUPF  = $08
 COLUBK  = $09
 REFP0   = $0b
 REFP1   = $0c
+PF0     = $0d
+PF1     = $0e
+PF2     = $0f
 RESP0   = $10
 RESP1   = $11
 GRP0    = $1b
 GRP1    = $1c
+VDELP0  = $25
+VDELP1  = $26
 HMP0    = $20
 HMP1    = $21
 HMOVE   = $2a
@@ -25,6 +32,10 @@ StartLives = 3               ; D01-35
 MaxLives = 5                 ; D01-37
 JumpPoints = $10             ; D01-33: +10 per valid jump (BCD)
 LifeStep = $20               ; D01-37: one life every 2000 points (BCD hundreds)
+HudX = 48                    ; 06.5: score P0 at 48, P1 at 56, three close copies each
+ScoreColor = $0e
+LivesColor = $46
+SkyColor = $9c
 OverscanTime = 36            ; 06.2: INTIM reaches 0 about 11+35*64 cycles after the write, in overscan line 29 (cycle ~47)
 
         SEG.U Vars
@@ -78,7 +89,13 @@ GameState ds 1               ; 06.3: 0 playing, 1 GAME OVER (D06-13)
 ResetHeld ds 1               ; 06.3: RESET switch level of the previous update
 Score ds 3                   ; 06.4: six BCD digits, Score = 100000s/10000s (D01-34)
 NextLife ds 2                ; 06.4: next extra-life threshold /100, BCD; $FFFF = none left
+Facing ds 1                  ; 06.5: skater REFP0 value (P0 is shared with the score)
 RamEnd ds 0
+; Per-frame HUD scratch (rebuilt in every VBLANK; not cleared by InitGame)
+Digit ds 12                  ; six font pointers, most significant digit first
+Temp ds 1
+LoopCount ds 1
+HmP1 ds 1                    ; HMP1 for the obstacle, written in HUD line 12
 
         SEG Code
         ORG $f000
@@ -98,6 +115,13 @@ ClearTIA:
         sta $00,x
         dex
         bpl ClearTIA
+        lda #>Font
+        ldx #10
+FontHigh:
+        sta Digit+1,x
+        dex
+        dex
+        bpl FontHigh
         jsr InitGame            ; 06.3: same initial state as RESET and FIRE restart
         jsr Update              ; 06.2: logic for the first frame before its render
 Frame:
@@ -115,23 +139,158 @@ FrameMeasured:
         sta WSYNC
         sta TIM64T
         jsr Prepare
-        lda PlayerX
-        ldx #0
+        lda #HudX               ; 06.5: VBLANK positions the score sprites;
+        ldx #0                  ; the game sprites are positioned in HUD lines 13-14
         jsr SetHorizPos
-        lda ScreenX
+        lda #HudX+8
         ldx #1
         jsr SetHorizPos
         sta WSYNC
+VBlankTail:
         sta HMOVE
-        lda #$9c
-        sta COLUBK
-        ldy #0
-        sty Line
+        lda #0
+        sta COLUBK              ; HUD band is black
+        sta REFP0
+        sta GRP0                ; with VDEL both copies of GRP0/GRP1 must be clear
+        sta GRP1
+        sta GRP0
+        lda #ScoreColor
+        sta COLUP0
+        sta COLUP1
+        lda #3                  ; three copies, close: 48-pixel score
+        sta NUSIZ0
+        sta NUSIZ1
+        lda #1
+        sta VDELP0
+        sta VDELP1
+        lda #LivesColor
+        sta COLUPF
 WaitVBlank:
         lda INTIM
         bne WaitVBlank
         sta WSYNC
-        sta VBLANK                ; line 0, both sprites already clear
+        sta VBLANK                ; HUD line 0
+; ---- HUD (06.5, D06-15): lines 0-15, black band ----
+; Lines 1-7: six-digit score (48-pixel kernel, VDEL); 9-11: lives as PF blocks;
+; 13-14: game sprites positioned with the same timing as SetHorizPos; 15: HMOVE.
+        ldy #6
+        sty LoopCount
+HudLoop:
+        ldy LoopCount           ; 62 (cycles at the end of each instruction, loop body)
+        lda (Digit),y           ; 67
+        sta GRP0                ; 70
+        sta WSYNC
+        lda (Digit+2),y         ; 5
+        sta GRP1                ; 8
+        lda (Digit+4),y         ; 13
+        sta GRP0                ; 16
+        lda (Digit+10),y        ; 21
+        sta Temp                ; 24
+        lda (Digit+8),y         ; 29
+        tax                     ; 31
+        lda (Digit+6),y         ; 36
+        ldy Temp                ; 39
+        sta GRP1                ; 42 digit 2 (P0 copy 2)
+        stx GRP0                ; 45 digit 3 (P1 copy 2)
+        sty GRP1                ; 48 digit 4 (P0 copy 3)
+        sta GRP0                ; 51 digit 5 (P1 copy 3)
+        dec LoopCount           ; 56
+        bpl HudLoop             ; 59
+        IF >HudLoop != >*
+          ERR                   ; the HUD loop branch must not cross a page
+        ENDIF
+        lda #0                  ; line 7, after the last copy
+        sta GRP0
+        sta GRP1
+        sta GRP0
+        sta WSYNC               ; end of line 7
+        ldx Lives               ; line 8
+        lda LivesPF2,x
+        sta Temp
+        ldy LivesPF0,x
+        lda #3
+        sta LoopCount
+LivesLine:
+        sta WSYNC               ; ends lines 8, 9 and 10
+        lda Temp                ; 3
+        sta PF2                 ; 6  lives 1-4 at pixels 48-75 (left PF2)
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        bit $00                 ; 35
+        sty PF0                 ; 38 life 5 at pixel 80 (right PF0) only
+        lda #0                  ; 40
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop                     ; 54
+        sta PF2                 ; 57 before the right copy of PF2 (pixel 128)
+        sta PF0                 ; 60 after the right copy of PF0 (pixel 95)
+        dec LoopCount           ; 65
+        bne LivesLine           ; 68
+        sta WSYNC               ; end of line 11
+        lda HmP1                ; line 12
+        sta HMP1
+        sta WSYNC               ; end of line 12
+        lda PlayerX             ; line 13: same cycles as SetHorizPos (bit $00)
+        sec
+HudDivide0:
+        sbc #15
+        bcs HudDivide0
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta.w RESP0             ; 4 cycles, like sta RESP0,x
+        sta HMP0
+        sta WSYNC               ; end of line 13
+        lda ScreenX             ; line 14
+        sec
+HudDivide1:
+        sbc #15
+        bcs HudDivide1
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta.w RESP1             ; at most cycle 73 (ScreenX = 152)
+        sta WSYNC               ; end of line 14
+        IF >HudDivide0 != >(HudDivide0+4)
+          ERR                   ; divide loops must not cross a page (timing as SetHorizPos)
+        ENDIF
+        IF >HudDivide1 != >(HudDivide1+4)
+          ERR
+        ENDIF
+        sta HMOVE               ; line 15 (black, so the HMOVE bar is invisible)
+        lda #0
+        sta VDELP0
+        sta VDELP1
+        sta NUSIZ0
+        sta NUSIZ1
+        lda Facing
+        sta REFP0
+        ldx ObstacleType
+        lda P1Colors,x
+        sta COLUP1
+        sta WSYNC               ; end of line 15
+        lda #SkyColor           ; line 16: no sprite can reach it (P0 top >= 62, P1 top >= 98)
+        sta COLUBK
+        ldy #16
         jmp NextLine
         ALIGN 64
 PrepareLine:
@@ -194,6 +353,59 @@ Divide:
         rts
 
 Prepare:
+        jsr PrepareGame
+        ; 06.5: score digit pointers (font stride 8, Font aligned to 128 bytes)
+        lda Score
+        and #$f0
+        lsr
+        ora #<Font
+        sta Digit
+        lda Score
+        and #$0f
+        asl
+        asl
+        asl
+        ora #<Font
+        sta Digit+2
+        lda Score+1
+        and #$f0
+        lsr
+        ora #<Font
+        sta Digit+4
+        lda Score+1
+        and #$0f
+        asl
+        asl
+        asl
+        ora #<Font
+        sta Digit+6
+        lda Score+2
+        and #$f0
+        lsr
+        ora #<Font
+        sta Digit+8
+        lda Score+2
+        and #$0f
+        asl
+        asl
+        asl
+        ora #<Font
+        sta Digit+10
+        ; HMP1 of the obstacle: same arithmetic as SetHorizPos
+        lda ScreenX
+        sec
+HmDivide:
+        sbc #15
+        bcs HmDivide
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta HmP1
+        rts
+
+PrepareGame:
         ; Each 24-row table has blank neighbours throughout the visible range.
         ; Bias both pointers so a physical scanline indexes the pose directly.
         lda PlayerY
@@ -244,8 +456,6 @@ PrepareObstacle:
         clc
         adc TopOffsets,x
         sta P1Top
-        lda P1Colors,x
-        sta COLUP1
         lda ObstacleX
         cmp #$f8
         bcs ClipLeft
@@ -770,7 +980,7 @@ MoveJoystick:
         INX
         STX     PlayerX
         LDA     #$00
-        STA     REFP0
+        STA     Facing
         INC     MoveFlag
         JMP     CheckVerticalMove
 CheckLeftMove:
@@ -785,7 +995,7 @@ CheckLeftMove:
         DEX
         STX     PlayerX
         LDA     #$08
-        STA     REFP0
+        STA     Facing
         INC     MoveFlag
 
 CheckVerticalMove:
@@ -826,7 +1036,26 @@ MoveExit:
         RTS
 
 
-
+LivesPF2:
+        .byte $00,$01,$05,$15,$55,$55   ; blocks at pixels 48,56,64,72
+LivesPF0:
+        .byte $00,$00,$00,$00,$00,$10   ; fifth block at pixel 80 (right PF0)
+; Score font: 10 digits x 8 bytes, row 0 = bottom, row 7 unused (06.5).
+        ALIGN 128
+Font:
+        .byte %00111000,%01000100,%01100100,%01010100,%01001100,%01000100,%00111000,%00000000   ; 0
+        .byte %00111000,%00010000,%00010000,%00010000,%00010000,%00110000,%00010000,%00000000   ; 1
+        .byte %01111100,%00100000,%00010000,%00001000,%00000100,%01000100,%00111000,%00000000   ; 2
+        .byte %00111000,%01000100,%00000100,%00001000,%00010000,%00001000,%01111100,%00000000   ; 3
+        .byte %00001000,%00001000,%01111100,%01001000,%00101000,%00011000,%00001000,%00000000   ; 4
+        .byte %00111000,%01000100,%00000100,%00000100,%01111000,%01000000,%01111100,%00000000   ; 5
+        .byte %00111000,%01000100,%01000100,%01111000,%01000000,%00100000,%00011000,%00000000   ; 6
+        .byte %00100000,%00100000,%00100000,%00010000,%00001000,%00000100,%01111100,%00000000   ; 7
+        .byte %00111000,%01000100,%01000100,%00111000,%01000100,%01000100,%00111000,%00000000   ; 8
+        .byte %00110000,%00001000,%00000100,%00111100,%01000100,%01000100,%00111000,%00000000   ; 9
+        IF >Font != >(Font+79)
+          ERR
+        ENDIF
 
         ds 168,0
 Normal:

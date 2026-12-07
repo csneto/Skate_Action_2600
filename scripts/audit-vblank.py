@@ -369,6 +369,18 @@ def main():
         t += 3 + 2 + 3 + 2 + 3                  # HMOVE, COLUBK, Line
         return t + 4                            # lda INTIM reads on its last cycle
 
+    def compose_hud(prep):
+        """step06 06.5: VBLANK positions the score sprites (fixed X) and sets up the HUD;
+        the game sprites are positioned in HUD lines 13-14 (visible kernel)."""
+        t = VBLANK_WRITE + 6 + prep             # jsr Prepare ... rts (includes digit pointers, HmP1)
+        t += 2 + 2 + 6
+        t = -(-t // LINE) * LINE + hud0          # WSYNC inside SetHorizPos(HudX)
+        t += 2 + 2 + 6
+        t = -(-t // LINE) * LINE + hud1          # WSYNC inside SetHorizPos(HudX+8)
+        t = -(-t // LINE) * LINE                 # sta WSYNC before VBlankTail
+        t += longest_to(rom, sym['VBlankTail'], sym['WaitVBlank'])
+        return t + 4
+
     # Sweep can run fully only when ObstacleX is in 0..127 or $F8..$FF (NearScreen).
     u_full, u_far = (0, 0) if overscan_logic else (upd_full, upd_far)
     cases = [
@@ -380,6 +392,12 @@ def main():
         ('left clip $F9..$FF, PlayerX >= 8 (Sweep exits early)', u_far, p_left, h_player, h_left),
         ('centre 0..152 (full Sweep)', u_full, p_centre, h_player, h_centre),
     ]
+    if 'VBlankTail' in sym:
+        def horiz_at(p):
+            return call(rom, sym['SetHorizPos'], bytearray(128), {'a': p, 'x': 0}, 1)[0] + 1 - LINE
+        hud0, hud1 = horiz_at(sym['HudX']), horiz_at(sym['HudX'] + 8)
+        cases = [(n, 0, p, None, None) for n, _, p, _, _ in cases]
+        compose = lambda u, p, a0, a1: compose_hud(p)
     ok = True
     ok &= window('VBLANK', VBLANK_TIMER, VBLANK_WRITE, [(n, compose(u, p, a0, a1)) for n, u, p, a0, a1 in cases])
     if overscan_logic:
