@@ -136,7 +136,7 @@ def end_cases():
     session("time-up", clocks(10, time=0x01) + check(59, GameState=0) +
             check(60, GameState=1, Protection=0) + ["joy0Right #0"] +
             check(130, GameState=1, PlayerX=10) + ["joy0Right #1", FIRE] +
-            check(131, GameState=0, Lives=3, PlayerX=0))
+            check(131, GameState=0, Lives=3, PlayerX=16))
     expect("time-up", 1, "TimeLeft", 0x00)
     expect("time-up", 2, "TimeLeft", 0x00)
     expect("time-up", 3, "TimeLeft", 0x60)

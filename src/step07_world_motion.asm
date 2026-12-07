@@ -47,7 +47,7 @@ CoinTriggerStart = 119
 StartX = 112
 MaxX = 120
         ELSE
-StartX = 0                   ; D07-17: start at the left edge
+StartX = 16                  ; D07-17: start at 10% of the screen from the left
 MaxX = 112                   ; right edge of the 8-px skater at 75% of the screen
         ENDIF
 SlowEnd = 38                 ; PlayerX 0..37 slow, 38..75 medium, 76..112 fast
