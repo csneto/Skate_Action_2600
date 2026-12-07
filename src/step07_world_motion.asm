@@ -1,0 +1,1307 @@
+        PROCESSOR 6502
+VSYNC   = $00
+VBLANK  = $01
+WSYNC   = $02
+NUSIZ0  = $04
+NUSIZ1  = $05
+COLUP0  = $06
+COLUP1  = $07
+COLUPF  = $08
+COLUBK  = $09
+REFP0   = $0b
+CTRLPF  = $0a
+REFP1   = $0c
+PF0     = $0d
+PF1     = $0e
+PF2     = $0f
+RESP0   = $10
+RESP1   = $11
+RESBL   = $14
+GRP0    = $1b
+GRP1    = $1c
+ENABL   = $1f
+VDELP0  = $25
+VDELP1  = $26
+HMP0    = $20
+HMP1    = $21
+HMBL    = $24
+HMOVE   = $2a
+INPT4   = $03C
+SWCHA   = $0280
+SWCHB   = $0282
+INTIM   = $0284
+TIM64T  = $0296
+JumpDuration = 34
+StartLives = 3               ; D01-35
+MaxLives = 5                 ; D01-37
+JumpPoints = $10             ; D01-33: +10 per valid jump (BCD)
+LifeStep = $20               ; D01-37: one life every 2000 points (BCD hundreds)
+HudX = 48                    ; 06.5: score P0 at 48, P1 at 56, three close copies each
+ScoreColor = $0e
+LivesColor = $46
+SkyColor = $9c
+CoinSeedStart = $5b          ; 06.6: own LFSR, fixed seed (D06-06/14)
+CoinTriggerStart = 119
+OverscanTime = 36            ; 06.2: INTIM reaches 0 about 11+35*64 cycles after the write, in overscan line 29 (cycle ~47)
+
+        SEG.U Vars
+        ORG $80
+PlayerX ds 1
+PlayerY ds 1
+JoyState ds 1
+PosePhase ds 1
+CurrentPose ds 1             ; Normal=0, Impulso=1, Salto=2, Queda=3
+MoveFlag ds 1
+FireHeld ds 1
+FireEdge ds 1
+JumpAge ds 1                 ; JumpDuration = grounded
+PlayerZ ds 1
+OldX ds 1
+OldY ds 1
+OldZ ds 1
+FallLeft ds 1                ; remaining frozen updates AFTER this one
+Protection ds 1              ; includes this update
+WorldGap ds 1                ; inactive world advances
+Active ds 1
+ObstacleX ds 1               ; 159..0, then $ff..$f8
+ObstacleY ds 1
+ObstacleType ds 1
+Seed ds 1
+PassState ds 1               ; 0 waiting, 1 frontal crossing, 2 invalid
+Crossings ds 1
+XStart ds 1
+XFinish ds 1
+XLower ds 1
+XUpper ds 1
+XLowerMid ds 1
+XUpperMid ds 1
+YStart ds 1
+YFinish ds 1
+YLimit ds 1
+Threshold ds 1
+MidZ ds 1
+FirstHalf ds 1
+SecondHalf ds 1
+PosePtr ds 2
+ColorPtr ds 2
+ScreenX ds 1
+P1Top ds 1
+Rows ds 12
+Line ds 1
+NextP1 ds 1
+P0Top ds 1
+Lives ds 1                   ; 06.3: remaining lives (D06-12)
+GameState ds 1               ; 06.3: 0 playing, 1 GAME OVER (D06-13)
+ResetHeld ds 1               ; 06.3: RESET switch level of the previous update
+Score ds 3                   ; 06.4: six BCD digits, Score = 100000s/10000s (D01-34)
+NextLife ds 2                ; 06.4: next extra-life threshold /100, BCD; $FFFF = none left
+Facing ds 1                  ; 06.5: skater REFP0 value (P0 is shared with the score)
+CoinActive ds 1              ; 06.6: one coin at a time (D06-05)
+CoinX ds 1                   ; left edge, 151 down to 1; gone at 0 (D06-07)
+CoinY ds 1                   ; ground line in PlayerY units
+CoinType ds 1                ; 0 common (40, gold), 1 special (100, cyan); both 8x8
+CoinSeed ds 1                ; own LFSR: obstacle sequence unchanged (D06-06)
+CoinTrigger ds 1             ; obstacle column that spawns the next coin
+RamEnd ds 0
+; Per-frame HUD scratch (rebuilt in every VBLANK; not cleared by InitGame)
+Digit ds 12                  ; six font pointers, most significant digit first
+Temp ds 1
+LoopCount ds 1
+HmP1 ds 1                    ; HMP1 for the obstacle, written in HUD line 8
+HmBL ds 1                    ; HMBL for the coin, written in HUD line 8
+CoinPtr ds 2                 ; Ball enable rows, biased like PosePtr
+
+        SEG Code
+        ORG $f000
+Reset:
+        sei
+        cld
+        ldx #$ff
+        txs
+        lda #0
+        ldx #0
+ClearRAM:
+        sta $80,x
+        inx
+        bpl ClearRAM
+        ldx #$2c
+ClearTIA:
+        sta $00,x
+        dex
+        bpl ClearTIA
+        lda #>Font
+        ldx #10
+FontHigh:
+        sta Digit+1,x
+        dex
+        dex
+        bpl FontHigh
+        jsr InitGame            ; 06.3: same initial state as RESET and FIRE restart
+        jsr Update              ; 06.2: logic for the first frame before its render
+Frame:
+        lda #2
+        sta VSYNC
+        sta WSYNC
+        sta WSYNC
+        sta WSYNC
+        lda #0
+        sta VSYNC
+FrameMeasured:
+        lda #2
+        sta VBLANK
+        lda #43
+        sta WSYNC
+        sta TIM64T
+        jsr Prepare
+        lda #HudX               ; 06.5: VBLANK positions the score sprites;
+        ldx #0                  ; the game sprites are positioned in HUD lines 13-14
+        jsr SetHorizPos
+        lda #HudX+8
+        ldx #1
+        jsr SetHorizPos
+        sta WSYNC
+VBlankTail:
+        sta HMOVE
+        lda #0
+        sta COLUBK              ; HUD band is black
+        sta REFP0
+        sta GRP0                ; with VDEL both copies of GRP0/GRP1 must be clear
+        sta GRP1
+        sta GRP0
+        lda #ScoreColor
+        sta COLUP0
+        sta COLUP1
+        lda #3                  ; three copies, close: 48-pixel score
+        sta NUSIZ0
+        sta NUSIZ1
+        lda #1
+        sta VDELP0
+        sta VDELP1
+        lda #LivesColor
+        sta COLUPF
+        lda #0
+        sta ENABL
+WaitVBlank:
+        lda INTIM
+        bne WaitVBlank
+        sta WSYNC
+        sta VBLANK                ; HUD line 0
+; ---- HUD (06.5, D06-15): lines 0-15, black band ----
+; Lines 1-7: six-digit score (48-pixel kernel, VDEL); 9-11: lives as PF blocks;
+; 13-14: game sprites positioned with the same timing as SetHorizPos; 15: HMOVE.
+        ldy #6
+        sty LoopCount
+HudLoop:
+        ldy LoopCount           ; 62 (cycles at the end of each instruction, loop body)
+        lda (Digit),y           ; 67
+        sta GRP0                ; 70
+        sta WSYNC
+        lda (Digit+2),y         ; 5
+        sta GRP1                ; 8
+        lda (Digit+4),y         ; 13
+        sta GRP0                ; 16
+        lda (Digit+10),y        ; 21
+        sta Temp                ; 24
+        lda (Digit+8),y         ; 29
+        tax                     ; 31
+        lda (Digit+6),y         ; 36
+        ldy Temp                ; 39
+        sta GRP1                ; 42 digit 2 (P0 copy 2)
+        stx GRP0                ; 45 digit 3 (P1 copy 2)
+        sty GRP1                ; 48 digit 4 (P0 copy 3)
+        sta GRP0                ; 51 digit 5 (P1 copy 3)
+        dec LoopCount           ; 56
+        bpl HudLoop             ; 59
+        IF >HudLoop != >*
+          ERR                   ; the HUD loop branch must not cross a page
+        ENDIF
+        lda #0                  ; line 7, after the last copy
+        sta GRP0
+        sta GRP1
+        sta GRP0
+        sta WSYNC               ; end of line 7
+        lda HmP1                ; line 8
+        sta HMP1
+        lda HmBL
+        sta HMBL
+        ldx Lives
+        lda LivesPF2,x
+        sta Temp
+        ldy LivesPF0,x
+        lda #3
+        sta LoopCount
+LivesLine:
+        sta WSYNC               ; ends lines 8, 9 and 10
+        lda Temp                ; 3
+        sta PF2                 ; 6  lives 1-4 at pixels 48-75 (left PF2)
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        bit $00                 ; 35
+        sty PF0                 ; 38 life 5 at pixel 80 (right PF0) only
+        lda #0                  ; 40
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop                     ; 54
+        sta PF2                 ; 57 before the right copy of PF2 (pixel 128)
+        sta PF0                 ; 60 after the right copy of PF0 (pixel 95)
+        dec LoopCount           ; 65
+        bne LivesLine           ; 68
+        sta WSYNC               ; end of line 11
+        lda CoinX               ; line 12: coin (Ball), same cycles as SetHorizPos
+        sec
+HudDivideB:
+        sbc #15
+        bcs HudDivideB
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta.w RESBL             ; at most cycle 73 (CoinX = 155)
+        sta WSYNC               ; end of line 12
+        IF >HudDivideB != >(HudDivideB+4)
+          ERR
+        ENDIF
+        lda PlayerX             ; line 13: same cycles as SetHorizPos (bit $00)
+        sec
+HudDivide0:
+        sbc #15
+        bcs HudDivide0
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta.w RESP0             ; 4 cycles, like sta RESP0,x
+        sta HMP0
+        sta WSYNC               ; end of line 13
+        lda ScreenX             ; line 14
+        sec
+HudDivide1:
+        sbc #15
+        bcs HudDivide1
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta.w RESP1             ; at most cycle 73 (ScreenX = 152)
+        sta WSYNC               ; end of line 14
+        IF >HudDivide0 != >(HudDivide0+4)
+          ERR                   ; divide loops must not cross a page (timing as SetHorizPos)
+        ENDIF
+        IF >HudDivide1 != >(HudDivide1+4)
+          ERR
+        ENDIF
+        sta HMOVE               ; line 15 (black, so the HMOVE bar is invisible)
+        lda #0
+        sta VDELP0
+        sta VDELP1
+        sta NUSIZ0
+        sta NUSIZ1
+        lda Facing
+        sta REFP0
+        ldx ObstacleType
+        lda P1Colors,x
+        sta COLUP1
+        ldx CoinType             ; coin colour by value (owner, 07/12/2026)
+        lda CoinColors,x
+        sta COLUPF
+        sta WSYNC               ; end of line 15
+        lda #SkyColor           ; line 16: no sprite can reach it (P0 top >= 62, P1 top >= 98)
+        sta COLUBK
+        ldy #16
+        jmp NextLine
+        ALIGN 64
+PrepareLine:
+        tya
+        sec
+        sbc P1Top
+        cmp #12
+        bcc HasP1
+        lda #0
+        beq P1Ready
+HasP1:
+        tax
+        lda Rows,x
+P1Ready:
+        sta NextP1
+        lda (ColorPtr),y
+        tax
+        lda (PosePtr),y
+        ldy NextP1
+        sta WSYNC
+        sta GRP0
+        stx COLUP0
+        sty GRP1
+        ldy Line
+        cpy #64
+        bne NextLine
+        lda #$0a
+        sta COLUBK
+        jmp StreetNext          ; 06.6: the street has its own loop with the coin
+NextLine:
+        iny
+        sty Line
+        bne PrepareLine         ; always (sky lines 17..64)
+        ALIGN 64
+StreetLine:
+        tya                     ; same as PrepareLine, plus the Ball (coin) per line
+        sec
+        sbc P1Top
+        cmp #12
+        bcc StreetHasP1
+        lda #0
+        beq StreetP1Ready
+StreetHasP1:
+        tax
+        lda Rows,x
+StreetP1Ready:
+        sta NextP1
+        lda (ColorPtr),y
+        tax
+        lda (PosePtr),y
+        ldy NextP1
+        sta WSYNC
+        sta GRP0                ; 3
+        stx COLUP0              ; 6
+        sty GRP1                ; 9
+        ldy Line                ; 12
+        lda (CoinPtr),y         ; 18 at most
+        sta ENABL               ; 21 at most, still in HBLANK (22.7)
+StreetNext:
+        iny
+        sty Line
+        cpy #192
+        bne StreetLine          ; 72 of 76 cycles at most per line
+        IF >StreetLine != >*
+          ERR
+        ENDIF
+        sta WSYNC
+        lda #2
+        sta VBLANK
+        lda #OverscanTime
+        sta TIM64T
+        jsr Update              ; 06.2 (D06-02): game logic runs in the overscan
+WaitOverscan:
+        lda INTIM
+        bne WaitOverscan
+        sta WSYNC               ; ends overscan line 29 (30 lines in total)
+        jmp Frame
+
+SetHorizPos:
+        sta WSYNC
+        bit $00
+        sec
+Divide:
+        sbc #15
+        bcs Divide
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta RESP0,x
+        sta HMP0,x
+        rts
+
+Prepare:
+        jsr PrepareGame
+        ; 06.5: score digit pointers (font stride 8, Font aligned to 128 bytes)
+        lda Score
+        and #$f0
+        lsr
+        ora #<Font
+        sta Digit
+        lda Score
+        and #$0f
+        asl
+        asl
+        asl
+        ora #<Font
+        sta Digit+2
+        lda Score+1
+        and #$f0
+        lsr
+        ora #<Font
+        sta Digit+4
+        lda Score+1
+        and #$0f
+        asl
+        asl
+        asl
+        ora #<Font
+        sta Digit+6
+        lda Score+2
+        and #$f0
+        lsr
+        ora #<Font
+        sta Digit+8
+        lda Score+2
+        and #$0f
+        asl
+        asl
+        asl
+        ora #<Font
+        sta Digit+10
+        ; HMP1 of the obstacle: same arithmetic as SetHorizPos
+        lda ScreenX
+        sec
+HmDivide:
+        sbc #15
+        bcs HmDivide
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta HmP1
+        ; 06.6: coin. Bottom row at CoinY+23, like the skater's wheels.
+        ldx CoinType
+        lda CoinSizes,x
+        sta CTRLPF              ; Ball 4 or 8 px (D06-04)
+        lda CoinActive
+        bne ShowCoin
+        lda #<Blank
+        sta CoinPtr
+        lda #>Blank
+        sta CoinPtr+1
+        bne CoinHm
+ShowCoin:
+        lda CoinY
+        clc
+        adc CoinTopOffsets,x
+        sta Temp                ; first coin line
+        lda CoinRowsLow,x
+        sec
+        sbc Temp
+        sta CoinPtr
+        lda CoinRowsHigh,x
+        sbc #0
+        sta CoinPtr+1
+CoinHm:
+        lda CoinX
+        sec
+HmDivideB:
+        sbc #15
+        bcs HmDivideB
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta HmBL
+        rts
+
+PrepareGame:
+        ; Each 24-row table has blank neighbours throughout the visible range.
+        ; Bias both pointers so a physical scanline indexes the pose directly.
+        lda PlayerY
+        sec
+        sbc PlayerZ
+        sta P0Top
+        ldx CurrentPose
+        lda PoseLow,x
+        sec
+        sbc P0Top
+        sta PosePtr
+        lda PosePages,x
+        sbc #0
+        sta PosePtr+1
+        lda #<Colors
+        sec
+        sbc P0Top
+        sta ColorPtr
+        lda #>Colors
+        sbc #0
+        sta ColorPtr+1
+        lda Protection
+        beq ShowPlayer
+        eor #$ff
+        clc
+        adc #91                  ; elapsed = 90 - Protection
+        and #4
+        beq ShowPlayer
+        lda #<Blank
+        sta PosePtr
+        lda #>Blank
+        sta PosePtr+1
+ShowPlayer:
+        lda #0
+        sta ScreenX
+        sta P1Top                ; inactive rows cleared below
+        ldx #11
+ClearRows:
+        sta Rows,x
+        dex
+        bpl ClearRows
+        lda Active
+        bne PrepareObstacle
+        rts
+PrepareObstacle:
+        ldx ObstacleType
+        lda ObstacleY
+        clc
+        adc TopOffsets,x
+        sta P1Top
+        lda ObstacleX
+        cmp #$f8
+        bcs ClipLeft
+        cmp #153
+        bcs ClipRight
+        sta ScreenX
+        ldx #0
+        beq CopyRows
+ClipLeft:
+        eor #$ff
+        tax
+        inx
+        bne CopyRows
+ClipRight:
+        sec
+        sbc #152
+        tax
+        lda #152
+        sta ScreenX
+CopyRows:
+        lda ObstacleType
+        bne RampRows
+        lda #$18
+        sta Rows
+        lda #$7e
+        sta Rows+1
+        lda #$ff
+        sta Rows+2
+        jmp ShiftRows
+RampRows:
+        ldy #11
+CopyRamp:
+        lda RampBitmap,y
+        sta Rows,y
+        dey
+        bpl CopyRamp
+        cpx #0
+        beq RampReady
+        lda ScreenX
+        beq RampShiftLeft
+RampShiftRight:
+        ldy #11
+RampRightRow:
+        lda Rows,y
+        lsr
+        sta Rows,y
+        dey
+        bpl RampRightRow
+        dex
+        bne RampShiftRight
+RampReady:
+        rts
+RampShiftLeft:
+        ldy #11
+RampLeftRow:
+        lda Rows,y
+        asl
+        sta Rows,y
+        dey
+        bpl RampLeftRow
+        dex
+        bne RampShiftLeft
+        rts
+ShiftRows:
+        cpx #0
+        beq ExpandRows
+        lda ScreenX
+        beq ShiftLeft
+ShiftRight:
+        lsr Rows
+        lsr Rows+1
+        lsr Rows+2
+        dex
+        bne ShiftRight
+        beq ExpandRows
+ShiftLeft:
+        asl Rows
+        asl Rows+1
+        asl Rows+2
+        dex
+        bne ShiftLeft
+ExpandRows:
+Hole:
+        lda Rows+1
+        sta Rows+10
+        lda Rows
+        sta Rows+11
+        lda Rows+2
+        ldx #7
+HoleBody:
+        sta Rows+2,x
+        dex
+        bpl HoleBody
+GraphicsReady:
+        rts
+TopOffsets:
+        .byte 22,10
+P1Colors:
+        .byte $00,$44
+RampBitmap:
+        .byte %00000111,%00001111,%00011111,%00111011,%01110011
+        .byte %11100011,%11000011,%11000011,%11000000,%11000000
+        .byte %11000000,%11000000
+PoseLow:
+        .byte <Normal,<Impulse,<Jump,<Fall
+PosePages:
+        .byte >Normal,>Impulse,>Jump,>Fall
+
+; Power-on state shared by Reset, the RESET switch and the FIRE restart
+; (D06-14). FIRE and RESET are treated as held, so the press that restarts
+; neither jumps nor restarts again (TC12, TC13).
+InitGame:
+        lda #0
+        ldx #RamEnd-PlayerX-1
+ClearGame:
+        sta PlayerX,x
+        dex
+        bpl ClearGame
+        lda #112        ; PlayerX = 112
+        sta PlayerX
+        lda #96         ; PlayerY = 96
+        sta PlayerY
+        lda #JumpDuration
+        sta JumpAge
+        lda #$a7        ; seed para LFSR
+        sta Seed
+        lda #StartLives
+        sta Lives
+        lda #CoinSeedStart
+        sta CoinSeed
+        lda #CoinTriggerStart
+        sta CoinTrigger
+        lda #LifeStep            ; first extra life at 2000 points
+        sta NextLife+1
+        lda #$80
+        sta FireHeld
+        lda #1
+        sta ResetHeld
+        rts
+
+Update:
+        ; RESET has the highest priority (D01-47): restart on its press edge.
+        lda SWCHB
+        and #1                   ; 0 = pressed
+        bne ResetUp
+        lda ResetHeld
+        bne CheckState
+        jsr InitGame
+        jsr ReadFire             ; single InitGame per frame on every path
+        jmp Playing
+ResetUp:
+        sta ResetHeld            ; A = 0
+CheckState:
+        jsr ReadFire
+        lda GameState
+        beq Playing
+        lda FireEdge             ; GAME OVER: world frozen until FIRE or RESET
+        bne Restart
+        rts
+Restart:
+        jsr InitGame             ; clears FireEdge; FIRE stays held
+Playing:
+        lda PlayerX
+        sta OldX
+        lda PlayerY
+        sta OldY
+        lda PlayerZ
+        sta OldZ
+        lda SWCHA
+        sta JoyState
+        lda FallLeft
+        beq CheckProtection
+        dec FallLeft
+        bne World
+        lda Lives
+        bne Recover
+        inc GameState            ; last life lost: GAME OVER after the fall
+        rts
+Recover:
+        lda #90
+        sta Protection
+        bne Control
+CheckProtection:
+        lda Protection
+        beq Control
+        dec Protection
+Control:
+        jsr MoveJoystick
+        ldx JumpAge
+        cpx #JumpDuration
+        bcc AdvanceJump
+        lda FireEdge
+        beq World
+        ldx #0
+        beq SetAge
+AdvanceJump:
+        inx
+SetAge:
+        stx JumpAge
+        lda Heights,x
+        sta PlayerZ
+        lda #0
+        sta PosePhase
+World:
+        lda Active
+        bne AdvanceObstacle
+        inc WorldGap
+        lda WorldGap
+        cmp #32
+        bne SelectPose
+        lda #0
+        sta WorldGap
+        sta PassState
+        lda #1
+        sta Active
+        lda #159
+        sta ObstacleX
+        lda Seed
+        lsr
+        bcc NextSeed
+        eor #$b8
+NextSeed:
+        sta Seed
+        and #1
+        sta ObstacleType
+        lda Seed
+        lsr
+        and #3
+        tax
+        lda Lanes,x
+        sta ObstacleY
+        jmp SelectPose
+AdvanceObstacle:
+        dec ObstacleX
+        jsr Sweep
+        lda ObstacleX
+        cmp #$f8
+        bne SelectPose
+        lda #0
+        sta Active
+        sta WorldGap
+SelectPose:
+        jsr UpdateCoin
+        ldx #3
+        lda FallLeft
+        bne StorePose
+        dex
+        lda JumpAge
+        cmp #JumpDuration
+        bcc StorePose
+        ldx #0
+        lda PosePhase
+        and #8
+        beq GroundCadence
+        inx
+GroundCadence:
+        lda MoveFlag
+        beq StorePose
+        inc PosePhase
+        lda PosePhase
+        and #15
+        sta PosePhase
+StorePose:
+        stx CurrentPose
+        rts
+
+; Relative X never increases. Split at t=1/2. Strict inequalities on the
+; open half-frame reject isolated edge/corner touches. Height is linear:
+; the infimum on each occupied half is the smaller of its endpoint heights.
+Sweep:
+        lda ObstacleX
+        cmp #128
+        bcc NearScreen
+        cmp #$f8
+        bcc FarAway
+NearScreen:
+        sec
+        sbc PlayerX
+        clc
+        adc #8
+        cmp #17
+        bcc InRange
+FarAway:
+        rts
+InRange:
+        sta XFinish              ; O-X+8
+        ldx ObstacleType
+        lda XLowerBounds,x
+        sta XLower
+        asl
+        sta XLowerMid
+        lda XUpperBounds,x
+        sta XUpper
+        asl
+        sta XUpperMid
+        lda ObstacleX
+        sec
+        sbc OldX
+        clc
+        adc #9                   ; previous O = current O + 1
+        sta XStart
+        clc
+        adc XFinish              ; twice biased midpoint
+        tax
+        lda #0
+        sta FirstHalf
+        sta SecondHalf
+        lda XStart
+        cmp XLower
+        bcc CheckSecond
+        beq CheckSecond
+        cpx XUpperMid
+        bcs CheckSecond
+        inc FirstHalf
+CheckSecond:
+        cpx XLowerMid
+        bcc CheckHalves
+        beq CheckHalves
+        lda XFinish
+        cmp XUpper
+        bcs CheckHalves
+        inc SecondHalf
+CheckHalves:
+        lda FirstHalf
+        ora SecondHalf
+        bne CheckVertical
+        jmp SweepDone
+CheckVertical:
+        ldx ObstacleType
+        lda YLimits,x
+        sta YLimit
+        lda OldY
+        sec
+        sbc ObstacleY
+        clc
+        adc YBiases,x
+        sta YStart
+        lda PlayerY
+        sec
+        sbc ObstacleY
+        clc
+        adc YBiases,x
+        sta YFinish
+        cmp YLimit
+        bcc VerticalOverlap
+        lda YStart
+        cmp YLimit
+        bcs Invalidate
+VerticalOverlap:
+        lda Protection
+        bne Invalidate
+        lda FallLeft
+        bne Invalidate
+        ldx ObstacleType
+        beq CheckHoleHeight
+        lda JumpAge
+        cmp #JumpDuration
+        bcs Impact
+        jmp CheckPass
+CheckHoleHeight:
+        lda MinHeight,x
+        sta Threshold
+        asl
+        sta MidZ                 ; twice required height
+        lda PlayerZ
+        clc
+        adc OldZ
+        cmp MidZ
+        bcc Impact
+        lda FirstHalf
+        beq CheckEndHeight
+        lda OldZ
+        cmp Threshold
+        bcc Impact
+CheckEndHeight:
+        lda SecondHalf
+        beq CheckPass
+        lda PlayerZ
+        cmp Threshold
+        bcc Impact
+CheckPass:
+        lda PassState
+        cmp #2
+        beq SweepDone
+        cmp #1
+        beq ContinuePass
+        lda XStart
+        cmp XUpper
+        bcc Invalidate
+        bne FrontEntered
+        lda YStart
+        cmp YLimit
+        bcs Invalidate
+FrontEntered:
+        inc PassState
+ContinuePass:
+        lda YFinish
+        cmp YLimit
+        bcc CheckExit
+        ; When X exits strictly before t=1 the late Y tangency is irrelevant.
+        lda XFinish
+        cmp XLower
+        bcs Invalidate
+CheckExit:
+        lda XFinish
+        cmp XLower
+        bcc Passed
+        bne SweepDone
+Passed:
+        inc Crossings
+        lda #JumpPoints          ; valid jump: +10 once per obstacle (D06-10)
+        ldy #0
+        jsr AddScore
+Invalidate:
+        lda #2
+        sta PassState
+SweepDone:
+        rts
+Impact:
+        dec Lives                ; exactly one life per impact (D06-12)
+        lda #15
+        sta FallLeft
+        lda #JumpDuration
+        sta JumpAge
+        lda #0
+        sta PlayerZ
+        sta PosePhase
+        lda #2
+        sta PassState
+        rts
+
+Lanes:
+        .byte 88,104,120,136
+MinHeight:
+        .byte 3,3
+; X is biased by 8. Both obstacles use [O+1,O+7).
+XLowerBounds:
+        .byte 2,2
+XUpperBounds:
+        .byte 14,14
+; Hole uses [Yo+22,Yo+34); ramp uses [Yo+10,Yo+22).
+YBiases:
+        .byte 1,13
+YLimits:
+        .byte 14,14
+; 06.6: one coin at a time (D06-05). It spawns when the obstacle reaches
+; CoinTrigger (56..119), so it enters at the right edge at least 36 px from
+; any obstacle and moves with the world. Collected on the ground only, not
+; while falling (also not on the impact frame: damage first, D06-08/09).
+UpdateCoin:
+        lda CoinActive
+        bne MoveCoin
+        lda Active
+        beq CoinDone
+        lda ObstacleX
+        cmp CoinTrigger
+        bne CoinDone
+        lda CoinSeed
+        lsr
+        bcc CoinSeedReady
+        eor #$b8
+CoinSeedReady:
+        sta CoinSeed
+        ldx #0
+        cmp #52                  ; seeds 1..51 of 255: exactly 20% special
+        bcs CoinKind
+        inx
+CoinKind:
+        stx CoinType
+        lda CoinSpawnX,x
+        sta CoinX
+        lda CoinSeed
+        and #3
+        tay
+        lda CoinLanes,y
+        sta CoinY
+        lda CoinSeed
+        lsr
+        lsr
+        and #$3f
+        clc
+        adc #56
+        sta CoinTrigger
+        inc CoinActive
+        rts
+MoveCoin:
+        dec CoinX
+        beq CoinGone
+        lda FallLeft
+        bne CoinDone
+        lda JumpAge              ; jumping over the coin does not collect it
+        cmp #JumpDuration
+        bne CoinDone
+        lda PlayerY              ; PlayerY in [CoinY-8, CoinY+8)
+        sec
+        sbc CoinY
+        clc
+        adc #8
+        cmp #16
+        bcs CoinDone
+        ldx CoinType             ; X overlap: [CoinX, CoinX+w) and [PlayerX, PlayerX+8)
+        lda CoinX
+        sec
+        sbc PlayerX
+        clc
+        adc CoinWidthM1,x
+        cmp CoinXSpan,x
+        bcs CoinDone
+        lda CoinPointsLow,x
+        ldy CoinPointsHigh,x
+        jsr AddScore
+CoinGone:
+        lda #0
+        sta CoinActive
+CoinDone:
+        rts
+
+CoinSpawnX:
+        .byte 151,151            ; enters whole at the right edge (D06-07)
+CoinLanes:
+        .byte 76,96,116,136
+CoinWidthM1:
+        .byte 7,7
+CoinXSpan:
+        .byte 15,15              ; 7 + width
+CoinPointsLow:
+        .byte $40,$00            ; BCD: 40 and 100 points (D01-25)
+CoinPointsHigh:
+        .byte $00,$01
+; Owner decision 07/12/2026: both coins 8 px x 8 lines, value by colour
+; (revises D01-68 size rule for now; round coins deferred to Stage 07, P06-01).
+CoinSizes:
+        .byte $30,$30            ; CTRLPF Ball width 8 px
+CoinTopOffsets:
+        .byte 16,16              ; 8 lines, bottom at CoinY+23
+CoinRowsLow:
+        .byte <CoinRows8,<CoinRows8
+CoinRowsHigh:
+        .byte >CoinRows8,>CoinRows8
+CoinColors:
+        .byte $1e,$ae            ; gold 40, cyan 100 (COLUPF, shared with the lives in the HUD)
+
+ReadFire:
+        lda INPT4
+        and #$80
+        eor #$80
+        tax
+        eor FireHeld
+        and #$80
+        stx FireHeld
+        and FireHeld
+        sta FireEdge
+        rts
+
+; Adds A (BCD tens/ones) and Y (BCD thousands/hundreds) to Score, saturating
+; at 999999 (D06-11). Each threshold of 2000 points gives one life up to
+; MaxLives; a threshold reached at the maximum is consumed (TC10). Awards are
+; at most 100 points, so one call crosses at most one threshold. After 998000
+; no threshold remains (R01-12).
+AddScore:
+        sed
+        clc
+        adc Score+2
+        sta Score+2
+        tya
+        adc Score+1
+        sta Score+1
+        lda #0
+        adc Score
+        sta Score
+        cld
+        bcc CheckLife
+        lda #$99
+        sta Score
+        sta Score+1
+        sta Score+2
+CheckLife:
+        lda Score+1              ; Score/100 >= NextLife ? (binary compare of BCD)
+        cmp NextLife+1
+        lda Score
+        sbc NextLife
+        bcc ScoreDone
+        lda Lives
+        cmp #MaxLives
+        bcs ConsumeLife
+        inc Lives
+ConsumeLife:
+        sed
+        clc
+        lda NextLife+1
+        adc #LifeStep
+        sta NextLife+1
+        lda NextLife
+        adc #0
+        sta NextLife
+        cld
+        bcc ScoreDone
+        lda #$ff                 ; past 998000: no further thresholds
+        sta NextLife
+        sta NextLife+1
+ScoreDone:
+        rts
+
+Heights:
+        .byte 0,0,0,3,3,3,8,8,8,9,9,9,10,10,10
+        .byte 10,10,10,10,10,10,10,9,9,9,8,8,8,3,3,3,1,1,1,0
+
+MoveJoystick:
+        LDA     #$00
+        STA     MoveFlag
+
+        ; Verifica se travado por impacto
+        LDA     FallLeft
+        BNE     MoveExit
+        
+        ; Horizontal: somente direita pressionada.
+        LDA     JoyState
+        AND     #%11000000
+        CMP     #%01000000
+        BNE     CheckLeftMove
+        LDX     PlayerX
+        CPX     #$78            ; limite X=120
+        BCS     CheckVerticalMove
+        INX
+        STX     PlayerX
+        LDA     #$00
+        STA     Facing
+        INC     MoveFlag
+        JMP     CheckVerticalMove
+CheckLeftMove:
+        ; Somente esquerda pressionada.
+        LDA     JoyState
+        AND     #%11000000
+        CMP     #%10000000
+        BNE     CheckVerticalMove
+        LDX     PlayerX
+        CPX     #$00
+        BEQ     CheckVerticalMove
+        DEX
+        STX     PlayerX
+        LDA     #$08
+        STA     Facing
+        INC     MoveFlag
+
+CheckVerticalMove:
+        ; Somente baixo pressionado.
+        LDA     JoyState
+        AND     #%00110000
+        CMP     #%00010000
+        BNE     CheckUpMove
+        LDX     PlayerY
+        CPX     #$90            ; limite Y=144
+        BCS     CheckUpMove
+        INX
+        STX     PlayerY
+        INC     MoveFlag
+        JMP     UpdatePhaseMove
+CheckUpMove:
+        ; Somente cima pressionada.
+        LDA     JoyState
+        AND     #%00110000
+        CMP     #%00100000
+        BNE     UpdatePhaseMove
+        LDX     PlayerY
+        CPX     #$48            ; limite Y=72
+        BCC     UpdatePhaseMove
+        BEQ     UpdatePhaseMove
+        DEX
+        STX     PlayerY
+        INC     MoveFlag
+
+UpdatePhaseMove:
+        LDA     MoveFlag
+        BNE     AdvancePhaseMove
+        LDA     #$00
+        STA     PosePhase
+        JMP     MoveExit
+AdvancePhaseMove:
+MoveExit:
+        RTS
+
+
+LivesPF2:
+        .byte $00,$01,$05,$15,$55,$55   ; blocks at pixels 48,56,64,72
+LivesPF0:
+        .byte $00,$00,$00,$00,$00,$10   ; fifth block at pixel 80 (right PF0)
+; Score font: 10 digits x 8 bytes, row 0 = bottom, row 7 unused (06.5).
+        ALIGN 128
+Font:
+        .byte %00111000,%01000100,%01100100,%01010100,%01001100,%01000100,%00111000,%00000000   ; 0
+        .byte %00111000,%00010000,%00010000,%00010000,%00010000,%00110000,%00010000,%00000000   ; 1
+        .byte %01111100,%00100000,%00010000,%00001000,%00000100,%01000100,%00111000,%00000000   ; 2
+        .byte %00111000,%01000100,%00000100,%00001000,%00010000,%00001000,%01111100,%00000000   ; 3
+        .byte %00001000,%00001000,%01111100,%01001000,%00101000,%00011000,%00001000,%00000000   ; 4
+        .byte %00111000,%01000100,%00000100,%00000100,%01111000,%01000000,%01111100,%00000000   ; 5
+        .byte %00111000,%01000100,%01000100,%01111000,%01000000,%00100000,%00011000,%00000000   ; 6
+        .byte %00100000,%00100000,%00100000,%00010000,%00001000,%00000100,%01111100,%00000000   ; 7
+        .byte %00111000,%01000100,%01000100,%00111000,%01000100,%01000100,%00111000,%00000000   ; 8
+        .byte %00110000,%00001000,%00000100,%00111100,%01000100,%01000100,%00111000,%00000000   ; 9
+        IF >Font != >(Font+79)
+          ERR
+        ENDIF
+
+        ds 168,0
+Normal:
+        .byte %00111100,%00111100, %01111110,%01111110
+        .byte %00111100,%00111100, %00111110,%00111110
+        .byte %00011000,%00011000, %01111100,%01111100
+        .byte %11011010,%11011010, %00011000,%00011000
+        .byte %00111100,%00111100, %11000011,%11000011
+        .byte %11111111,%11111111, %01000010,%01000010
+
+; Impulso: mesma cabeca, tronco, bracos, shape e rodas; a silhueta muda
+; somente na calca/perna, evitando animar o corpo.
+        ds 168,0
+Impulse:
+        .byte %00111100,%00111100, %01111110,%01111110
+        .byte %00111100,%00111100, %00111110,%00111110
+        .byte %00011000,%00011000, %01111100,%01111100
+        .byte %11011100,%11011100, %00011000,%00011000
+        .byte %00111100,%00111100, %11001100,%11001100
+        .byte %11111111,%11111111, %01000010,%01000010
+
+; 24 bytes compartilhados: 72 bytes de dados graficos ao todo.
+        ds 168,0
+Colors:
+        .byte $46,$46, $46,$46, $2E,$2E, $2E,$2E
+        .byte $46,$46, $46,$46, $46,$46, $46,$46
+        .byte $86,$86, $86,$86, $1E,$1E, $0E,$0E
+
+        ds 168,0
+Jump:
+        .byte 60,60,126,126,60,60,62,62,24,24,126,126,219,219,60,60,102,102,60,60,255,255,66,66
+        ds 168,0
+Fall:
+        .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,60,60,126,126,120,120,239,239,66,66
+Blank:
+        ds 192,0
+; 06.6: Ball rows. Coin lines are 92..159 and the street reads lines 65..191,
+; so the block needs 92 zero bytes before it (Blank) and 100 after it.
+CoinRows8:
+        .byte 2,2,2,2,2,2,2,2
+        ds 100,0
+RomEnd:
+        ORG $fffa
+        .word Reset,Reset,Reset
