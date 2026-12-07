@@ -9,7 +9,7 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-ROM = ROOT / "build/step05/step05.bin"
+ROM = Path(os.environ.get("SKATE_ROM") or ROOT / "build/step05/step05.bin")  # 06.2: also runs on step06
 STELLA = Path(os.environ.get("STELLA_PATH") or ROOT / ".tools/stella/expanded/Stella-7.0c/Stella.exe")
 SYM = {k: int(v, 16) for k, v in re.findall(r"^(\w+)\s+([0-9a-f]{4})\b",
                                             ROM.with_suffix(".sym").read_text(), re.M)}
@@ -168,8 +168,11 @@ def ramp_cases():
             check(36, JumpAge=34))
     patterns = [0x07, 0x0f, 0x1f, 0x3b, 0x73, 0xe3, 0xc3, 0xc3, 0xc0, 0xc0, 0xc0, 0xc0]
     for name, start, shift in (("center", 121, 0), ("right", 160, -7), ("left", 252, 5)):
-        session(f"ramp-clip-{name}", fixture(o=start) + check(1, Active=1, P1Top=106))
-        data = (BASE / f"ramp-clip-{name}" / "state" / "step05.st0").read_bytes()
+        # With the logic in the overscan (step06), Prepare runs before the next
+        # Update, so the rows for the poked state are read one frame later.
+        late = 1 if "WaitOverscan" in SYM else 0
+        session(f"ramp-clip-{name}", fixture(o=start) + check(1 + late, Active=1, P1Top=106))
+        data = (BASE / f"ramp-clip-{name}" / "state" / f"{ROM.stem}.st0").read_bytes()
         ram = data[data.index(bytes.fromhex("abcded")) - 0x57:][:128]
         actual = list(ram[SYM["Rows"] - 128:SYM["Rows"] - 128 + 12])
         expected = [((v << shift) & 255) if shift > 0 else (v >> -shift)
@@ -181,8 +184,9 @@ def ramp_cases():
 def timing():
     for name, commands in [("cross",fixture(o=108,JumpAge=12,PlayerZ=10)+["joy0Right #0"]),
                            ("fall",fixture())]:
-        positive = (ROOT/"scripts/stella-step05-control.script").read_text().splitlines()
-        negative = (ROOT/"scripts/stella-step05-negative.script").read_text().splitlines()
+        # The scripts were written for step05 ($f033); use this ROM's boundary.
+        positive = (ROOT/"scripts/stella-step05-control.script").read_text().replace("$f033", PC).splitlines()
+        negative = (ROOT/"scripts/stella-step05-negative.script").read_text().replace("$f033", PC).splitlines()
         final = dict(frame=306,pc=SYM["FrameMeasured"],lines=262)
         if name == "cross":
             final["Crossings"] = 1

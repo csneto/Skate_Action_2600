@@ -75,6 +75,8 @@ LEN = {'imp': 1, 'acc': 1, 'imm': 2, 'zp': 2, 'zpx': 2, 'zpy': 2, 'izx': 2,
        'izy': 2, 'rel': 2, 'abs': 3, 'abx': 3, 'aby': 3, 'ind': 3}
 BRANCHES = {'BPL', 'BMI', 'BVC', 'BVS', 'BCC', 'BCS', 'BNE', 'BEQ'}
 LINE = 76
+VBLANK_TIMER, VBLANK_WRITE = 43, 4
+OVERSCAN_WRITE = 11
 PLAYER_X_MAX = 120
 TIMER_CYCLES = 43 * 64
 
@@ -344,39 +346,73 @@ def main():
           f"right clip 153..159 {p_right}, left clip $F9..$FF {p_left}")
     h_player, h_right, h_left, h_centre = horiz(PLAYER_X_MAX), horiz(152), horiz(0), horiz(152)
 
+    overscan_logic = 'WaitOverscan' in sym     # step06 (D06-02): Update runs in the overscan
+
     def compose(upd, prep, h0, h1):
-        t = 4 + 6 + upd + 6 + prep              # TIM64T ends at cycle 4; jsr Update/Prepare
+        """Cycle (from the start of the TIM64T line) at which the first INTIM read completes."""
+        t = VBLANK_WRITE
+        if not overscan_logic:
+            t += 6 + upd                        # jsr Update ... rts
+        t += 6 + prep                           # jsr Prepare ... rts
         t += 3 + 2 + 6
         t = -(-t // LINE) * LINE + h0           # WSYNC inside SetHorizPos(P0)
         t += 3 + 2 + 6
         t = -(-t // LINE) * LINE + h1           # WSYNC inside SetHorizPos(P1)
         t = -(-t // LINE) * LINE                # sta WSYNC before HMOVE
         t += 3 + 2 + 3 + 2 + 3                  # HMOVE, COLUBK, Line
-        return t                                # first INTIM read completes at t + 4
+        return t + 4                            # lda INTIM reads on its last cycle
 
     # Sweep can run fully only when ObstacleX is in 0..127 or $F8..$FF (NearScreen).
+    u_full, u_far = (0, 0) if overscan_logic else (upd_full, upd_far)
     cases = [
-        ('obstacle inactive (spawn path included)', upd_far, max(p_inactive, p_right), h_player, h_right),
-        ('right clip 153..159 (Sweep exits early)', upd_far, p_right, h_player, h_right),
+        ('obstacle inactive (spawn path included)', u_far, max(p_inactive, p_right), h_player, h_right),
+        ('right clip 153..159 (Sweep exits early)', u_far, p_right, h_player, h_right),
         # With ObstacleX = $100-k (k=1..7) Sweep passes its range test only when
         # PlayerX <= 8-k <= 7; otherwise it exits early.
-        ('left clip $F9..$FF, PlayerX <= 7 (full Sweep)', upd_full, p_left, horiz(7), h_left),
-        ('left clip $F9..$FF, PlayerX >= 8 (Sweep exits early)', upd_far, p_left, h_player, h_left),
-        ('centre 0..152 (full Sweep)', upd_full, p_centre, h_player, h_centre),
+        ('left clip $F9..$FF, PlayerX <= 7 (full Sweep)', u_full, p_left, horiz(7), h_left),
+        ('left clip $F9..$FF, PlayerX >= 8 (Sweep exits early)', u_far, p_left, h_player, h_left),
+        ('centre 0..152 (full Sweep)', u_full, p_centre, h_player, h_centre),
     ]
+    ok = True
+    ok &= window('VBLANK', VBLANK_TIMER, VBLANK_WRITE, [(n, compose(u, p, a0, a1)) for n, u, p, a0, a1 in cases])
+    if overscan_logic:
+        if 'OverscanTime' not in sym:
+            raise SystemExit('OverscanTime symbol missing')
+        # After the kernel's last WSYNC: lda #2, sta VBLANK, lda #N, sta TIM64T (write on cycle 11),
+        # jsr Update, then lda INTIM.
+        read = OVERSCAN_WRITE + 6 + upd_full + 4
+        ok &= window('Overscan', sym['OverscanTime'], OVERSCAN_WRITE, [('Update worst path (full Sweep)', read)],
+                     expected_lines=30)
+    print("RESULT:", "PASS" if ok else "FAIL",
+          "- every window exits its timer wait in the nominal line;",
+          "project target is a 10% margin (D01-81)")
+
+
+def window(name, timer, write, reads, expected_lines=None):
+    """RIOT (as modelled by Stella and observed in this project): INTIM reads 0 from
+    write + 1 + (N-1)*64 for one 64-cycle interval. The wait loop (lda INTIM / bne,
+    7 cycles) then executes sta WSYNC, which must still fall in the line where INTIM
+    reached 0, so the first read must complete by the end of that line minus 6 cycles."""
+    zero = write + 1 + (timer - 1) * 64
+    line = zero // LINE
+    limit = (line + 1) * LINE - 6
+    budget = limit - write
+    ok = True
+    print(f"{name}: TIM64T={timer} written on cycle {write}; INTIM reaches 0 on line {line} "
+          f"(cycle {zero % LINE}); exit line {line} gives {line + 1} lines in this window"
+          + (f" (expected {expected_lines})" if expected_lines else ""))
+    if expected_lines and line + 1 != expected_lines:
+        print(f"  timer does not end the window on its nominal line")
+        ok = False
     worst = 0
-    for name, u, p, a0, a1 in cases:
-        used = compose(u, p, a0, a1)
-        worst = max(worst, used)
-        print(f"  {name}: {used} of {TIMER_CYCLES} cycles, margin {TIMER_CYCLES - used} "
-              f"({100 * (TIMER_CYCLES - used) / TIMER_CYCLES:.1f}%)")
-    margin = TIMER_CYCLES - worst
-    print(f"Worst case from TIM64T write to first INTIM read: {worst} of {TIMER_CYCLES} cycles, "
-          f"margin {margin} ({100 * margin / TIMER_CYCLES:.1f}%)")
-    print("RESULT:", "PASS" if margin > 64 else "FAIL",
-          "- limit: first INTIM read before the timer expires, keeping one 64-cycle interval for phase;"
-          " project target is a 10% margin (D01-81)",
-          "- target MET" if margin >= TIMER_CYCLES * 0.10 else "- 10% target NOT met")
+    for case, read in reads:
+        worst = max(worst, read)
+        print(f"  {case}: first INTIM read at cycle {read}, limit {limit}, "
+              f"margin {limit - read} ({100 * (limit - read) / budget:.1f}%)")
+    margin = limit - worst
+    print(f"  worst: {worst - write} of {budget} cycles after the write, margin {margin} "
+          f"({100 * margin / budget:.1f}%) - {'10% target MET' if margin >= budget * 0.10 else '10% target NOT met'}")
+    return ok and margin >= 0
 
 
 def longest_to(rom, entry, stop):

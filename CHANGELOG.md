@@ -1,5 +1,11 @@
 # Changelog
 
+## Etapa 06.2 — lógica no overscan
+
+- step06: `Update` runs in the overscan under `TIM64T=36` (calibrated in Stella: INTIM reaches 0 at write+1+(N-1)*64), with one initial `Update` before the first frame, so every rendered frame keeps the step05 state sequence. VBLANK margin rises from 1.9% to 18.7%.
+- `audit-vblank.py` audits both windows and uses the corrected RIOT criterion; the step05 report was corrected (2673/2726 cycles, 1.9%, still PASS).
+- The Stella harness runs on any ROM (`SKATE_ROM`); the full step05 suite (93 checks) passes on step06.
+
 ## Etapa 06.1 — alvo step06
 
 - Added the `step06` target (`src/step06_coins_score_hud.asm`), initially a faithful copy of step05 with the same SHA-256, plus build/run/debug switches, VS Code tasks, double-build hash check and CI VBLANK audit.

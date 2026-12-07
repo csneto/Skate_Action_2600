@@ -54,7 +54,8 @@ Plano aprovado pelo proprietário em 07/12/2026: [plano e decisões D06](docs/ET
 
 Subetapa 06.0 (nenhuma ROM alterada):
 - Pacote definitivo da Etapa 01 importado em [docs/original/etapa_01](docs/original/etapa_01/DECISIONS.md), com SHA-256 do ZIP conferido.
-- Pendências da Etapa 05 fechadas: [regressão histórica por equivalência de hash](docs/REGRESSION_CLOSURE_STEP05.md), aprovada pelo proprietário; [prova estática de VBLANK](docs/AUDIT_VBLANK_STEP05.md): pior caso de 2673/2752 ciclos, limite atendido, margem de 2,9% (abaixo da meta de 10%).
+- Pendências da Etapa 05 fechadas: [regressão histórica por equivalência de hash](docs/REGRESSION_CLOSURE_STEP05.md), aprovada pelo proprietário; [prova estática de VBLANK](docs/AUDIT_VBLANK_STEP05.md): pior caso de 2673/2726 ciclos, limite atendido, margem de 1,9% após a correção do critério na 06.2 (abaixo da meta de 10%).
 - Hash do step05 fixado em `verify-builds.ps1`; `STELLA_PATH` no harness Python; auditoria de VBLANK executada na CI.
 - 06.0 integrada pelo PR #6 em `494be781593546965a777637505890c3a2b0a994`, após teste visual e autorização do proprietário; [CI pós-merge aprovada](https://github.com/csneto/Skate_Action_2600/actions/runs/47870009188).
-- 06.1 em revisão: alvo `step06` (build/run/debug/verify/CI/VS Code) como cópia fiel do step05, com o mesmo SHA-256.
+- 06.1 integrada pelo PR #8 em `c92ac8316b6c6b3f512b83a1da6a2239a10de0c8`: alvo `step06` como cópia fiel e `scripts/test-pr.ps1` (teste de PR com um comando).
+- 06.2 em revisão: `Update` passou para o overscan (D06-02), com `TIM64T=36` e um `Update` inicial antes do primeiro quadro. Step06 `eda31cb669bb…`. Auditoria: VBLANK 2217/2726 (18,7% de margem) e overscan 669/2263 (70,4%). As 93 verificações herdadas do step05 passaram no step06 (Stella 6.7.1 auxiliar). Ver [relatório](docs/TEST_REPORT_ETAPA_06.md).
