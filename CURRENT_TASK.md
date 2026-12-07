@@ -66,6 +66,6 @@ Subetapa 06.0 (nenhuma ROM alterada):
 ## Retomada (07/12/2026) — onde continuar
 
 - PR 1 integrado: PR #14, `8931f60`, CI pós-merge aprovada.
-- PR 2 (cenário) aberto na branch `claude/project-thread-g0vpt0`, aguardando o teste visual do proprietário: `git switch main; git pull; .\scripts	est-pr.ps1 -Pr 15`.
+- PR 2 (cenário) aberto na branch `claude/project-thread-g0vpt0`, aguardando o teste visual do proprietário: `git switch main; git pull; .\scripts\test-pr.ps1 -Pr 15`.
 - Depois: o proprietário escolhe o formato da moeda (P06-01: redonda dividindo o P1, ou a Ball quadrada) e vem o PR 3 com o fechamento (matriz C07, relatório, prompt da Etapa 08). Atenção: o P1 agora também desenha o sol, no céu.
 - Restam 648 bytes de ROM (reserva de 10% = 410) e a ROM continua em 4 KiB.
