@@ -31,8 +31,8 @@ Aprovado pelo proprietário em 07/12/2026, já com a reconciliação com o pacot
 | 06.1 | Alvo `step06` (build/run/debug/verify/CI/VS Code) como cópia fiel | integrada (PR #8, `c92ac83`) |
 | 06.2 | Reorganização de tempo (D06-02) com comportamento idêntico; a divisão do laço (D06-03) fica para a 06.5/06.6, junto com o placar e a Ball | integrada (PR #9, `0e0fc80`) |
 | 06.3 | Estado de jogo, vidas, GAME OVER, RESET | em revisão |
-| 06.4 | Placar BCD, pontos de salto, vida extra | pendente |
-| 06.5 | Kernel do placar (score + vidas) | pendente |
+| 06.4 | Placar BCD, pontos de salto, vida extra | em revisão (PR conjunto com a 06.5) |
+| 06.5 | Kernel do placar (score + vidas) | em revisão (PR conjunto com a 06.4) |
 | 06.6 | Moeda: geração, Ball, coleta, pontos | pendente |
 | 06.7 | Auditoria do step06, suíte Stella, relatório, matriz, PR final | pendente |
 

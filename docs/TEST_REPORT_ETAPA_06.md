@@ -58,3 +58,48 @@ Para comparação, o step05 tinha 2673/2726 no VBLANK (1,9%).
 - `timing-gameover`: 300 quadros (F6→F306) com 262 linhas atravessando a queda e o GAME OVER; o controle negativo para em F7.
 
 **Pendente.** A chave RESET não tem comando no debugger do Stella e precisa ser testada visualmente (tecla F2 no Stella), durante o jogo e no GAME OVER. Também falta a confirmação no Stella 7.0c.
+
+## 06.4 e 06.5 — pontuação, vida extra e placar (D06-10/11/12/15)
+
+**Mudança (06.4).**
+- **Variáveis novas:** `Score` (3 bytes BCD, seis dígitos) e `NextLife` (próximo marco de vida, em centenas BCD; `$FFFF` = nenhum).
+- **`AddScore`:** soma BCD; satura em 999.999 (D01-34). Ao alcançar o marco, ganha 1 vida até o máximo de 5; o marco é consumido mesmo no máximo, e não há marcos depois de 998.000 (D01-37, R01-12).
+- **Salto válido:** +10 no ponto em que a travessia é contada (`Passed`), para buraco e cavalete (D01-33). Salto protegido não pontua.
+- **`Update`:** a leitura do FIRE virou a sub-rotina `ReadFire`, e o RESET agora salta direto para o jogo. Em todo caminho há um único `InitGame` por quadro, o que remove a dupla contagem da auditoria da 06.3. O comportamento é o mesmo.
+
+**Mudança (06.5, HUD nas linhas 0–15).**
+- **Faixa preta de 16 linhas no topo;** o céu fica nas linhas 16–63 (48 linhas) e a rua continua a partir da linha 64 (D06-15).
+- **Linhas 1–7: placar de 6 dígitos** com kernel de 48 pixels (P0/P1, três cópias próximas, VDEL), em branco a partir do pixel 48. A fonte dedicada tem 7 linhas por dígito, dentro de uma página, verificada por `IF/ERR`.
+- **Linhas 9–11: vidas** como blocos de playfield vermelhos sob o placar (1 a 5 blocos, pixels 48, 56, 64, 72 e 80). As escritas no meio da linha impedem a repetição na metade direita.
+- **Linhas 13–14: posicionamento do skatista e do obstáculo,** com a mesma contagem de ciclos de `SetHorizPos`; HMOVE na linha 15 (preta, sem barra visível).
+- **O VBLANK agora posiciona os dígitos e monta os ponteiros.** O `HMP1` do obstáculo é calculado no `Prepare`.
+- **O espelhamento do skatista** passou para a variável `Facing`, porque o P0 é compartilhado com o placar. Ele é restaurado na linha 15. `InitGame` volta o skatista para a direita, como na ligação.
+- **Os zeros à esquerda aparecem** (`000000`).
+
+**ROM.** `step06`, 4096 bytes, SHA-256 `ee40da9f5aa454ef910ba223b13f6ed8c1ce6e3ca7295a6a6c32edd6e5f83312`, `RomEnd=$FB50` (1194 bytes livres antes dos vetores). RAM do jogo `$80`–`$C2` e rascunho do HUD `$C3`–`$D0`.
+
+**Auditoria (`scripts/audit-vblank.py`, adaptada ao HUD).**
+- **VBLANK:** pior caso de 2253 de 2726 ciclos, 17,4% de margem.
+- **Overscan:** pior caminho de 1475 de 2263 ciclos, 34,8% de margem.
+- **Kernel do placar:** 73 de 76 ciclos por linha (contagem por instrução no fonte).
+- **Linha 14:** `RESP1` termina no máximo no ciclo 73 (ScreenX=152), e o `WSYNC` seguinte escreve no ciclo 75.
+
+**Testes dinâmicos (Stella 6.7.1 sob Xvfb, auxiliar).** `python scripts/test-step06-stella.py` passou com 146 verificações:
+- as 117 anteriores;
+- 9 casos de pontuação:
+  - +10 no salto;
+  - vai-um em 100 e em 100.000;
+  - vida no marco de 2.000;
+  - marco consumido com 5 vidas;
+  - último marco em 998.000;
+  - saturação;
+  - marco inicial;
+  - salto protegido sem pontos;
+- 3 casos de ponteiros do placar: `123456`, `789008` e `999999`.
+
+As janelas de 300 quadros continuam com 262 linhas em todos os quadros, inclusive com o obstáculo na borda direita (ScreenX=152).
+
+**Capturas.** Placar `000000` com 3 vidas na ROM real. Variantes de teste, não versionadas, com `123456` e 5 vidas e com `789008` e 1 vida. Todas inspecionadas: dígitos legíveis e alinhados, blocos de vida corretos, céu a partir da linha 16.
+
+**Pendente.** Confirmação visual no Stella 7.0c (roteiro do PR).
+
