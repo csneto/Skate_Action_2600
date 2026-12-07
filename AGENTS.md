@@ -26,12 +26,13 @@ Precedence: explicit subsequent owner decisions > accepted current stage reports
 git status --short
 git fetch origin
 git log -1 origin/main
+powershell -NoProfile -File .\scripts\setup-tools.ps1
 powershell -NoProfile -File .\scripts\verify-builds.ps1
 powershell -NoProfile -File .\scripts\build.ps1 -Target step05
 powershell -NoProfile -File .\scripts\run.ps1 -Step05
 powershell -NoProfile -File .\scripts\run.ps1 -Step05 -Debugger
 python scripts/test-step05-stella.py
 ```
-DASM: set DASM_PATH or use .tools/dasm/expanded/dasm.exe; verify identity from scripts. Stella launcher accepts STELLA_PATH, but Python harness currently hardcodes .tools/stella/expanded/Stella-7.0c/Stella.exe; install there or propose parameterization. Python standard library required for harness. Build before running (launcher rebuilds only when BIN missing). CI double-builds targets and verifies historical hashes, not interactive Stella. Preserve BIN/LST/SYM hashes, state/log/PNG evidence where practicable.
+Tools: scripts/setup-tools.ps1 downloads DASM/Stella into ignored .tools/ and verifies ZIP and executable SHA-256. DASM: set DASM_PATH or use .tools/dasm/expanded/dasm.exe; verify identity from scripts. Stella launcher accepts STELLA_PATH, but Python harness currently hardcodes .tools/stella/expanded/Stella-7.0c/Stella.exe; install there or propose parameterization. Python standard library required for harness. Build before running (launcher rebuilds only when BIN missing). CI double-builds targets and verifies historical hashes, not interactive Stella. Preserve BIN/LST/SYM hashes, state/log/PNG evidence where practicable.
 
 Open issues: exhaustive practical historical regression and static worst-case VBLANK audit (see Stage 05 report). Do not claim them passed. Resolve or obtain explicit carry-forward before new kernel complexity. Stage 06 remains PENDING.
