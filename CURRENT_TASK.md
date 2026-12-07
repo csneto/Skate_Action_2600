@@ -35,3 +35,7 @@ Cavalete: sprite 8×12 vermelho escuro na cor $44, caixa X=[O+1,O+7), Y=[Yo+10,Y
 
 Etapa declarada concluída a pedido do usuário; aceite visual confirmado. Builds duplos e suíte Stella da ROM final passaram. Permanecem pendentes a regressão histórica prática exaustiva e a auditoria do pior caminho de VBLANK; ver [matriz](docs/ETAPA_05_MATRIZ.md) e [relatório](docs/TEST_REPORT_ETAPA_05.md). PR #5 integrado após autorização em `5e6eae65857d30380e0fc9b66e421110eb595909`; [CI pós-merge aprovada](https://github.com/csneto/Skate_Action_2600/actions/runs/47477656557). Etapa 06 permanece pendente.
 
+
+## Etapa 05.1 — documentação de transferência (07/12/2026)
+
+Consolidação publicada: [AGENTS.md](AGENTS.md), [roadmap operacional](docs/ROADMAP.md), [design recuperado](docs/GAME_DESIGN.md), [matriz de rastreabilidade](docs/REQUIREMENTS_MATRIX.md), [referências originais](docs/original/README.md), [prompt Etapa 06](docs/PROMPT_ETAPA_06.md). A Etapa 05 continua integrada com as duas pendências técnicas registradas. A Etapa 06 está PENDING, planejamento sujeito à aprovação. O pacote definitivo da Etapa 01 e os fontes originais foram localizados, mas não foi possível extrair seus bytes; importação e reconciliação dos 93 IDs ainda pendentes. Nenhum código ou ferramenta foi alterado. Baseline de código anterior a esta consolidação: `45ef8bd8f2f33b63489f9af1a64d23aa98f540ca`, CI 47477803009 aprovada.

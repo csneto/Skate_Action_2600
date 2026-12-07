@@ -1,0 +1,37 @@
+# Instructions for agents — Skate Action 2600
+
+Start here on every new agent/session. Project owner: Carlos Silva Neto. Private repository: csneto/Skate_Action_2600. Goal: port the author's 2011 ASCII C++ Skate Action v1.7 to the original Atari 2600, not a remake for a modern platform.
+
+## Read before coding
+1. [PROJECT_STATE.md](PROJECT_STATE.md) and [CURRENT_TASK.md](CURRENT_TASK.md): actual integration state.
+2. [docs/ROADMAP.md](docs/ROADMAP.md): current execution order, dependencies, next-stage gates.
+3. [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md): recovered approved rules, implemented overrides and unresolved questions.
+4. [docs/REQUIREMENTS_MATRIX.md](docs/REQUIREMENTS_MATRIX.md): historical requirements, known coverage and gaps.
+5. [docs/original/BASELINE_ORIGINAL.md](docs/original/BASELINE_ORIGINAL.md), [sprite catalog](docs/original/SPRITES_ORIGINAIS.md), [source inventory](docs/original/README.md): historical reference, not literal port specification.
+6. [docs/ETAPA_05_MATRIZ.md](docs/ETAPA_05_MATRIZ.md), [final test report](docs/TEST_REPORT_ETAPA_05.md), [test workflow](docs/TEST_WORKFLOW.md), [environment](docs/ENVIRONMENT.md), then inspect source, scripts and CI.
+7. [docs/PROMPT_ETAPA_06.md](docs/PROMPT_ETAPA_06.md): start the next planning session.
+
+Precedence: explicit subsequent owner decisions > accepted current stage reports > approved design recoverable here > historical original > proposed future roadmap. DELIVERY_SUMMARY.md and IMPLEMENTATION_SUMMARY.md are historical snapshots; their pending merge/test statements are obsolete. Do not treat proposed designs as approved or fill missing D01 decisions by invention. Exact Stage 01 archive recovery is still open.
+
+## Working rules
+- Windows native, VS Code, DASM 2.20.16, Stella 7.0c, PowerShell, Git; Codex/Copilot or another agent may implement/review. No Docker/WSL required. 6502/6507 assembly, NTSC, ROM 4096 bytes without bank switching, RAM 128 bytes including stack. Preserve multicolor P0, 262 lines, 192 visible, stable graphics. TIA/RIOT resources are constrained; no framebuffer or dynamic allocation.
+- At start: git status, git fetch origin, inspect main and latest CI; do not overwrite unrelated changes. Current validated ROM is step05 (SHA-256 de3819745b44674eba43dd6faee166ffa324956797d54552461ecd500c1d657d). Source and accepted targets remain regression references.
+- One stage at a time: plan and decisions for owner review; only implement after explicit approval. Create feature branch, keep previous targets, add explicit build/run/debug targets, matrix and test report. Conventional Commits, PR, review and explicit merge authorization; confirm post-merge CI, sync local main, update state/changelog and write next-stage prompt. Do not auto-start the next stage.
+- Never claim tests, physical hardware compatibility, merge or local sync without evidence. Record failures and deferred criteria, not just passing tests. Preserve accepted gameplay unless owner approves changes. Do not silently expand cartridge size, change TV standard or modify scope.
+- Use 300 consecutive frames per directed timing scenario for current incremental acceptance, with stepWhile and negative control; final MVP stability target remains 10,000 frames per scenario and 30 minutes continuous (subject to original archive reconciliation). Keep 16 bytes stack reserved and seek ~10% ROM/CPU headroom. Distinguish kernel from full VBLANK budget.
+- No credentials, tools, generated build directories, or executable originals committed by default. Historical originals may be archived separately once accessible and checked. Keep repo private.
+
+## Reproducible commands (Windows PowerShell from repository root)
+```powershell
+git status --short
+git fetch origin
+git log -1 origin/main
+powershell -NoProfile -File .\scripts\verify-builds.ps1
+powershell -NoProfile -File .\scripts\build.ps1 -Target step05
+powershell -NoProfile -File .\scripts\run.ps1 -Step05
+powershell -NoProfile -File .\scripts\run.ps1 -Step05 -Debugger
+python scripts/test-step05-stella.py
+```
+DASM: set DASM_PATH or use .tools/dasm/expanded/dasm.exe; verify identity from scripts. Stella launcher accepts STELLA_PATH, but Python harness currently hardcodes .tools/stella/expanded/Stella-7.0c/Stella.exe; install there or propose parameterization. Python standard library required for harness. Build before running (launcher rebuilds only when BIN missing). CI double-builds targets and verifies historical hashes, not interactive Stella. Preserve BIN/LST/SYM hashes, state/log/PNG evidence where practicable.
+
+Open issues: exhaustive practical historical regression and static worst-case VBLANK audit (see Stage 05 report). Do not claim them passed. Resolve or obtain explicit carry-forward before new kernel complexity. Stage 06 remains PENDING.

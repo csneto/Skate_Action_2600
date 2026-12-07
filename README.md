@@ -52,3 +52,7 @@ powershell -NoProfile -File .\scripts\run.ps1 -Debugger
 Ferramentas locais ficam fora do Git em `.tools/`. O inventário, hashes, critérios e limitações estão em `docs/TEST_REPORT_ETAPA_03.md`.
 
 Após aprovação e autorização para integrar uma etapa, o PR deve ser integrado à `main`, validado novamente pela CI pós-merge e registrado no estado do projeto. A política completa está em [docs/TEST_WORKFLOW.md](docs/TEST_WORKFLOW.md).
+
+## Continue development with any agent
+
+Start with [AGENTS.md](AGENTS.md), [current roadmap](docs/ROADMAP.md), [working design](docs/GAME_DESIGN.md), and [Stage 06 planning prompt](docs/PROMPT_ETAPA_06.md). Original reference documentation is in [docs/original](docs/original/README.md). Full Stage 01 archive and raw C++ source still need import; see inventory. Stage 06 is pending, not automatically authorized.

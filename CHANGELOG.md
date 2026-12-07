@@ -1,5 +1,10 @@
 # Changelog
 
+## Etapa 05.1 — transferência documental
+
+- Added AGENTS, recovered original baseline/sprite catalog/early roadmap, partial design and traceability, current roadmap and Stage 06 planning prompt.
+- Source and build scripts unchanged; prior technical debts preserved. Exact Stage 01 archive and raw source import still pending.
+
 ## Etapa 05 — validação técnica
 
 - Builds duplos dos quatro alvos e testes Stella da ROM final executados; hash do aceite visual preservado.
