@@ -154,5 +154,4 @@ A suíte do step05 continua com 93 de 93 sobre o step05 (harness movido).
 
 **Capturas.** Variantes de teste, não versionadas, com a moeda numa faixa sem coleta: comum (4×4) e especial (8×8). Inspecionadas.
 
-**Pendente.** Confirmação visual no Stella 7.0c (roteiro do PR).
-
+**Teste visual do proprietário (07/12/2026).** Funcionou. O formato das moedas deve mudar numa etapa futura; isso fica registrado como P06-01 em [ETAPA_06_PLANO.md](ETAPA_06_PLANO.md), com a Etapa 07 sugerida.

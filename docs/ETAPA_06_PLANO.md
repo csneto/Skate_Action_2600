@@ -36,6 +36,12 @@ Aprovado pelo proprietário em 07/12/2026, já com a reconciliação com o pacot
 | 06.6 | Moeda: geração, Ball, coleta, pontos | em revisão |
 | 06.7 | Auditoria do step06, suíte Stella, relatório, matriz, PR final | pendente |
 
+## Pendências para etapas futuras
+
+| ID | Pendência | Origem | Etapa sugerida |
+|---|---|---|---|
+| P06-01 | Mudar o formato das moedas. Hoje são retângulos sólidos da Ball (comum 4×4, especial 8×8). Um formato arredondado ou com contorno exige largura variável por linha ou outro objeto (míssil ou player), com impacto no laço da rua (72/76 ciclos). | Teste visual do proprietário na 06.6 (07/12/2026) | Etapa 07, que revisa o kernel da rua e o PF; a decisão é do proprietário no planejamento da etapa |
+
 ## Critérios C06 (resumo)
 
 C06-01 builds e hashes; C06-02 pendência de VBLANK do step05; C06-03 regressão do comportamento herdado no step06; C06-04 geração e proporção 80/20 da moeda; C06-05 coleta única no chão; C06-06 bordas e sobreposição sem artefatos; C06-07 +10 por salto válido; C06-08 BCD e saturação; C06-09 vidas e vida extra; C06-10 marco no máximo e impacto simultâneo; C06-11 GAME OVER; C06-12 RESET; C06-13 prioridade do dano sobre a coleta; C06-14 HUD legível; C06-15 kernel ≤ 76 ciclos; C06-16 VBLANK e overscan com margem ≥ 10%; C06-17 RAM, pilha e ROM; C06-18 janelas de 300 quadros com controle negativo; C06-19 inicialização com RAM aleatória.
