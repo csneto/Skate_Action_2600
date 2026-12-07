@@ -63,3 +63,10 @@ Subetapa 06.0 (nenhuma ROM alterada):
 - 06.4/06.5 integradas pelo PR #11 em `743797120f424446468b7feb0e00462a55b5b24f` ([CI pós-merge aprovada](https://github.com/csneto/Skate_Action_2600/actions/runs/47878655536)): placar BCD de 6 dígitos, +10 por salto válido, vida extra a cada 2.000 (máx. 5), saturação em 999.999; HUD nas 16 linhas do topo com placar e vidas. Step06 `ee40da9f5aa4…`. Auditoria: VBLANK 17,4%, overscan 34,8%. Suíte Stella: 146 verificações.
 - 06.6 integrada pelo PR #12 em `3f48faaa2e8d05d1f4195732e73547a38e62d375`: moeda (Ball 8×8, dourada 40 e ciano 100, 20% especial por LFSR próprio, coleta só no chão, dano primeiro); laço da rua separado (72/76 ciclos). Moedas redondas adiadas para a Etapa 07 (P06-01).
 - 06.7 em revisão (PR de fechamento): [matriz C06](docs/ETAPA_06_MATRIZ.md), relatório final, suíte de 194 verificações (inclui RAM aleatória) e [prompt da Etapa 07](docs/PROMPT_ETAPA_07.md). Step06 `6dec2e46c3ec…`, RAM 90/128, VBLANK 14,4%, overscan 22,9%. Sem validação em hardware. Etapa 07 não iniciada.
+
+## Etapa 07 — IN PROGRESS
+
+- Etapa 06 integrada e encerrada: PR #13 em `c8c1630`, CI pós-merge aprovada (run 47905229209).
+- Plano aprovado em 07/12/2026: [plano e decisões D07](docs/ETAPA_07_PLANO.md). A ROM continua em 4 KiB (D07-16).
+- PR 1 em revisão: velocidades por X, distância, tempo, indicadores inferiores e fins de partida. Ver [relatório](docs/TEST_REPORT_ETAPA_07.md). Aguarda o teste visual do proprietário antes do merge.
+- Pendentes: cenário (PR 2); formato da moeda (P06-01) e fechamento (PR 3).

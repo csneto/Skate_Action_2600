@@ -1,5 +1,10 @@
 # Changelog
 
+## Etapa 07 (PR 1) — movimento do mundo
+- New step07 target: three speed zones by X, 1000-unit distance, 60 s clock, bottom indicators, nightfall GAME OVER and provisional arrival.
+- Variable 1/2-pixel world step in obstacle, coin and collision; smaller sprite padding (1032 bytes free, still 4 KiB).
+- step07 Stella suite: 320 checks on Stella 7.0c.
+
 ## Etapa 06.7 — fechamento
 - C06 acceptance matrix, final report and Stage 07 prompt.
 - Random-RAM/CPU/TIA power-on cases (C06-19); suite 194 checks.

@@ -82,6 +82,17 @@ O script recusa rodar se houver alterações locais não salvas. A suíte autom�
 
 Cada subetapa da Etapa 06 é revisada em um PR próprio, cuja descrição traz o roteiro de teste visual. A ROM também pode ser baixada do artefato `diagnostic-rom` da CI do PR. Na 06.1, o `step06` é uma cópia fiel do `step05`, com o mesmo hash.
 
+## Etapa 07 — velocidade, distância e tempo
+
+```powershell
+powershell -NoProfile -File .\scriptsuild.ps1 -Target step07
+powershell -NoProfile -File .\scriptsun.ps1 -Step07
+python scripts/test-step07-stella.py
+python scripts/audit-vblank.py build/step07/step07.bin build/step07/step07.sym
+```
+
+`test-pr.ps1` abre o `step07` por padrão.
+
 ## Regra para novos alvos
 
 Cada nova ROM deve ter um nome de artefato e uma opção explícita no launcher. O fluxo deve manter:

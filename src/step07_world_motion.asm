@@ -42,6 +42,16 @@ LivesColor = $46
 SkyColor = $9c
 CoinSeedStart = $5b          ; 06.6: own LFSR, fixed seed (D06-06/14)
 CoinTriggerStart = 119
+; Stage 07 tuning, all in one place (RNF18, D07-03/04/05)
+SlowEnd = 40                 ; PlayerX 0..39 slow, 40..79 medium, 80..120 fast
+MediumEnd = 80
+StartDistanceHi = $10        ; 1000 units (BCD, D01-38)
+StartTime = $60              ; 60 s on day 1 (BCD, D01-40)
+SecondFrames = 60
+UnitSize = 12                ; accumulator units per distance unit (R01-10)
+StreetEnd = 172              ; first line of the bottom indicators (D07-09)
+SkyKernelStart = 60          ; the skater cannot appear above line 62
+PoseGap = 86                 ; rows 24..109 below a pose, 83 above it
 OverscanTime = 36            ; 06.2: INTIM reaches 0 about 11+35*64 cycles after the write, in overscan line 29 (cycle ~47)
 
         SEG.U Vars
@@ -91,7 +101,7 @@ Line ds 1
 NextP1 ds 1
 P0Top ds 1
 Lives ds 1                   ; 06.3: remaining lives (D06-12)
-GameState ds 1               ; 06.3: 0 playing, 1 GAME OVER (D06-13)
+GameState ds 1               ; 0 playing, 1 GAME OVER, 2 arrived (07, D07-15)
 ResetHeld ds 1               ; 06.3: RESET switch level of the previous update
 Score ds 3                   ; 06.4: six BCD digits, Score = 100000s/10000s (D01-34)
 NextLife ds 2                ; 06.4: next extra-life threshold /100, BCD; $FFFF = none left
@@ -102,6 +112,12 @@ CoinY ds 1                   ; ground line in PlayerY units
 CoinType ds 1                ; 0 common (40, gold), 1 special (100, cyan); both 8x8
 CoinSeed ds 1                ; own LFSR: obstacle sequence unchanged (D06-06)
 CoinTrigger ds 1             ; obstacle column that spawns the next coin
+WorldStep ds 1               ; 07: world pixels moved in this update (1 or 2)
+PixAcc ds 1                  ; 07: quarter-pixel remainder
+UnitAcc ds 1                 ; 07: distance remainder (kept across speed changes)
+SecFrames ds 1               ; 07: frames of the current second
+Distance ds 2                ; 07: remaining units, 4 BCD digits
+TimeLeft ds 1                ; 07: seconds, BCD; must follow Distance (BuildDigits)
 RamEnd ds 0
 ; Per-frame HUD scratch (rebuilt in every VBLANK; not cleared by InitGame)
 Digit ds 12                  ; six font pointers, most significant digit first
@@ -191,35 +207,7 @@ WaitVBlank:
 ; 13-14: game sprites positioned with the same timing as SetHorizPos; 15: HMOVE.
         ldy #6
         sty LoopCount
-HudLoop:
-        ldy LoopCount           ; 62 (cycles at the end of each instruction, loop body)
-        lda (Digit),y           ; 67
-        sta GRP0                ; 70
-        sta WSYNC
-        lda (Digit+2),y         ; 5
-        sta GRP1                ; 8
-        lda (Digit+4),y         ; 13
-        sta GRP0                ; 16
-        lda (Digit+10),y        ; 21
-        sta Temp                ; 24
-        lda (Digit+8),y         ; 29
-        tax                     ; 31
-        lda (Digit+6),y         ; 36
-        ldy Temp                ; 39
-        sta GRP1                ; 42 digit 2 (P0 copy 2)
-        stx GRP0                ; 45 digit 3 (P1 copy 2)
-        sty GRP1                ; 48 digit 4 (P0 copy 3)
-        sta GRP0                ; 51 digit 5 (P1 copy 3)
-        dec LoopCount           ; 56
-        bpl HudLoop             ; 59
-        IF >HudLoop != >*
-          ERR                   ; the HUD loop branch must not cross a page
-        ENDIF
-        lda #0                  ; line 7, after the last copy
-        sta GRP0
-        sta GRP1
-        sta GRP0
-        sta WSYNC               ; end of line 7
+        jsr DigitLoop           ; returns at the start of line 8
         lda HmP1                ; line 8
         sta HMP1
         lda HmBL
@@ -325,7 +313,12 @@ HudDivide1:
         sta WSYNC               ; end of line 15
         lda #SkyColor           ; line 16: no sprite can reach it (P0 top >= 62, P1 top >= 98)
         sta COLUBK
-        ldy #16
+        ldx #SkyKernelStart-16  ; 07 (D07-02): lines 16..59 need no sprite data,
+SkyWait:                        ; so the blank runs around the poses shrink
+        sta WSYNC
+        dex
+        bne SkyWait
+        ldy #SkyKernelStart
         jmp NextLine
         ALIGN 64
 PrepareLine:
@@ -387,12 +380,56 @@ StreetP1Ready:
 StreetNext:
         iny
         sty Line
-        cpy #192
+        cpy #StreetEnd
         bne StreetLine          ; 72 of 76 cycles at most per line
         IF >StreetLine != >*
           ERR
         ENDIF
+; ---- Bottom indicators (07, D07-09): lines 172-191, black band ----
+; distance (4 digits) and time (2 digits, underlined), same 48-pixel kernel.
+        sta WSYNC               ; end of line 171
+        lda #0                  ; line 172
+        sta COLUBK
+        sta GRP0
+        sta GRP1
+        sta ENABL
+        sta WSYNC               ; end of line 172
+        ldx #Distance           ; lines 173-174
+        jsr BuildDigits
+        sta WSYNC               ; end of line 174
+        lda #HudX               ; positioned on lines 176 and 177
+        ldx #0
+        jsr SetHorizPos
+        lda #HudX+8
+        ldx #1
+        jsr SetHorizPos
+        sta WSYNC               ; end of line 177
+        sta HMOVE               ; line 178 (black, so the HMOVE bar is invisible)
+        lda #3
+        sta NUSIZ0
+        sta NUSIZ1
+        lda #1
+        sta VDELP0
+        sta VDELP1
+        lda #ScoreColor
+        sta COLUP0
+        sta COLUP1
+        lda #0
+        sta REFP0
+        sta GRP0
+        sta GRP1
+        sta GRP0
+        ldy #6
+        sty LoopCount
+        jsr DigitLoop           ; digits on lines 179-185, returns on line 186
+        lda #ScoreColor
+        sta COLUPF
+        jsr MarkLine            ; underline under the time, lines 187-188
+        jsr MarkLine
+        sta WSYNC               ; end of line 188
         sta WSYNC
+        sta WSYNC
+        sta WSYNC               ; end of line 191
         lda #2
         sta VBLANK
         lda #OverscanTime
@@ -418,47 +455,104 @@ Divide:
         asl
         sta RESP0,x
         sta HMP0,x
+Delay12:
         rts
 
-Prepare:
-        jsr PrepareGame
-        ; 06.5: score digit pointers (font stride 8, Font aligned to 128 bytes)
-        lda Score
+; One line of the underline: right-half PF0 only (pixels 80-95).
+MarkLine:
+        sta WSYNC
+        ldy #$f0                ; 2
+        jsr Delay12             ; 14
+        jsr Delay12             ; 26
+        nop                     ; 28
+        bit $00                 ; 31
+        sty PF0                 ; 34: after the left copy, before pixel 80
+        jsr Delay12             ; 46
+        nop
+        nop
+        nop                     ; 52
+        lda #0                  ; 54
+        sta PF0                 ; 57: after pixel 95
+        rts                     ; 63: the next jsr + sta WSYNC still fit the line
+
+; Six-digit kernel shared by the score (lines 1-7) and the bottom indicators.
+; Enter with LoopCount = 6; draws 7 lines and returns after the next WSYNC.
+DigitLoop:
+HudLoop:
+        ldy LoopCount           ; 62 (cycles at the end of each instruction, loop body)
+        lda (Digit),y           ; 67
+        sta GRP0                ; 70
+        sta WSYNC
+        lda (Digit+2),y         ; 5
+        sta GRP1                ; 8
+        lda (Digit+4),y         ; 13
+        sta GRP0                ; 16
+        lda (Digit+10),y        ; 21
+        sta Temp                ; 24
+        lda (Digit+8),y         ; 29
+        tax                     ; 31
+        lda (Digit+6),y         ; 36
+        ldy Temp                ; 39
+        sta GRP1                ; 42 digit 2 (P0 copy 2)
+        stx GRP0                ; 45 digit 3 (P1 copy 2)
+        sty GRP1                ; 48 digit 4 (P0 copy 3)
+        sta GRP0                ; 51 digit 5 (P1 copy 3)
+        dec LoopCount           ; 56
+        bpl HudLoop             ; 59
+        IF >HudLoop != >*
+          ERR                   ; the HUD loop branch must not cross a page
+        ENDIF
+        lda #0                  ; after the last copy
+        sta GRP0
+        sta GRP1
+        sta GRP0
+        sta WSYNC
+        rts
+
+; X = zero page address of 3 BCD bytes: six font pointers (font stride 8).
+BuildDigits:
+        lda $00,x
         and #$f0
         lsr
         ora #<Font
         sta Digit
-        lda Score
+        lda $00,x
         and #$0f
         asl
         asl
         asl
         ora #<Font
         sta Digit+2
-        lda Score+1
+        lda $01,x
         and #$f0
         lsr
         ora #<Font
         sta Digit+4
-        lda Score+1
+        lda $01,x
         and #$0f
         asl
         asl
         asl
         ora #<Font
         sta Digit+6
-        lda Score+2
+        lda $02,x
         and #$f0
         lsr
         ora #<Font
         sta Digit+8
-        lda Score+2
+        lda $02,x
         and #$0f
         asl
         asl
         asl
         ora #<Font
         sta Digit+10
+        rts
+
+Prepare:
+        jsr PrepareGame
+        ldx #Score              ; 06.5: score digit pointers (Font aligned to 128)
+        jsr BuildDigits
         ; HMP1 of the obstacle: same arithmetic as SetHorizPos
         lda ScreenX
         sec
@@ -693,6 +787,10 @@ ClearGame:
         sta CoinTrigger
         lda #LifeStep            ; first extra life at 2000 points
         sta NextLife+1
+        lda #StartDistanceHi
+        sta Distance
+        lda #StartTime
+        sta TimeLeft
         lda #$80
         sta FireHeld
         lda #1
@@ -715,7 +813,7 @@ CheckState:
         jsr ReadFire
         lda GameState
         beq Playing
-        lda FireEdge             ; GAME OVER: world frozen until FIRE or RESET
+        lda FireEdge             ; run ended: world frozen until FIRE or RESET
         bne Restart
         rts
 Restart:
@@ -763,12 +861,15 @@ SetAge:
         lda #0
         sta PosePhase
 World:
+        jsr Clocks               ; sets WorldStep from the current X
         lda Active
         bne AdvanceObstacle
-        inc WorldGap
-        lda WorldGap
+        lda WorldGap             ; 07: the gap is measured in world pixels
+        clc
+        adc WorldStep
+        sta WorldGap
         cmp #32
-        bne SelectPose
+        bcc SelectPose
         lda #0
         sta WorldGap
         sta PassState
@@ -792,16 +893,22 @@ NextSeed:
         sta ObstacleY
         jmp SelectPose
 AdvanceObstacle:
-        dec ObstacleX
-        jsr Sweep
         lda ObstacleX
-        cmp #$f8
-        bne SelectPose
+        sec
+        sbc WorldStep
+        sta ObstacleX
+        jsr Sweep
+        lda ObstacleX            ; gone when it is in 160..248 (left of -7)
+        cmp #$f9
+        bcs SelectPose
+        cmp #160
+        bcc SelectPose
         lda #0
         sta Active
         sta WorldGap
 SelectPose:
         jsr UpdateCoin
+        jsr CheckEnd
         ldx #3
         lda FallLeft
         bne StorePose
@@ -858,7 +965,9 @@ InRange:
         sec
         sbc OldX
         clc
-        adc #9                   ; previous O = current O + 1
+        adc #8
+        clc
+        adc WorldStep            ; previous O = current O + step (1 or 2)
         sta XStart
         clc
         adc XFinish              ; twice biased midpoint
@@ -1013,9 +1122,11 @@ UpdateCoin:
         bne MoveCoin
         lda Active
         beq CoinDone
-        lda ObstacleX
-        cmp CoinTrigger
-        bne CoinDone
+        lda CoinTrigger          ; crossed in this update: O <= trigger < O+step
+        sec
+        sbc ObstacleX
+        cmp WorldStep
+        bcs CoinDone
         lda CoinSeed
         lsr
         bcc CoinSeedReady
@@ -1045,8 +1156,12 @@ CoinKind:
         inc CoinActive
         rts
 MoveCoin:
-        dec CoinX
+        lda CoinX
+        sec
+        sbc WorldStep
+        sta CoinX
         beq CoinGone
+        bcc CoinLeft
         lda FallLeft
         bne CoinDone
         lda JumpAge              ; jumping over the coin does not collect it
@@ -1075,6 +1190,106 @@ CoinGone:
         sta CoinActive
 CoinDone:
         rts
+CoinLeft:
+        lda #0                   ; a 2-pixel step can pass zero
+        sta CoinX
+        beq CoinGone
+
+; 07: world speed from the skater's X (D07-03/05), distance (D07-04) and
+; time (D07-07). Both stop at zero. Runs in every playing update, falls and
+; protection included (D07-08).
+Clocks:
+        ldx #0
+        lda PlayerX
+        cmp #SlowEnd
+        bcc ZoneReady
+        inx
+        cmp #MediumEnd
+        bcc ZoneReady
+        inx
+ZoneReady:
+        lda PixAcc
+        clc
+        adc PixelRate,x
+        tay
+        and #3
+        sta PixAcc
+        tya
+        lsr
+        lsr
+        sta WorldStep            ; 1 or 2, never 0
+        lda UnitAcc
+        clc
+        adc UnitRate,x
+        cmp #UnitSize
+        bcc KeepUnit
+        sbc #UnitSize
+        sta UnitAcc
+        lda Distance
+        ora Distance+1
+        beq ClockSecond
+        sed
+        sec
+        lda Distance+1
+        sbc #1
+        sta Distance+1
+        lda Distance
+        sbc #0
+        sta Distance
+        cld
+        jmp ClockSecond
+KeepUnit:
+        sta UnitAcc
+ClockSecond:
+        inc SecFrames
+        lda SecFrames
+        cmp #SecondFrames
+        bcc ClockDone
+        lda #0
+        sta SecFrames
+        lda TimeLeft
+        beq ClockDone
+        sed
+        sec
+        sbc #1
+        sta TimeLeft
+        cld
+ClockDone:
+        rts
+
+; Priority (D01-47): a fatal fall plays out; then arrival; then time (D07-15).
+CheckEnd:
+        lda Lives
+        beq EndDone
+        lda Distance
+        ora Distance+1
+        bne CheckTime
+        lda #2                   ; arrived: provisional until the house (Stage 08)
+        bne EndRun
+CheckTime:
+        lda TimeLeft
+        bne EndDone
+        lda #1                   ; nightfall: GAME OVER (D01-43)
+EndRun:
+        sta GameState
+        lda #0
+        sta Protection           ; never freeze on a blinked-out frame
+EndDone:
+        rts
+
+; Slow, medium, fast. Quarter pixels per frame: 1.0, 1.25, 1.5 (D07-05).
+; Distance units/12 per frame: 15, 20 and 30 units per second (D01-39).
+        IFCONST FORCE_SLOW       ; test build only: inherited 1 px per frame
+PixelRate:
+        .byte 4,4,4
+UnitRate:
+        .byte 3,3,3
+        ELSE
+PixelRate:
+        .byte 4,5,6
+UnitRate:
+        .byte 3,4,6
+        ENDIF
 
 CoinSpawnX:
         .byte 151,151            ; enters whole at the right edge (D06-07)
@@ -1262,7 +1477,7 @@ Font:
           ERR
         ENDIF
 
-        ds 168,0
+        ds PoseGap,0
 Normal:
         .byte %00111100,%00111100, %01111110,%01111110
         .byte %00111100,%00111100, %00111110,%00111110
@@ -1273,7 +1488,7 @@ Normal:
 
 ; Impulso: mesma cabeca, tronco, bracos, shape e rodas; a silhueta muda
 ; somente na calca/perna, evitando animar o corpo.
-        ds 168,0
+        ds PoseGap,0
 Impulse:
         .byte %00111100,%00111100, %01111110,%01111110
         .byte %00111100,%00111100, %00111110,%00111110
@@ -1283,25 +1498,25 @@ Impulse:
         .byte %11111111,%11111111, %01000010,%01000010
 
 ; 24 bytes compartilhados: 72 bytes de dados graficos ao todo.
-        ds 168,0
+        ds PoseGap,0
 Colors:
         .byte $46,$46, $46,$46, $2E,$2E, $2E,$2E
         .byte $46,$46, $46,$46, $46,$46, $46,$46
         .byte $86,$86, $86,$86, $1E,$1E, $0E,$0E
 
-        ds 168,0
+        ds PoseGap,0
 Jump:
         .byte 60,60,126,126,60,60,62,62,24,24,126,126,219,219,60,60,102,102,60,60,255,255,66,66
-        ds 168,0
+        ds PoseGap,0
 Fall:
         .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,60,60,126,126,120,120,239,239,66,66
 Blank:
-        ds 192,0
-; 06.6: Ball rows. Coin lines are 92..159 and the street reads lines 65..191,
-; so the block needs 92 zero bytes before it (Blank) and 100 after it.
+        ds 172,0                ; read directly on lines 61..171
+; 06.6: Ball rows. Coin lines are 92..159 and the street reads lines 65..171,
+; so the block needs 87 zero bytes before it (Blank) and 72 after it.
 CoinRows8:
         .byte 2,2,2,2,2,2,2,2
-        ds 100,0
+        ds 72,0
 RomEnd:
         ORG $fffa
         .word Reset,Reset,Reset

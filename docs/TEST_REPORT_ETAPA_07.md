@@ -1,0 +1,27 @@
+# Relatório de teste — Etapa 07
+
+Relatório incremental. Plano e decisões: [ETAPA_07_PLANO.md](ETAPA_07_PLANO.md).
+
+## PR 1 — movimento do mundo
+
+**ROM.** `step07`, 4096 bytes, SHA-256 `015e949aca3154dd327a78cc4333896e9b061cea114d37ba448c1a61e1971ec2`, `RomEnd=$FBF2` (1032 bytes livres; o step06 tinha 830). RAM `$80`–`$E0` (97 de 128 bytes). DASM 2.20.16.
+
+**Mudanças.**
+- Blocos de zeros das poses de 168 para 86 bytes e blocos da moeda menores; o céu até a linha 59 só espera `WSYNC`.
+- Velocidade por X (`Clocks`), distância e tempo em BCD, `CheckEnd`.
+- Passo variável no obstáculo, no intervalo de geração, no gatilho e no movimento da moeda, e em `Sweep` (`XStart`).
+- Kernel de dígitos virou sub-rotina compartilhada pelo placar e pelos indicadores.
+
+**Auditoria estática.** VBLANK 2410/2726 (11,6% de margem); overscan 2023/2263 (10,6%, limite conservador). As duas atendem a meta de 10%, com pouca folga: o PR 2 não deve somar trabalho nessas janelas sem recuperar ciclos.
+
+**Testes (Stella 7.0c, Windows).** `python scripts/test-step07-stella.py`: 320 verificações aprovadas.
+- 188 herdadas (step05 e step06) em uma variante de teste com 1 px por quadro (`-DFORCE_SLOW=1`). Os 6 casos de ponteiros do placar do step06 foram substituídos pelos casos de indicadores do step07, porque os ponteiros agora são compartilhados.
+- Zonas nos limites 39/40 e 79/80, distância, resto e intervalo de geração.
+- Passo de 2 pixels: bordas de X e Y, todas as fases nas zonas média e rápida (um impacto; um salto válido de +10), saída, gatilho e coleta da moeda.
+- Fim por tempo e por distância, prioridades, FIRE segurado.
+- Indicadores em 1000/60, 0999/59 e 0000/00; captura de tela inspecionada.
+- 262 linhas em janelas de 300 quadros (zona rápida, anoitecer, chegada), com controle negativo.
+
+A suíte do step06 também passou no Stella 7.0c (194 verificações), depois da mudança no harness.
+
+**Não verificado.** Chave RESET (só no teste visual), sensação das três velocidades (teste do proprietário) e hardware real (Etapa 13). A variante `FORCE_SLOW` difere da ROM só nas duas tabelas de velocidade.
