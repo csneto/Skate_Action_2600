@@ -1,5 +1,10 @@
 # Changelog
 
+## Etapa 06.3 — vidas, GAME OVER e RESET
+
+- step06: 3 lives, exactly one lost per impact; after the last fall the world freezes (GAME OVER); a new FIRE press or the RESET switch (edge, highest priority) restarts from the power-on state, with FIRE treated as held so the restart does not jump.
+- `scripts/test-step06-stella.py`: runs the inherited step05 suite on step06 plus the Stage 06 cases.
+
 ## Etapa 06.2 — lógica no overscan
 
 - step06: `Update` runs in the overscan under `TIM64T=36` (calibrated in Stella: INTIM reaches 0 at write+1+(N-1)*64), with one initial `Update` before the first frame, so every rendered frame keeps the step05 state sequence. VBLANK margin rises from 1.9% to 18.7%.

@@ -17,9 +17,11 @@ HMP1    = $21
 HMOVE   = $2a
 INPT4   = $03C
 SWCHA   = $0280
+SWCHB   = $0282
 INTIM   = $0284
 TIM64T  = $0296
 JumpDuration = 34
+StartLives = 3               ; D01-35
 OverscanTime = 36            ; 06.2: INTIM reaches 0 about 11+35*64 cycles after the write, in overscan line 29 (cycle ~47)
 
         SEG.U Vars
@@ -68,6 +70,9 @@ Rows ds 12
 Line ds 1
 NextP1 ds 1
 P0Top ds 1
+Lives ds 1                   ; 06.3: remaining lives (D06-12)
+GameState ds 1               ; 06.3: 0 playing, 1 GAME OVER (D06-13)
+ResetHeld ds 1               ; 06.3: RESET switch level of the previous update
 RamEnd ds 0
 
         SEG Code
@@ -88,14 +93,7 @@ ClearTIA:
         sta $00,x
         dex
         bpl ClearTIA
-        lda #112        ; PlayerX = 112
-        sta PlayerX
-        lda #96         ; PlayerY = 96
-        sta PlayerY
-        lda #JumpDuration
-        sta JumpAge
-        lda #$a7        ; seed para LFSR
-        sta Seed
+        jsr InitGame            ; 06.3: same initial state as RESET and FIRE restart
         jsr Update              ; 06.2: logic for the first frame before its render
 Frame:
         lda #2
@@ -351,15 +349,44 @@ PoseLow:
 PosePages:
         .byte >Normal,>Impulse,>Jump,>Fall
 
+; Power-on state shared by Reset, the RESET switch and the FIRE restart
+; (D06-14). FIRE and RESET are treated as held, so the press that restarts
+; neither jumps nor restarts again (TC12, TC13).
+InitGame:
+        lda #0
+        ldx #RamEnd-PlayerX-1
+ClearGame:
+        sta PlayerX,x
+        dex
+        bpl ClearGame
+        lda #112        ; PlayerX = 112
+        sta PlayerX
+        lda #96         ; PlayerY = 96
+        sta PlayerY
+        lda #JumpDuration
+        sta JumpAge
+        lda #$a7        ; seed para LFSR
+        sta Seed
+        lda #StartLives
+        sta Lives
+        lda #$80
+        sta FireHeld
+        lda #1
+        sta ResetHeld
+        rts
+
 Update:
-        lda PlayerX
-        sta OldX
-        lda PlayerY
-        sta OldY
-        lda PlayerZ
-        sta OldZ
-        lda SWCHA
-        sta JoyState
+        ; RESET has the highest priority (D01-47): restart on its press edge.
+        lda SWCHB
+        and #1                   ; 0 = pressed
+        bne ResetUp
+        lda ResetHeld
+        bne ReadFire
+        jsr InitGame
+        jmp ReadFire
+ResetUp:
+        sta ResetHeld            ; A = 0
+ReadFire:
         lda INPT4
         and #$80
         eor #$80
@@ -369,10 +396,31 @@ Update:
         stx FireHeld
         and FireHeld
         sta FireEdge
+        lda GameState
+        beq Playing
+        lda FireEdge             ; GAME OVER: world frozen until FIRE or RESET
+        bne Restart
+        rts
+Restart:
+        jsr InitGame             ; clears FireEdge; FIRE stays held
+Playing:
+        lda PlayerX
+        sta OldX
+        lda PlayerY
+        sta OldY
+        lda PlayerZ
+        sta OldZ
+        lda SWCHA
+        sta JoyState
         lda FallLeft
         beq CheckProtection
         dec FallLeft
         bne World
+        lda Lives
+        bne Recover
+        inc GameState            ; last life lost: GAME OVER after the fall
+        rts
+Recover:
         lda #90
         sta Protection
         bne Control
@@ -609,6 +657,7 @@ Invalidate:
 SweepDone:
         rts
 Impact:
+        dec Lives                ; exactly one life per impact (D06-12)
         lda #15
         sta FallLeft
         lda #JumpDuration
