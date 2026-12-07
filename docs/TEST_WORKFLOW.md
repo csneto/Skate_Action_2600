@@ -85,8 +85,8 @@ Cada subetapa da Etapa 06 é revisada em um PR próprio, cuja descrição traz o
 ## Etapa 07 — velocidade, distância e tempo
 
 ```powershell
-powershell -NoProfile -File .\scriptsuild.ps1 -Target step07
-powershell -NoProfile -File .\scriptsun.ps1 -Step07
+powershell -NoProfile -File .\scripts\build.ps1 -Target step07
+powershell -NoProfile -File .\scripts\run.ps1 -Step07
 python scripts/test-step07-stella.py
 python scripts/audit-vblank.py build/step07/step07.bin build/step07/step07.sym
 ```
