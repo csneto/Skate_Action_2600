@@ -8,7 +8,7 @@ Aprovado pelo proprietário em 07/12/2026 ("ok pode continuar"), com as recomend
 |---|---|---|
 | D07-01 | `step07` nasce como cópia fiel do step06; alvos anteriores inalterados. | Metodologia |
 | D07-02 | Recuperar ROM antes de somar recursos: o céu até a linha 59 não lê sprites e a rua termina na linha 171, então os blocos de zeros das poses encolhem. | D01-75/81 |
-| D07-03 | Zonas por X: lenta 0–39, média 40–79, rápida 80–120. | D01-11/39, RNF18 |
+| D07-03 | Zonas por X: lenta 0–37, média 38–75, rápida 76–112 (redistribuídas pela D07-17). | D01-11/39, RNF18 |
 | D07-04 | Distância de 1.000 unidades; acumulador +3/+4/+6, 12 por unidade; resto preservado. | D01-38/39, R01-10 |
 | D07-05 | Mundo a 1,0 / 1,25 / 1,5 pixel por quadro; obstáculo, moeda e intervalo de geração usam o mesmo passo. | D01-21/50, proprietário |
 | D07-06 | Colisão aceita passo de 1 ou 2 pixels (nunca 0), com as mesmas caixas e regras. | D01-22 |
@@ -22,6 +22,7 @@ Aprovado pelo proprietário em 07/12/2026 ("ok pode continuar"), com as recomend
 | D07-14 | Lógica nova no overscan; ponteiros dos indicadores montados na própria faixa visível. | D06-02 |
 | D07-15 | Tempo zero: GAME OVER. Distância zero: o mundo para, sem bônus, até a casa da Etapa 08. Queda fatal prevalece; chegada prevalece sobre o tempo. | D01-43/47, proprietário |
 | D07-16 | A ROM continua com 4 KiB, sem troca de bancos (reafirmado pelo proprietário em 07/12/2026). | D01-07 |
+| D07-17 | O skatista começa à esquerda (X=0) e vai até 75% da tela (X máximo 112, borda direita no pixel 119). Revisa a posição inicial e o limite das Etapas 04–06. | Teste visual do proprietário no PR 14 (07/12/2026) |
 
 ## PRs
 

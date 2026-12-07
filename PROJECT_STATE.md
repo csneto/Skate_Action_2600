@@ -68,5 +68,6 @@ Subetapa 06.0 (nenhuma ROM alterada):
 
 - Etapa 06 integrada e encerrada: PR #13 em `c8c1630`, CI pós-merge aprovada (run 47905229209).
 - Plano aprovado em 07/12/2026: [plano e decisões D07](docs/ETAPA_07_PLANO.md). A ROM continua em 4 KiB (D07-16).
+- Ajuste D07-17 (largada à esquerda, limite em 75%) aguardando novo teste visual.
 - PR 1 em revisão: velocidades por X, distância, tempo, indicadores inferiores e fins de partida. Ver [relatório](docs/TEST_REPORT_ETAPA_07.md). Aguarda o teste visual do proprietário antes do merge.
 - Pendentes: cenário (PR 2); formato da moeda (P06-01) e fechamento (PR 3).

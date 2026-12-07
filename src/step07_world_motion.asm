@@ -43,8 +43,15 @@ SkyColor = $9c
 CoinSeedStart = $5b          ; 06.6: own LFSR, fixed seed (D06-06/14)
 CoinTriggerStart = 119
 ; Stage 07 tuning, all in one place (RNF18, D07-03/04/05)
-SlowEnd = 40                 ; PlayerX 0..39 slow, 40..79 medium, 80..120 fast
-MediumEnd = 80
+        IFCONST FORCE_SLOW       ; test build: inherited start and right limit
+StartX = 112
+MaxX = 120
+        ELSE
+StartX = 0                   ; D07-17: start at the left edge
+MaxX = 112                   ; right edge of the 8-px skater at 75% of the screen
+        ENDIF
+SlowEnd = 38                 ; PlayerX 0..37 slow, 38..75 medium, 76..112 fast
+MediumEnd = 76
 StartDistanceHi = $10        ; 1000 units (BCD, D01-38)
 StartTime = $60              ; 60 s on day 1 (BCD, D01-40)
 SecondFrames = 60
@@ -771,7 +778,7 @@ ClearGame:
         sta PlayerX,x
         dex
         bpl ClearGame
-        lda #112        ; PlayerX = 112
+        lda #StartX     ; D07-17
         sta PlayerX
         lda #96         ; PlayerY = 96
         sta PlayerY
@@ -1395,7 +1402,7 @@ MoveJoystick:
         CMP     #%01000000
         BNE     CheckLeftMove
         LDX     PlayerX
-        CPX     #$78            ; limite X=120
+        CPX     #MaxX           ; limite direito (D07-17)
         BCS     CheckVerticalMove
         INX
         STX     PlayerX

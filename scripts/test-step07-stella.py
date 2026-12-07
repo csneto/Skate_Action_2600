@@ -74,8 +74,8 @@ def clocks(x, distance=(0x10, 0x00), time=0x60, **extra):
 
 def speed_cases():
     # Zone limits: pixels moved by the obstacle and units lost in 8 and 60 frames.
-    for x, pixels, dist in ((0, 8, 0x85), (39, 8, 0x85), (40, 10, 0x80), (79, 10, 0x80),
-                            (80, 12, 0x70), (120, 12, 0x70)):
+    for x, pixels, dist in ((0, 8, 0x85), (37, 8, 0x85), (38, 10, 0x80), (75, 10, 0x80),
+                            (76, 12, 0x70), (112, 12, 0x70)):
         name = f"zone-{x}"
         session(name, clocks(x, Active=1, ObstacleX=150, ObstacleY=136, PlayerY=76) +
                 check(8, ObstacleX=150 - pixels, PlayerX=x) + check(60, SecFrames=0))
@@ -136,7 +136,7 @@ def end_cases():
     session("time-up", clocks(10, time=0x01) + check(59, GameState=0) +
             check(60, GameState=1, Protection=0) + ["joy0Right #0"] +
             check(130, GameState=1, PlayerX=10) + ["joy0Right #1", FIRE] +
-            check(131, GameState=0, Lives=3, PlayerX=112))
+            check(131, GameState=0, Lives=3, PlayerX=0))
     expect("time-up", 1, "TimeLeft", 0x00)
     expect("time-up", 2, "TimeLeft", 0x00)
     expect("time-up", 3, "TimeLeft", 0x60)

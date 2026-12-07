@@ -24,4 +24,6 @@ Relatório incremental. Plano e decisões: [ETAPA_07_PLANO.md](ETAPA_07_PLANO.md
 
 A suíte do step06 também passou no Stella 7.0c (194 verificações), depois da mudança no harness.
 
+**Ajuste após o teste visual (D07-17).** Largada em X=0, limite direito X=112 (75% da tela) e zonas 0–37 / 38–75 / 76–112; velocidades inalteradas. ROM `63b97150384c4ebfef8ddc2d179d94e50c95031444db66aa5fc94de0f9311129`. A pedido do proprietário, **a bateria de testes do Stella não foi repetida** nesta ROM; as 320 verificações acima são da ROM anterior. Feitos só o build e a auditoria estática (margens inalteradas). Os casos de zona e de reinício do `test-step07-stella.py` foram atualizados, mas ainda não executados; a variante `FORCE_SLOW` mantém a largada e o limite antigos para os casos herdados.
+
 **Não verificado.** Chave RESET (só no teste visual), sensação das três velocidades (teste do proprietário) e hardware real (Etapa 13). A variante `FORCE_SLOW` difere da ROM só nas duas tabelas de velocidade.
