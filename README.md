@@ -49,7 +49,13 @@ Para abrir no Stella:
 powershell -NoProfile -File .\scripts\run.ps1 -Debugger
 ```
 
-Ferramentas locais ficam fora do Git em `.tools/`. O inventário, hashes, critérios e limitações estão em `docs/TEST_REPORT_ETAPA_03.md`.
+Ferramentas locais ficam fora do Git em `.tools/`. Para baixá-las e conferi-las por SHA-256 (DASM 2.20.16 e Stella 7.0c), rode na raiz:
+
+```powershell
+powershell -NoProfile -File .\scripts\setup-tools.ps1
+```
+
+O script é idempotente; `-Force` baixa e extrai de novo, `-Tool dasm|stella` limita a uma ferramenta. O inventário, hashes, critérios e limitações estão em `docs/TEST_REPORT_ETAPA_03.md`.
 
 Após aprovação e autorização para integrar uma etapa, o PR deve ser integrado à `main`, validado novamente pela CI pós-merge e registrado no estado do projeto. A política completa está em [docs/TEST_WORKFLOW.md](docs/TEST_WORKFLOW.md).
 

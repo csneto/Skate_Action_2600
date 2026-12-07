@@ -26,6 +26,7 @@ Precedence: explicit subsequent owner decisions > accepted current stage reports
 git status --short
 git fetch origin
 git log -1 origin/main
+powershell -NoProfile -File .\scripts\setup-tools.ps1
 powershell -NoProfile -File .\scripts\verify-builds.ps1
 powershell -NoProfile -File .\scripts\build.ps1 -Target step05
 powershell -NoProfile -File .\scripts\run.ps1 -Step05
@@ -33,6 +34,6 @@ powershell -NoProfile -File .\scripts\run.ps1 -Step05 -Debugger
 python scripts/test-step05-stella.py
 python scripts/audit-vblank.py build/step05/step05.bin build/step05/step05.sym
 ```
-DASM: set DASM_PATH or use .tools/dasm/expanded/dasm.exe; verify identity from scripts. Stella launcher and Python harness accept STELLA_PATH (default .tools/stella/expanded/Stella-7.0c/Stella.exe). Python standard library required for harness. Build before running (launcher rebuilds only when BIN missing). CI double-builds targets and verifies historical hashes, not interactive Stella. Preserve BIN/LST/SYM hashes, state/log/PNG evidence where practicable.
+Tools: scripts/setup-tools.ps1 downloads DASM/Stella into ignored .tools/ and verifies ZIP and executable SHA-256. DASM: set DASM_PATH or use .tools/dasm/expanded/dasm.exe; verify identity from scripts. Stella launcher and Python harness accept STELLA_PATH (default .tools/stella/expanded/Stella-7.0c/Stella.exe). Python standard library required for harness. Build before running (launcher rebuilds only when BIN missing). CI double-builds targets and verifies historical hashes, not interactive Stella. Preserve BIN/LST/SYM hashes, state/log/PNG evidence where practicable.
 
 Stage 05 debts closed in subetapa 06.0 (2026-12-07): historical regression by owner-approved hash equivalence (docs/REGRESSION_CLOSURE_STEP05.md) and static VBLANK proof (docs/AUDIT_VBLANK_STEP05.md: limit met, only 2.9% margin, so new logic must not be added to VBLANK). Stage 06 is IN PROGRESS on feat/step-06-coins-score-hud under the approved plan; review each subetapa in its PR with the visual test script.
