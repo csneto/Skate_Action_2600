@@ -66,7 +66,7 @@ def score_case(name, score, expect_score, lives=3, next_life=(0x00, 0x20), **exp
                 check(20, Crossings=1, FallLeft=0, **expected))
     session(name, commands)
     data = (h.BASE / name / "state" / f"{h.ROM.stem}.st1").read_bytes()
-    ram = data[data.index(bytes.fromhex("abcded")) - 0x57:][:128]
+    ram = data[data.index(bytes.fromhex("abcded")) - 0x67:][:128]
     got = tuple(ram[h.SYM["Score"] - 128:h.SYM["Score"] - 128 + 3])
     if got != expect_score:
         raise AssertionError((name, [hex(v) for v in got], [hex(v) for v in expect_score]))
@@ -96,7 +96,7 @@ def hud_case(name, score, lives):
     session(name, commands)
     slot = sum(isinstance(c, dict) for c in commands) - 1
     data = (h.BASE / name / "state" / f"{h.ROM.stem}.st{slot}").read_bytes()
-    ram = data[data.index(bytes.fromhex("abcded")) - 0x57:][:128]
+    ram = data[data.index(bytes.fromhex("abcded")) - 0x67:][:128]
     base = h.SYM["Digit"] - 128
     font = h.SYM["Font"]
     digits = [n for b in score for n in (b >> 4, b & 15)]
@@ -111,6 +111,95 @@ def hud_cases():
     hud_case("hud-digits-123456", (0x12, 0x34, 0x56), 5)
     hud_case("hud-digits-789008", (0x78, 0x90, 0x08), 1)
     hud_case("hud-digits-999999", (0x99, 0x99, 0x99), 0)
+
+
+def slot_ram(name, slot):
+    data = (h.BASE / name / "state" / f"{h.ROM.stem}.st{slot}").read_bytes()
+    return data[data.index(bytes.fromhex("abcded")) - 0x67:][:128]
+
+
+def score_of(name, slot):
+    ram = slot_ram(name, slot)
+    base = h.SYM["Score"] - 128
+    return tuple(ram[base:base + 3])
+
+
+def coin_session(name, commands, scores):
+    """Runs a session and compares the 3 score bytes at the given check slots."""
+    session(name, commands)
+    for slot, expect in scores.items():
+        got = score_of(name, slot)
+        if got != expect:
+            raise AssertionError((name, slot, [hex(v) for v in got], [hex(v) for v in expect]))
+    h.RESULTS.append(dict(session=name, scores={k: [hex(v) for v in v] for k, v in scores.items()}))
+
+
+def coin(x, y=96, kind=0, **extra):
+    """An active coin poked at FrameMeasured; the obstacle is inactive at START."""
+    return h.poke(CoinActive=1, CoinX=x, CoinY=y, CoinType=kind, PlayerX=100, PlayerY=96, **extra)
+
+
+def lfsr(s):
+    return (s >> 1) ^ (0xB8 if s & 1 else 0)
+
+
+def coin_cases():
+    """06.6: coin generation, Ball, ground-only collection and points (D06-04..09)."""
+    # Model check of the coin LFSR: one full period of 255 seeds holds exactly
+    # 51 special coins (seeds 1..51), i.e. 20% (D06-06).
+    seen, s = [], 0x5B
+    for _ in range(255):
+        s = lfsr(s)
+        seen.append(s)
+    if len(set(seen)) != 255 or sum(v < 52 for v in seen) != 51:
+        raise AssertionError("coin LFSR period/ratio")
+    h.RESULTS.append(dict(session="coin-lfsr-model", period=255, special=51))
+    Z = (0, 0, 0)
+    # Spawn: the obstacle reaches column 119 on update 6; seed $5B -> $95: common,
+    # X=155, lane 1 (Y=96), next trigger 56+37=93. It moves 1 px per update.
+    session("coin-spawn", fixture(o=125) + check(5, CoinActive=0) +
+            check(6, CoinActive=1, CoinX=155, CoinType=0, CoinY=96, CoinSeed=0x95, CoinTrigger=93) +
+            check(7, CoinX=154, ObstacleX=118))
+    # Seeds giving 51 (special: 8 px, X=151, lane 3, trigger 68) and 52 (common, lane 0).
+    session("coin-special-51", fixture(o=125, CoinSeed=0x66) +
+            check(6, CoinActive=1, CoinX=151, CoinType=1, CoinY=136, CoinSeed=51, CoinTrigger=68))
+    session("coin-common-52", fixture(o=125, CoinSeed=0x68) +
+            check(6, CoinActive=1, CoinX=155, CoinType=0, CoinY=76, CoinSeed=52, CoinTrigger=69))
+    # No spawn while a coin is active.
+    session("coin-one-active", fixture(o=125, CoinActive=1, CoinX=50, CoinY=136) +
+            check(6, CoinActive=1, CoinX=44, CoinSeed=0x5B, CoinTrigger=119))
+    # Collection: common +40 when [CoinX,CoinX+4) meets [PlayerX,PlayerX+8).
+    coin_session("coin-collect-common", START + coin(110) + check(2, CoinActive=1, CoinX=108) +
+                 check(3, CoinActive=0), {0: Z, 1: (0, 0, 0x40)})
+    coin_session("coin-collect-special", START + coin(112, kind=1) + check(4, CoinActive=1, CoinX=108) +
+                 check(5, CoinActive=0), {0: Z, 1: (0, 0x01, 0x00)})
+    coin_session("coin-left-edge-in", START + coin(98) + check(1, CoinActive=0), {0: (0, 0, 0x40)})
+    coin_session("coin-left-edge-out", START + coin(97) + check(1, CoinActive=1, CoinX=96), {0: Z})
+    # Y: PlayerY - CoinY in [-8, 8) collects (half-open).
+    for dy, hit in ((7, True), (8, False), (-8, True), (-9, False)):
+        coin_session(f"coin-dy{dy}", START + coin(105, y=96 - dy) +
+                     check(1, CoinActive=int(not hit)), {0: (0, 0, 0x40) if hit else Z})
+    # Ground only: no collection in the air, nor while falling; allowed while protected.
+    coin_session("coin-jump-over", START + coin(105, JumpAge=10, PlayerZ=8) +
+                 check(1, CoinActive=1), {0: Z})
+    coin_session("coin-falling", START + coin(105, FallLeft=5) + check(1, CoinActive=1), {0: Z})
+    coin_session("coin-protected", START + coin(105, Protection=50) + check(1, CoinActive=0),
+                 {0: (0, 0, 0x40)})
+    # Leaves the screen: gone when X reaches 0, nothing awarded.
+    coin_session("coin-leaves", START + coin(2) + check(1, CoinActive=1, CoinX=1) +
+                 check(2, CoinActive=0, CoinX=0), {1: Z})
+    # Damage first (D06-09): the impact update (15) would also collect the coin.
+    coin_session("coin-damage-first", fixture(CoinTrigger=200) + [at(14)] +
+                 h.poke(CoinActive=1, CoinX=108, CoinY=96, CoinType=0) +
+                 check(15, FallLeft=15, Lives=2, CoinActive=1, CoinX=107), {0: Z})
+    coin_session("coin-damage-control", fixture(kind=0, o=150, CoinTrigger=200) + [at(14)] +
+                 h.poke(CoinActive=1, CoinX=108, CoinY=96, CoinType=0) +
+                 check(15, FallLeft=0, Lives=3, CoinActive=0), {0: (0, 0, 0x40)})
+    # Widest coin at the right edge for a long stretch: 262 lines every checked frame.
+    session("coin-timing", START + h.poke(CoinActive=1, CoinX=155, CoinY=136, CoinType=1,
+                                          CoinTrigger=200, PlayerY=144) +
+            check(1, CoinX=154) + check(60, CoinX=95) + check(150, CoinX=5) +
+            check(155, CoinActive=0))
 
 
 def timing_cases():
@@ -132,5 +221,6 @@ if __name__ == "__main__":
     lives_cases()
     score_cases()
     hud_cases()
+    coin_cases()
     timing_cases()
     print(f"PASS: {len(h.RESULTS)} checks", flush=True)

@@ -35,7 +35,7 @@ def session(name, commands, rom=ROM):
         if isinstance(command, dict):
             slot = len(expected)
             expected.append(command)
-            lines += ["ram $d0 {_fCount & $ff} {_fCount >> #8} {_scanEnd & $ff} "
+            lines += ["ram $e0 {_fCount & $ff} {_fCount >> #8} {_scanEnd & $ff} "
                       "{_scanEnd >> #8} {pc & $ff} {pc >> #8} sp $ab $cd $ed",
                       f"saveState {slot}"]
         else:
@@ -59,11 +59,11 @@ def session(name, commands, rom=ROM):
             time.sleep(.2)
         for i, checks in enumerate(expected):
             state = (directory / f"state/{rom.stem}.st{i}").read_bytes()
-            start = state.index(bytes.fromhex("abcded")) - 0x57
+            start = state.index(bytes.fromhex("abcded")) - 0x67
             ram = state[start:start+128]
-            values = {k: ram[v-128] for k,v in SYM.items() if 128 <= v < 0xd0}
+            values = {k: ram[v-128] for k,v in SYM.items() if 128 <= v < 0xe0}
             values.update({k:int.from_bytes(ram[a:a+2], "little") for k,a in
-                           [("frame",80), ("lines",82), ("pc",84)]}, sp=ram[86])
+                           [("frame",96), ("lines",98), ("pc",100)]}, sp=ram[102])
             observed = {k:values[k] for k in checks}
             RESULTS.append(dict(session=name, slot=i, observed=observed))
             if observed != checks:
@@ -173,7 +173,7 @@ def ramp_cases():
         late = 1 if "WaitOverscan" in SYM else 0
         session(f"ramp-clip-{name}", fixture(o=start) + check(1 + late, Active=1, P1Top=106))
         data = (BASE / f"ramp-clip-{name}" / "state" / f"{ROM.stem}.st0").read_bytes()
-        ram = data[data.index(bytes.fromhex("abcded")) - 0x57:][:128]
+        ram = data[data.index(bytes.fromhex("abcded")) - 0x67:][:128]
         actual = list(ram[SYM["Rows"] - 128:SYM["Rows"] - 128 + 12])
         expected = [((v << shift) & 255) if shift > 0 else (v >> -shift)
                     for v in patterns]

@@ -1,5 +1,10 @@
 # Changelog
 
+## Etapa 06.6 — moeda
+- Coin as the Ball: common 4 px (40), special 8 px (100), 20% special from its own LFSR; one coin at a time, spawned at least 36 px from obstacles.
+- Ground-only collection, damage first; split street loop (72/76 cycles).
+- Stella harness scratch moved to $E0; suite 188 checks.
+
 ## Etapa 06.4/06.5 — pontuação, vida extra e placar
 - BCD score (6 digits) with +10 per valid jump, extra life every 2000 points (max 5), saturation at 999999.
 - HUD on the top 16 lines: 48-pixel score kernel and lives as playfield blocks; sky starts at line 16.

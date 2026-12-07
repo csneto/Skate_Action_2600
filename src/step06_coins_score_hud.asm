@@ -9,18 +9,22 @@ COLUP1  = $07
 COLUPF  = $08
 COLUBK  = $09
 REFP0   = $0b
+CTRLPF  = $0a
 REFP1   = $0c
 PF0     = $0d
 PF1     = $0e
 PF2     = $0f
 RESP0   = $10
 RESP1   = $11
+RESBL   = $14
 GRP0    = $1b
 GRP1    = $1c
+ENABL   = $1f
 VDELP0  = $25
 VDELP1  = $26
 HMP0    = $20
 HMP1    = $21
+HMBL    = $24
 HMOVE   = $2a
 INPT4   = $03C
 SWCHA   = $0280
@@ -36,6 +40,9 @@ HudX = 48                    ; 06.5: score P0 at 48, P1 at 56, three close copie
 ScoreColor = $0e
 LivesColor = $46
 SkyColor = $9c
+CoinColor = $1e              ; 06.6: shared with PF via COLUPF (D01-69)
+CoinSeedStart = $5b          ; 06.6: own LFSR, fixed seed (D06-06/14)
+CoinTriggerStart = 119
 OverscanTime = 36            ; 06.2: INTIM reaches 0 about 11+35*64 cycles after the write, in overscan line 29 (cycle ~47)
 
         SEG.U Vars
@@ -90,12 +97,20 @@ ResetHeld ds 1               ; 06.3: RESET switch level of the previous update
 Score ds 3                   ; 06.4: six BCD digits, Score = 100000s/10000s (D01-34)
 NextLife ds 2                ; 06.4: next extra-life threshold /100, BCD; $FFFF = none left
 Facing ds 1                  ; 06.5: skater REFP0 value (P0 is shared with the score)
+CoinActive ds 1              ; 06.6: one coin at a time (D06-05)
+CoinX ds 1                   ; left edge, 155/151 down to 1; gone at 0 (D06-07)
+CoinY ds 1                   ; ground line in PlayerY units
+CoinType ds 1                ; 0 common (40, 4 px), 1 special (100, 8 px)
+CoinSeed ds 1                ; own LFSR: obstacle sequence unchanged (D06-06)
+CoinTrigger ds 1             ; obstacle column that spawns the next coin
 RamEnd ds 0
 ; Per-frame HUD scratch (rebuilt in every VBLANK; not cleared by InitGame)
 Digit ds 12                  ; six font pointers, most significant digit first
 Temp ds 1
 LoopCount ds 1
-HmP1 ds 1                    ; HMP1 for the obstacle, written in HUD line 12
+HmP1 ds 1                    ; HMP1 for the obstacle, written in HUD line 8
+HmBL ds 1                    ; HMBL for the coin, written in HUD line 8
+CoinPtr ds 2                 ; Ball enable rows, biased like PosePtr
 
         SEG Code
         ORG $f000
@@ -165,6 +180,8 @@ VBlankTail:
         sta VDELP1
         lda #LivesColor
         sta COLUPF
+        lda #0
+        sta ENABL
 WaitVBlank:
         lda INTIM
         bne WaitVBlank
@@ -204,7 +221,11 @@ HudLoop:
         sta GRP1
         sta GRP0
         sta WSYNC               ; end of line 7
-        ldx Lives               ; line 8
+        lda HmP1                ; line 8
+        sta HMP1
+        lda HmBL
+        sta HMBL
+        ldx Lives
         lda LivesPF2,x
         sta Temp
         ldy LivesPF0,x
@@ -242,9 +263,21 @@ LivesLine:
         dec LoopCount           ; 65
         bne LivesLine           ; 68
         sta WSYNC               ; end of line 11
-        lda HmP1                ; line 12
-        sta HMP1
+        lda CoinX               ; line 12: coin (Ball), same cycles as SetHorizPos
+        sec
+HudDivideB:
+        sbc #15
+        bcs HudDivideB
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta.w RESBL             ; at most cycle 73 (CoinX = 155)
         sta WSYNC               ; end of line 12
+        IF >HudDivideB != >(HudDivideB+4)
+          ERR
+        ENDIF
         lda PlayerX             ; line 13: same cycles as SetHorizPos (bit $00)
         sec
 HudDivide0:
@@ -287,6 +320,8 @@ HudDivide1:
         ldx ObstacleType
         lda P1Colors,x
         sta COLUP1
+        lda #CoinColor
+        sta COLUPF
         sta WSYNC               ; end of line 15
         lda #SkyColor           ; line 16: no sprite can reach it (P0 top >= 62, P1 top >= 98)
         sta COLUBK
@@ -319,11 +354,44 @@ P1Ready:
         bne NextLine
         lda #$0a
         sta COLUBK
+        jmp StreetNext          ; 06.6: the street has its own loop with the coin
 NextLine:
         iny
         sty Line
+        bne PrepareLine         ; always (sky lines 17..64)
+        ALIGN 64
+StreetLine:
+        tya                     ; same as PrepareLine, plus the Ball (coin) per line
+        sec
+        sbc P1Top
+        cmp #12
+        bcc StreetHasP1
+        lda #0
+        beq StreetP1Ready
+StreetHasP1:
+        tax
+        lda Rows,x
+StreetP1Ready:
+        sta NextP1
+        lda (ColorPtr),y
+        tax
+        lda (PosePtr),y
+        ldy NextP1
+        sta WSYNC
+        sta GRP0                ; 3
+        stx COLUP0              ; 6
+        sty GRP1                ; 9
+        ldy Line                ; 12
+        lda (CoinPtr),y         ; 18 at most
+        sta ENABL               ; 21 at most, still in HBLANK (22.7)
+StreetNext:
+        iny
+        sty Line
         cpy #192
-        bne PrepareLine
+        bne StreetLine          ; 72 of 76 cycles at most per line
+        IF >StreetLine != >*
+          ERR
+        ENDIF
         sta WSYNC
         lda #2
         sta VBLANK
@@ -403,6 +471,41 @@ HmDivide:
         asl
         asl
         sta HmP1
+        ; 06.6: coin. Bottom row at CoinY+23, like the skater's wheels.
+        ldx CoinType
+        lda CoinSizes,x
+        sta CTRLPF              ; Ball 4 or 8 px (D06-04)
+        lda CoinActive
+        bne ShowCoin
+        lda #<Blank
+        sta CoinPtr
+        lda #>Blank
+        sta CoinPtr+1
+        bne CoinHm
+ShowCoin:
+        lda CoinY
+        clc
+        adc CoinTopOffsets,x
+        sta Temp                ; first coin line
+        lda CoinRowsLow,x
+        sec
+        sbc Temp
+        sta CoinPtr
+        lda CoinRowsHigh,x
+        sbc #0
+        sta CoinPtr+1
+CoinHm:
+        lda CoinX
+        sec
+HmDivideB:
+        sbc #15
+        bcs HmDivideB
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta HmBL
         rts
 
 PrepareGame:
@@ -584,6 +687,10 @@ ClearGame:
         sta Seed
         lda #StartLives
         sta Lives
+        lda #CoinSeedStart
+        sta CoinSeed
+        lda #CoinTriggerStart
+        sta CoinTrigger
         lda #LifeStep            ; first extra life at 2000 points
         sta NextLife+1
         lda #$80
@@ -694,6 +801,7 @@ AdvanceObstacle:
         sta Active
         sta WorldGap
 SelectPose:
+        jsr UpdateCoin
         ldx #3
         lda FallLeft
         bne StorePose
@@ -896,11 +1004,99 @@ YBiases:
         .byte 1,13
 YLimits:
         .byte 14,14
-; Adds A (BCD tens/ones) and Y (BCD thousands/hundreds) to Score, saturating
-; at 999999 (D06-11). Each threshold of 2000 points gives one life up to
-; MaxLives; a threshold reached at the maximum is consumed (TC10). Awards are
-; at most 100 points, so one call crosses at most one threshold. After 998000
-; no threshold remains (R01-12).
+; 06.6: one coin at a time (D06-05). It spawns when the obstacle reaches
+; CoinTrigger (56..119), so it enters at the right edge at least 36 px from
+; any obstacle and moves with the world. Collected on the ground only, not
+; while falling (also not on the impact frame: damage first, D06-08/09).
+UpdateCoin:
+        lda CoinActive
+        bne MoveCoin
+        lda Active
+        beq CoinDone
+        lda ObstacleX
+        cmp CoinTrigger
+        bne CoinDone
+        lda CoinSeed
+        lsr
+        bcc CoinSeedReady
+        eor #$b8
+CoinSeedReady:
+        sta CoinSeed
+        ldx #0
+        cmp #52                  ; seeds 1..51 of 255: exactly 20% special
+        bcs CoinKind
+        inx
+CoinKind:
+        stx CoinType
+        lda CoinSpawnX,x
+        sta CoinX
+        lda CoinSeed
+        and #3
+        tay
+        lda CoinLanes,y
+        sta CoinY
+        lda CoinSeed
+        lsr
+        lsr
+        and #$3f
+        clc
+        adc #56
+        sta CoinTrigger
+        inc CoinActive
+        rts
+MoveCoin:
+        dec CoinX
+        beq CoinGone
+        lda FallLeft
+        bne CoinDone
+        lda JumpAge              ; jumping over the coin does not collect it
+        cmp #JumpDuration
+        bne CoinDone
+        lda PlayerY              ; PlayerY in [CoinY-8, CoinY+8)
+        sec
+        sbc CoinY
+        clc
+        adc #8
+        cmp #16
+        bcs CoinDone
+        ldx CoinType             ; X overlap: [CoinX, CoinX+w) and [PlayerX, PlayerX+8)
+        lda CoinX
+        sec
+        sbc PlayerX
+        clc
+        adc CoinWidthM1,x
+        cmp CoinXSpan,x
+        bcs CoinDone
+        lda CoinPointsLow,x
+        ldy CoinPointsHigh,x
+        jsr AddScore
+CoinGone:
+        lda #0
+        sta CoinActive
+CoinDone:
+        rts
+
+CoinSpawnX:
+        .byte 155,151            ; enters whole at the right edge (D06-07)
+CoinLanes:
+        .byte 76,96,116,136
+CoinWidthM1:
+        .byte 3,7
+CoinXSpan:
+        .byte 11,15              ; 7 + width
+CoinPointsLow:
+        .byte $40,$00            ; BCD: 40 and 100 points (D01-25)
+CoinPointsHigh:
+        .byte $00,$01
+CoinSizes:
+        .byte $20,$30            ; CTRLPF Ball width 4 and 8 px
+CoinTopOffsets:
+        .byte 20,16              ; heights 4 and 8 lines
+CoinRowsLow:
+        .byte <CoinRows4,<CoinRows8
+CoinRowsHigh:
+        .byte >CoinRows4,>CoinRows8
+
 ReadFire:
         lda INPT4
         and #$80
@@ -913,6 +1109,11 @@ ReadFire:
         sta FireEdge
         rts
 
+; Adds A (BCD tens/ones) and Y (BCD thousands/hundreds) to Score, saturating
+; at 999999 (D06-11). Each threshold of 2000 points gives one life up to
+; MaxLives; a threshold reached at the maximum is consumed (TC10). Awards are
+; at most 100 points, so one call crosses at most one threshold. After 998000
+; no threshold remains (R01-12).
 AddScore:
         sed
         clc
@@ -1092,6 +1293,14 @@ Fall:
         .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,60,60,126,126,120,120,239,239,66,66
 Blank:
         ds 192,0
+; 06.6: Ball rows. Coin lines are 92..159 and the street reads lines 65..191,
+; so each block needs 92 zero bytes before it and 100 after it.
+CoinRows8:
+        .byte 2,2,2,2,2,2,2,2
+        ds 100,0
+CoinRows4:
+        .byte 2,2,2,2
+        ds 104,0
 RomEnd:
         ORG $fffa
         .word Reset,Reset,Reset
