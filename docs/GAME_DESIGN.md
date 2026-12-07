@@ -1,5 +1,7 @@
 # Skate Action 2600 — consolidated working design
 
+Update 2026-12-07: the definitive Stage 01 package is now imported verbatim in [original/etapa_01](original/etapa_01/DECISIONS.md) and is normative; the gaps listed below are resolved there (e.g. D01-30–32, 43–47). Stage 06 decisions: [ETAPA_06_PLANO.md](ETAPA_06_PLANO.md).
+
 Status: partial recovery of approved Stage 01 specification + later accepted implementation, 2026-12-07. Not a verbatim substitute for the missing final Stage 01 archive (93 decisions). ID ranges below refer to recovered decision groups, not invented one-to-one mappings. Unknowns require source recovery or owner approval.
 
 ## Identity and core loop

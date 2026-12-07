@@ -3,6 +3,7 @@ $expected = @{
     diagnostic = 'b852490ae3abd17487853127a9a42be1ac9f2f4e951e7f22c8f9a3ffc571d7b5'
     step03 = 'aa5407ac695d6afa77835455239c0a1164bacd80abcdbf4b9e13fb40565227fa'
     step04 = 'ccf99088476ea5361dc1543e3daceb518fe1dbc484e5020cff222c27ec53b22a'
+    step05 = 'de3819745b44674eba43dd6faee166ffa324956797d54552461ecd500c1d657d'
 }
 foreach ($target in 'diagnostic','step03','step04','step05') {
     $dir = if ($target -eq 'diagnostic') { 'build' } else { "build/$target" }

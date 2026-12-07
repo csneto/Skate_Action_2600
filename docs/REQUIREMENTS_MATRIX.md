@@ -1,5 +1,7 @@
 # Working traceability matrix (partial recovery)
 
+Update 2026-12-07: the Stage 01 archive (RA, RNF, CA-MVP, TC texts and the historical matrix) is imported in [original/etapa_01](original/etapa_01/REQUIREMENTS_MATRIX.md); use it as the normative source. Stage 05 outstanding checks were closed in 06.0.
+
 Historical RF01–RF20 are recovered verbatim in [original baseline](original/BASELINE_ORIGINAL.md); this table tracks the Atari adaptation, not a claim that the original PC behavior is identical. A final Stage 01 archive with RA01–23, RNF01–20, CA-MVP-01–48 and TC01–18 was previously validated; exact texts are not available in this session. Restore them from the original archive and reconcile before final MVP sign-off.
 
 | RF | Adaptation / coverage | Status / next |

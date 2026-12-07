@@ -31,3 +31,7 @@ Os ZIPs estão em `.tools/` apenas para uso local e são ignorados pelo Git. Nen
 | `Stella-7.0c/Stella.exe` | `79388a8cd5c651f849ad693e069120268ff622e0b09349303935d4081e81e46b` | registrado localmente em 2026-12-07 |
 
 Validação em 2026-12-07 com as ferramentas instaladas por este caminho: `verify-builds.ps1` reproduziu os quatro hashes históricos (step05 `de3819745b44674eba43dd6faee166ffa324956797d54552461ecd500c1d657d`) e `test-step05-stella.py` terminou sem falhas, com 93 verificações em `results.json`.
+
+## Ambiente auxiliar de auditoria (07/12/2026)
+
+Na subetapa 06.0, um ambiente Linux em nuvem usou DASM 2.20.14.1 (pacote Ubuntu) e Python 3 para a auditoria estática. Ele reproduziu bit a bit os hashes de `diagnostic`, `step03`, `step04` e `step05`. Esse ambiente não substitui o DASM 2.20.16 nem o Stella 7.0c do Windows, que continuam oficiais. A CI executa a mesma auditoria.
