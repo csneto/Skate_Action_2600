@@ -1,5 +1,9 @@
 # Changelog
 
+## Etapa 06.1 — alvo step06
+
+- Added the `step06` target (`src/step06_coins_score_hud.asm`), initially a faithful copy of step05 with the same SHA-256, plus build/run/debug switches, VS Code tasks, double-build hash check and CI VBLANK audit.
+
 ## Etapa 06.0 — pendências da Etapa 05 e ferramental
 
 - Imported the definitive Stage 01 package (93 decisions, CA-MVP, TC, RNF) into `docs/original/etapa_01/` after SHA-256 verification.

@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$DasmPath = $env:DASM_PATH,
-    [ValidateSet('diagnostic','step03','step04','step05')]
+    [ValidateSet('diagnostic','step03','step04','step05','step06')]
     [string]$Target = 'diagnostic',
     [string]$Source,
     [string]$OutDir
@@ -27,6 +27,7 @@ if ([string]::IsNullOrWhiteSpace($Source)) {
     $Source = switch ($Target) {
         'step03' { 'src\step03_multicolor.asm' }
         'step05' { 'src\step05_jump_obstacles.asm' }
+        'step06' { 'src\step06_coins_score_hud.asm' }
         'step04' { 'src\step04_character_movement.asm' }
         default { 'src\diagnostic.asm' }
     }
@@ -35,6 +36,7 @@ if ([string]::IsNullOrWhiteSpace($OutDir)) {
     $OutDir = switch ($Target) {
         'step03' { 'build\step03' }
         'step05' { 'build\step05' }
+        'step06' { 'build\step06' }
         'step04' { 'build\step04' }
         default { 'build' }
     }
@@ -42,6 +44,7 @@ if ([string]::IsNullOrWhiteSpace($OutDir)) {
 $artifact = switch ($Target) {
     'step03' { 'step03' }
     'step05' { 'step05' }
+    'step06' { 'step06' }
     'step04' { 'step04' }
     default { 'diagnostic' }
 }

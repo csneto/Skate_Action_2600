@@ -48,7 +48,7 @@ Ver [matriz de aceite](docs/ETAPA_05_MATRIZ.md) e [relatório técnico](docs/TES
 
 Consolidação publicada: [AGENTS.md](AGENTS.md), [roadmap operacional](docs/ROADMAP.md), [design recuperado](docs/GAME_DESIGN.md), [matriz de rastreabilidade](docs/REQUIREMENTS_MATRIX.md), [referências originais](docs/original/README.md), [prompt Etapa 06](docs/PROMPT_ETAPA_06.md). A Etapa 05 continua integrada com as duas pendências técnicas registradas. A Etapa 06 está PENDING, planejamento sujeito à aprovação. O pacote definitivo da Etapa 01 e os fontes originais foram localizados, mas não foi possível extrair seus bytes; importação e reconciliação dos 93 IDs ainda pendentes. Nenhum código ou ferramenta foi alterado. Baseline de código anterior a esta consolidação: `45ef8bd8f2f33b63489f9af1a64d23aa98f540ca`, CI 47477803009 aprovada.
 
-## Etapa 06 — IN PROGRESS (subetapa 06.0 em revisão)
+## Etapa 06 — IN PROGRESS
 
 Plano aprovado pelo proprietário em 07/12/2026: [plano e decisões D06](docs/ETAPA_06_PLANO.md). Branch `feat/step-06-coins-score-hud`.
 
@@ -56,3 +56,5 @@ Subetapa 06.0 (nenhuma ROM alterada):
 - Pacote definitivo da Etapa 01 importado em [docs/original/etapa_01](docs/original/etapa_01/DECISIONS.md), com SHA-256 do ZIP conferido.
 - Pendências da Etapa 05 fechadas: [regressão histórica por equivalência de hash](docs/REGRESSION_CLOSURE_STEP05.md), aprovada pelo proprietário; [prova estática de VBLANK](docs/AUDIT_VBLANK_STEP05.md): pior caso de 2673/2752 ciclos, limite atendido, margem de 2,9% (abaixo da meta de 10%).
 - Hash do step05 fixado em `verify-builds.ps1`; `STELLA_PATH` no harness Python; auditoria de VBLANK executada na CI.
+- 06.0 integrada pelo PR #6 em `494be781593546965a777637505890c3a2b0a994`, após teste visual e autorização do proprietário; [CI pós-merge aprovada](https://github.com/csneto/Skate_Action_2600/actions/runs/47870009188).
+- 06.1 em revisão: alvo `step06` (build/run/debug/verify/CI/VS Code) como cópia fiel do step05, com o mesmo SHA-256.

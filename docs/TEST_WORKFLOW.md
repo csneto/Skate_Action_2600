@@ -62,6 +62,26 @@ powershell -NoProfile -File .\scripts\run.ps1 -Step05 -Debugger
 
 O roteiro `scripts/test-step05-stella.py` e os controles de temporização estão disponíveis para validação. Os resultados da ROM final e as pendências estão no [relatório da Etapa 05](TEST_REPORT_ETAPA_05.md).
 
+## Etapa 06 — moedas, pontuação, vidas e HUD
+
+```powershell
+powershell -NoProfile -File .\scripts\build.ps1 -Target step06
+powershell -NoProfile -File .\scripts\run.ps1 -Step06
+powershell -NoProfile -File .\scripts\run.ps1 -Step06 -Debugger
+python scripts/audit-vblank.py build/step06/step06.bin build/step06/step06.sym
+```
+
+Para testar um PR com um único comando (baixa o PR, monta e confere todos os alvos, mostra o SHA-256 e abre no Stella):
+
+```powershell
+powershell -NoProfile -File .\scripts\test-pr.ps1 -Pr 8
+powershell -NoProfile -File .\scripts\test-pr.ps1 -Pr 8 -Step step05 -Debugger
+```
+
+O script recusa rodar se houver alterações locais não salvas. Depois do teste, volte com `git checkout main`.
+
+Cada subetapa da Etapa 06 é revisada em um PR próprio, cuja descrição traz o roteiro de teste visual. A ROM também pode ser baixada do artefato `diagnostic-rom` da CI do PR. Na 06.1, o `step06` é uma cópia fiel do `step05`, com o mesmo hash.
+
 ## Regra para novos alvos
 
 Cada nova ROM deve ter um nome de artefato e uma opção explícita no launcher. O fluxo deve manter:
