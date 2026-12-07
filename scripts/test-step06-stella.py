@@ -53,6 +53,43 @@ def lives_cases():
 
 
 
+def bytes_at(name, *values):
+    """Debugger commands writing consecutive RAM bytes from a symbol."""
+    base = h.SYM[name]
+    return [f"ram \u0024{base + i:02x} #{v}" for i, v in enumerate(values)]
+
+
+def score_case(name, score, expect_score, lives=3, next_life=(0x00, 0x20), **expected):
+    """A valid barricade jump (as in ramp-cross) awards +10 on frame 20."""
+    commands = (fixture(o=122, Lives=lives) + bytes_at("Score", *score) + bytes_at("NextLife", *next_life) +
+                [FIRE, at(11), "joy0Right #0"] + check(19, Crossings=0) +
+                check(20, Crossings=1, FallLeft=0, **expected))
+    session(name, commands)
+    data = (h.BASE / name / "state" / f"{h.ROM.stem}.st1").read_bytes()
+    ram = data[data.index(bytes.fromhex("abcded")) - 0x57:][:128]
+    got = tuple(ram[h.SYM["Score"] - 128:h.SYM["Score"] - 128 + 3])
+    if got != expect_score:
+        raise AssertionError((name, [hex(v) for v in got], [hex(v) for v in expect_score]))
+    h.RESULTS.append(dict(session=name, score=[hex(v) for v in got]))
+
+
+def score_cases():
+    """06.4: BCD score, +10 per valid jump, extra lives, saturation (D06-10/11/12)."""
+    score_case("score-jump", (0, 0, 0), (0, 0, 0x10), Lives=3)
+    score_case("score-carry-100", (0, 0, 0x95), (0, 0x01, 0x05))
+    score_case("score-carry-100000", (0x09, 0x99, 0x90), (0x10, 0x00, 0x00), next_life=(0xFF, 0xFF), Lives=3)
+    score_case("score-life-2000", (0, 0x19, 0x90), (0, 0x20, 0x00), Lives=4, NextLife=0x00)
+    score_case("score-life-cap", (0, 0x19, 0x90), (0, 0x20, 0x00), lives=5, Lives=5)
+    score_case("score-life-last", (0x99, 0x79, 0x90), (0x99, 0x80, 0x00), next_life=(0x99, 0x80),
+               Lives=4, NextLife=0xFF)
+    score_case("score-saturate", (0x99, 0x99, 0x95), (0x99, 0x99, 0x99), next_life=(0xFF, 0xFF), Lives=3)
+    # Below the threshold nothing is awarded; the start value is the first threshold.
+    session("score-start", START + check(1, Lives=3, NextLife=0x00))
+    # A jump made while protected never scores (validity rule of D01-33).
+    session("score-protected", fixture(o=122, Protection=60) + [FIRE, at(11), "joy0Right #0"] +
+            check(20, Crossings=0, FallLeft=0))
+
+
 def timing_cases():
     """300 consecutive frames with 262 lines through the last fall and GAME OVER."""
     pc = h.SYM["FrameMeasured"]
@@ -70,5 +107,6 @@ if __name__ == "__main__":
     h.ramp_cases()
     h.timing()
     lives_cases()
+    score_cases()
     timing_cases()
     print(f"PASS: {len(h.RESULTS)} checks", flush=True)

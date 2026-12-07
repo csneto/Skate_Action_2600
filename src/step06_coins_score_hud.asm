@@ -22,6 +22,9 @@ INTIM   = $0284
 TIM64T  = $0296
 JumpDuration = 34
 StartLives = 3               ; D01-35
+MaxLives = 5                 ; D01-37
+JumpPoints = $10             ; D01-33: +10 per valid jump (BCD)
+LifeStep = $20               ; D01-37: one life every 2000 points (BCD hundreds)
 OverscanTime = 36            ; 06.2: INTIM reaches 0 about 11+35*64 cycles after the write, in overscan line 29 (cycle ~47)
 
         SEG.U Vars
@@ -73,6 +76,8 @@ P0Top ds 1
 Lives ds 1                   ; 06.3: remaining lives (D06-12)
 GameState ds 1               ; 06.3: 0 playing, 1 GAME OVER (D06-13)
 ResetHeld ds 1               ; 06.3: RESET switch level of the previous update
+Score ds 3                   ; 06.4: six BCD digits, Score = 100000s/10000s (D01-34)
+NextLife ds 2                ; 06.4: next extra-life threshold /100, BCD; $FFFF = none left
 RamEnd ds 0
 
         SEG Code
@@ -369,6 +374,8 @@ ClearGame:
         sta Seed
         lda #StartLives
         sta Lives
+        lda #LifeStep            ; first extra life at 2000 points
+        sta NextLife+1
         lda #$80
         sta FireHeld
         lda #1
@@ -381,21 +388,14 @@ Update:
         and #1                   ; 0 = pressed
         bne ResetUp
         lda ResetHeld
-        bne ReadFire
+        bne CheckState
         jsr InitGame
-        jmp ReadFire
+        jsr ReadFire             ; single InitGame per frame on every path
+        jmp Playing
 ResetUp:
         sta ResetHeld            ; A = 0
-ReadFire:
-        lda INPT4
-        and #$80
-        eor #$80
-        tax
-        eor FireHeld
-        and #$80
-        stx FireHeld
-        and FireHeld
-        sta FireEdge
+CheckState:
+        jsr ReadFire
         lda GameState
         beq Playing
         lda FireEdge             ; GAME OVER: world frozen until FIRE or RESET
@@ -651,6 +651,9 @@ CheckExit:
         bne SweepDone
 Passed:
         inc Crossings
+        lda #JumpPoints          ; valid jump: +10 once per obstacle (D06-10)
+        ldy #0
+        jsr AddScore
 Invalidate:
         lda #2
         sta PassState
@@ -683,6 +686,67 @@ YBiases:
         .byte 1,13
 YLimits:
         .byte 14,14
+; Adds A (BCD tens/ones) and Y (BCD thousands/hundreds) to Score, saturating
+; at 999999 (D06-11). Each threshold of 2000 points gives one life up to
+; MaxLives; a threshold reached at the maximum is consumed (TC10). Awards are
+; at most 100 points, so one call crosses at most one threshold. After 998000
+; no threshold remains (R01-12).
+ReadFire:
+        lda INPT4
+        and #$80
+        eor #$80
+        tax
+        eor FireHeld
+        and #$80
+        stx FireHeld
+        and FireHeld
+        sta FireEdge
+        rts
+
+AddScore:
+        sed
+        clc
+        adc Score+2
+        sta Score+2
+        tya
+        adc Score+1
+        sta Score+1
+        lda #0
+        adc Score
+        sta Score
+        cld
+        bcc CheckLife
+        lda #$99
+        sta Score
+        sta Score+1
+        sta Score+2
+CheckLife:
+        lda Score+1              ; Score/100 >= NextLife ? (binary compare of BCD)
+        cmp NextLife+1
+        lda Score
+        sbc NextLife
+        bcc ScoreDone
+        lda Lives
+        cmp #MaxLives
+        bcs ConsumeLife
+        inc Lives
+ConsumeLife:
+        sed
+        clc
+        lda NextLife+1
+        adc #LifeStep
+        sta NextLife+1
+        lda NextLife
+        adc #0
+        sta NextLife
+        cld
+        bcc ScoreDone
+        lda #$ff                 ; past 998000: no further thresholds
+        sta NextLife
+        sta NextLife+1
+ScoreDone:
+        rts
+
 Heights:
         .byte 0,0,0,3,3,3,8,8,8,9,9,9,10,10,10
         .byte 10,10,10,10,10,10,10,9,9,9,8,8,8,3,3,3,1,1,1,0
