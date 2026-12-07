@@ -18,6 +18,13 @@ BASE = Path(tempfile.mkdtemp(prefix="stella-", dir=ROM.parent))
 RESULTS = []
 # Debugger scratch area in RAM; step07 moves it because its variables reach $E0.
 SCRATCH = 0xE0
+# No window by default (hundreds of sessions would flash on the desktop): SDL's
+# dummy video driver with Stella's software renderer. STELLA_VISIBLE=1 shows them.
+if os.environ.get("STELLA_VISIBLE"):
+    HIDDEN = []
+else:
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    HIDDEN = ["-video", "software", "-audio.enabled", "0"]
 
 
 def ram_of(data):
@@ -50,7 +57,7 @@ def session(name, commands, rom=None, extra=()):
             lines.append(command)
     (directory / "autoexec.script").write_text("\n".join(lines) + "\n", encoding="ascii")
     proc = subprocess.Popen([STELLA, "-basedir", directory, "-snapsavedir", directory,
-                             "-ss1x", "1", *extra, "-debug", rom], cwd=directory)
+                             "-ss1x", "1", *HIDDEN, *extra, "-debug", rom], cwd=directory)
     try:
         last = directory / f"state/{rom.stem}.st{len(expected)-1}"
         deadline = time.monotonic() + 180
