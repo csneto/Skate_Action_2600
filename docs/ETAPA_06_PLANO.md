@@ -33,8 +33,8 @@ Aprovado pelo proprietário em 07/12/2026, já com a reconciliação com o pacot
 | 06.3 | Estado de jogo, vidas, GAME OVER, RESET | integrada (PR #10, `77b1aa8`) |
 | 06.4 | Placar BCD, pontos de salto, vida extra | integrada (PR #11, `7437971`) |
 | 06.5 | Kernel do placar (score + vidas) | integrada (PR #11, `7437971`) |
-| 06.6 | Moeda: geração, Ball, coleta, pontos | em revisão |
-| 06.7 | Auditoria do step06, suíte Stella, relatório, matriz, PR final | pendente |
+| 06.6 | Moeda: geração, Ball, coleta, pontos | integrada (PR #12, `3f48faa`) |
+| 06.7 | Auditoria do step06, suíte Stella, relatório, matriz, PR final | em revisão (PR de fechamento; [matriz](ETAPA_06_MATRIZ.md)) |
 
 ## Pendências para etapas futuras
 

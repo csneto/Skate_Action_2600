@@ -26,7 +26,7 @@ def at(frame):
     return f"stepWhile {{!(pc == {PC} && _fCount == #{6 + frame})}}"
 
 
-def session(name, commands, rom=ROM):
+def session(name, commands, rom=ROM, extra=()):
     directory = BASE / name
     directory.mkdir()
     lines = []
@@ -42,7 +42,7 @@ def session(name, commands, rom=ROM):
             lines.append(command)
     (directory / "autoexec.script").write_text("\n".join(lines) + "\n", encoding="ascii")
     proc = subprocess.Popen([STELLA, "-basedir", directory, "-snapsavedir", directory,
-                             "-ss1x", "1", "-debug", rom], cwd=directory)
+                             "-ss1x", "1", *extra, "-debug", rom], cwd=directory)
     try:
         last = directory / f"state/{rom.stem}.st{len(expected)-1}"
         deadline = time.monotonic() + 180

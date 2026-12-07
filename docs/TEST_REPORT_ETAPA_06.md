@@ -114,7 +114,7 @@ As janelas de 300 quadros continuam com 262 linhas em todos os quadros, inclusiv
 - **Geração** (D06-05/06):
   - uma moeda ativa por vez;
   - nasce quando o obstáculo passa pela coluna `CoinTrigger` (56..119, sorteada), entrando inteira na borda direita em X=151 (D06-07);
-  - fica sempre a pelo menos 36 px de qualquer obstáculo e anda com o mundo;
+  - nasce com a borda esquerda a pelo menos 32 px da do obstáculo (folga livre de 24 px, já que o obstáculo tem 8 px) e anda no mesmo passo do mundo; a distância só aumenta quando o obstáculo sai, então os dois nunca se sobrepõem (a primeira versão deste relatório dizia 36 px, medidos com a moeda entrando em X=155; com X=151 o valor correto é 32);
   - LFSR próprio (`CoinSeed`, semente fixa `$5B`), então a sequência de obstáculos não muda;
   - especial quando o LFSR vale 1..51: exatamente 51/255 = 20%;
   - faixa (4 faixas de chão: 76, 96, 116, 136) e próximo gatilho saem do mesmo sorteio.
@@ -159,3 +159,33 @@ A suíte do step05 continua com 93 de 93 sobre o step05 (harness movido).
 - Ele decidiu adiar para a Etapa 07 (P06-01) e, por ora, usar a Ball maior (8×8) nas duas moedas, com cores diferentes para os valores. As 188 verificações passaram de novo com essa mudança.
 
 **Pendente.** Confirmação visual desta versão no Stella 7.0c (roteiro do PR).
+
+## 06.7 — fechamento da Etapa 06
+
+**ROM final.** `step06`, 4096 bytes, SHA-256 `6dec2e46c3ec0d36ee3b862502dfdd58ec78b31005ebb9f1425f247111f89151`, `RomEnd=$FCBC` (830 bytes livres). Hashes dos quatro alvos anteriores inalterados e fixados em `scripts/verify-builds.ps1`.
+
+**Orçamentos.**
+- **RAM:** jogo `$80`–`$C7` (72 bytes); rascunho do HUD e da moeda `$C8`–`$D9` (18 bytes); 90 de 128 bytes usados.
+- **Pilha:** o aninhamento máximo é `Update → Sweep → AddScore` (e `Update → UpdateCoin → AddScore`), 3 níveis de `jsr`, ou 6 bytes. A reserva é de 16 bytes, e a região livre vai de `$DA` a `$EF`.
+- **Laço visível** (contagem por instrução no fonte, com a penalidade de cruzamento de página sempre somada):
+  - rua: 31 ciclos depois do `WSYNC` mais 41 antes dele, **72 de 76**;
+  - placar: 73 de 76;
+  - céu: o laço original, inalterado.
+- **VBLANK:** pior caso de 2334 de 2726 ciclos, 14,4% de margem.
+- **Overscan:** 1744 de 2263 ciclos, 22,9% de margem (limite conservador).
+
+**Inicialização com RAM aleatória (C06-19).** Três execuções do Stella 6.7.1 com `-dev.ramrandom`, `-dev.cpurandom` e `-dev.tiarandom` ligados. Em todas, depois do `Reset`:
+- estado inicial correto: 3 vidas, X=112, Y=96, semente `$A7`, semente da moeda `$5B`, sem moeda ativa;
+- 262 linhas no quadro 3 e no quadro 200 depois da partida.
+
+Como o início aleatório pode deslocar o contador de quadros, esses casos comparam o estado só depois de N quadros, sem número absoluto de quadro.
+
+**Suíte final.** `python scripts/test-step06-stella.py` passou com 194 verificações no Stella 6.7.1 (auxiliar), e a suíte do step05 passou com 93 de 93 sobre o step05. As 3 sessões de RAM aleatória fecham o C06-19 nesta suíte.
+
+**Não verificado.** A chave RESET e o Stella 7.0c (Windows) não são automatizáveis aqui. O RESET foi testado visualmente pelo proprietário na 06.3, e as subetapas 06.3 a 06.6 foram aceitas visualmente por ele no Stella 7.0c, pelo `test-pr.ps1`. A ROM foi testada em emulador; **não há validação em hardware** (Etapa 13).
+
+**Desvios do plano aprovado** (todos aprovados pelo proprietário):
+- o laço visível ficou em três trechos (placar, céu, rua), e a Ball só roda no da rua (D06-03, alternativa A);
+- moeda única de 8×8 com o valor por cor, no lugar do tamanho (D06-04, revisando por ora a D01-68);
+- moedas redondas adiadas para a Etapa 07 (P06-01).
+

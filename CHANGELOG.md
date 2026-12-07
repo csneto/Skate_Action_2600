@@ -1,5 +1,10 @@
 # Changelog
 
+## Etapa 06.7 — fechamento
+- C06 acceptance matrix, final report and Stage 07 prompt.
+- Random-RAM/CPU/TIA power-on cases (C06-19); suite 194 checks.
+- Coins changed to both 8x8 with value by colour (owner decision); round coins deferred to Stage 07 (P06-01).
+
 ## Etapa 06.6 — moeda
 - Coin as the Ball: common 4 px (40), special 8 px (100), 20% special from its own LFSR; one coin at a time, spawned at least 36 px from obstacles.
 - Ground-only collection, damage first; split street loop (72/76 cycles).
