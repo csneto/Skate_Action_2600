@@ -12,7 +12,7 @@ Updated 2026-12-07 for agent transfer. Current stage numbering follows actual Gi
 | 05 | INTEGRATED / outstanding technical checks | Jump, obstacles, collisions, recovery; PR #5 and CI accepted; see report |
 | 05.1 | DOCUMENTATION HANDOFF (partial archive recovery) | AGENTS, baseline, sprite catalog, working spec, roadmap, Stage 06 prompt, open archive recovery documented |
 | 06 | IN PROGRESS (plan approved 2026-12-07; 06.0 in review) | Coins/collection, points, BCD score, lives, HUD; integrate without breaking timing |
-| 07 | PENDING | World speed, distance, scrolling road/PF, solar cycle and time; HUD distance integration |
+| 07 | PENDING | World speed, distance, scrolling road/PF, solar cycle and time; HUD distance integration; evaluate coin shape (P06-01) |
 | 08 | PENDING | House/arrival, day transitions, difficulty progression, game-over conditions |
 | 09 | PENDING | Title/intro, reset/start flow, audio; retain gameplay performance |
 | 10 | PENDING | Integration, optimization, MVP criteria, long-run emulation tests |

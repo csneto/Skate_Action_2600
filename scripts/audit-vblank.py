@@ -345,6 +345,18 @@ def main():
     right = [o for o in range(153, 160)]
     left = list(range(0xF9, 0x100))
     centre = list(range(0, 153))
+    # 06.6: the coin part of Prepare runs after the obstacle part and depends only on
+    # the coin variables, so its worst extra cost over an inactive coin is added.
+    coin_extra = 0
+    if 'CoinActive' in sym:
+        c = {n: sym[n] - 0x80 for n in ('CoinActive', 'CoinX', 'CoinType', 'CoinY')}
+        def with_coin(active, typ, x):
+            ram = bytearray(128)
+            ram[c['CoinActive']], ram[c['CoinType']], ram[c['CoinX']], ram[c['CoinY']] = active, typ, x, 136
+            return call(rom, sym['Prepare'], ram)[0]
+        base = with_coin(0, 0, 0)
+        coin_extra = max(with_coin(a, t, x) for a in (0, 1) for t in (0, 1) for x in range(0, 156)) - base
+        print(f"Coin part of Prepare: worst {coin_extra} cycles over an inactive coin at X=0")
     p_inactive = prepare(0, 0, 0)
     p_right = max(prepare(1, t, o) for t in (0, 1) for o in right)
     p_left = max(prepare(1, t, o) for t in (0, 1) for o in left)
@@ -396,7 +408,7 @@ def main():
         def horiz_at(p):
             return call(rom, sym['SetHorizPos'], bytearray(128), {'a': p, 'x': 0}, 1)[0] + 1 - LINE
         hud0, hud1 = horiz_at(sym['HudX']), horiz_at(sym['HudX'] + 8)
-        cases = [(n, 0, p, None, None) for n, _, p, _, _ in cases]
+        cases = [(n, 0, p + coin_extra, None, None) for n, _, p, _, _ in cases]
         compose = lambda u, p, a0, a1: compose_hud(p)
     ok = True
     ok &= window('VBLANK', VBLANK_TIMER, VBLANK_WRITE, [(n, compose(u, p, a0, a1)) for n, u, p, a0, a1 in cases])

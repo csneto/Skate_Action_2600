@@ -103,3 +103,59 @@ As janelas de 300 quadros continuam com 262 linhas em todos os quadros, inclusiv
 
 **Pendente.** Confirmação visual no Stella 7.0c (roteiro do PR).
 
+## 06.6 — moeda (D06-04..09)
+
+**Mudança.**
+- **Moeda = Ball**, 8 px × 8 linhas nas duas, com o valor indicado pela cor (decisão do proprietário em 07/12/2026, que revisa por ora a regra de tamanho da D01-68):
+  - comum: dourada (`$1E`), 40 pontos;
+  - especial: ciano (`$AE`), 100 pontos;
+  - cor via `COLUPF` escrita na linha 15 do HUD, depois dos blocos de vida (D01-69);
+  - largura via `CTRLPF`.
+- **Geração** (D06-05/06):
+  - uma moeda ativa por vez;
+  - nasce quando o obstáculo passa pela coluna `CoinTrigger` (56..119, sorteada), entrando inteira na borda direita em X=151 (D06-07);
+  - fica sempre a pelo menos 36 px de qualquer obstáculo e anda com o mundo;
+  - LFSR próprio (`CoinSeed`, semente fixa `$5B`), então a sequência de obstáculos não muda;
+  - especial quando o LFSR vale 1..51: exatamente 51/255 = 20%;
+  - faixa (4 faixas de chão: 76, 96, 116, 136) e próximo gatilho saem do mesmo sorteio.
+- **Coleta** (D06-08/09):
+  - só no chão (`JumpAge = 34`) e fora da queda, inclusive durante a invulnerabilidade;
+  - X: `[CoinX, CoinX+w)` contra `[PlayerX, PlayerX+8)`;
+  - Y: `PlayerY − CoinY ∈ [−8, 8)`;
+  - roda depois do `Sweep`, então no quadro de impacto nada é coletado (dano primeiro);
+  - some ao chegar em X=0.
+- **Kernel:**
+  - o laço visível foi dividido: o céu (linhas 17–64) mantém o laço anterior, e a rua (65–191) tem o seu próprio, com `lda (CoinPtr),y / sta ENABL` em HBLANK;
+  - pior caso de 72 de 76 ciclos por linha (D06-03);
+  - a Ball é posicionada na linha 12 do HUD, com o mesmo tempo de `SetHorizPos`;
+  - `HMP1` e `HMBL` são escritos na linha 8.
+- **Harness:** a área de rascunho do Stella passou de `$D0` para `$E0`, porque a RAM do jogo e do HUD agora vai até `$D9`.
+
+**ROM.** `step06`, 4096 bytes, SHA-256 `6dec2e46c3ec0d36ee3b862502dfdd58ec78b31005ebb9f1425f247111f89151`, `RomEnd=$FCBC` (830 bytes livres). RAM: jogo `$80`–`$C7`, rascunho do HUD e da moeda `$C8`–`$D9`; a pilha usa no máximo 6 bytes a partir de `$FF`.
+
+**Auditoria.**
+- **VBLANK:** 2334/2726 ciclos (14,4% de margem). Inclui o pior custo da moeda no `Prepare`, +71 ciclos, medido no interpretador para X de 0 a 155 e os dois tipos (inalterado com a moeda única de 8 px).
+- **Overscan:** 1744/2263 ciclos (22,9%). O limite estático é conservador, porque conta o `AddScore` do salto e o da moeda no mesmo `Update`.
+
+**Testes dinâmicos (Stella 6.7.1 sob Xvfb, auxiliar).** `python scripts/test-step06-stella.py` passou com 188 verificações: as 146 anteriores e 42 novas da moeda.
+- **Nascimento:** semente `$5B` gera comum, X=151, Y=96 e gatilho 93.
+- **Tipo pela semente:** 51 gera especial (Y=136); 52 gera comum.
+- **Uma moeda por vez.**
+- **Coleta:** comum +40 e especial +100.
+- **Bordas de X:** encostando entra, afastada não entra.
+- **Bordas de Y:** 7 e −8 coletam; 8 e −9 não.
+- **Ground only:** saltando ou caindo não coleta; protegido coleta.
+- **Saída:** some em X=0 sem pontos.
+- **Dano primeiro:** no quadro de impacto a moeda não é coletada; o controle sem impacto coleta.
+- **Tempo:** moeda especial na borda direita por 151 quadros, sempre com 262 linhas.
+- **Modelo do LFSR:** período de 255, com 51 especiais.
+
+A suíte do step05 continua com 93 de 93 sobre o step05 (harness movido).
+
+**Capturas.** Variantes de teste, não versionadas, com a moeda numa faixa sem coleta: comum (dourada) e especial (ciano), ambas 8×8. Inspecionadas.
+
+**Teste visual do proprietário (07/12/2026).** A primeira versão (comum 4×4, especial 8×8) funcionou.
+- O proprietário quer moedas redondas como o buraco. Isso exige um sprite (player) em vez da Ball. A proposta técnica foi compartilhar o P1 com o obstáculo, em faixas verticais separadas.
+- Ele decidiu adiar para a Etapa 07 (P06-01) e, por ora, usar a Ball maior (8×8) nas duas moedas, com cores diferentes para os valores. As 188 verificações passaram de novo com essa mudança.
+
+**Pendente.** Confirmação visual desta versão no Stella 7.0c (roteiro do PR).
