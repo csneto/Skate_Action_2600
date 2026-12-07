@@ -5,14 +5,22 @@
       "label": "Skate Action: build diagnostic ROM",
       "type": "shell",
       "command": "powershell.exe",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/build.ps1"],
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/build.ps1"
+      ],
       "problemMatcher": []
     },
     {
       "label": "Skate Action: run Stella",
       "type": "shell",
       "command": "powershell.exe",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1"],
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/run.ps1"
+      ],
       "dependsOn": "Skate Action: build diagnostic ROM",
       "problemMatcher": []
     },
@@ -20,7 +28,12 @@
       "label": "Skate Action: debug Stella",
       "type": "shell",
       "command": "powershell.exe",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Debugger"],
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/run.ps1",
+        "-Debugger"
+      ],
       "dependsOn": "Skate Action: build diagnostic ROM",
       "problemMatcher": []
     },
@@ -28,14 +41,25 @@
       "label": "Skate Action: build Etapa 03",
       "type": "shell",
       "command": "powershell.exe",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/build.ps1", "-Target", "step03"],
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/build.ps1",
+        "-Target",
+        "step03"
+      ],
       "problemMatcher": []
     },
     {
       "label": "Skate Action: run Etapa 03",
       "type": "shell",
       "command": "powershell.exe",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Step03"],
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/run.ps1",
+        "-Step03"
+      ],
       "dependsOn": "Skate Action: build Etapa 03",
       "problemMatcher": []
     },
@@ -43,7 +67,13 @@
       "label": "Skate Action: debug Etapa 03",
       "type": "shell",
       "command": "powershell.exe",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Step03", "-Debugger"],
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/run.ps1",
+        "-Step03",
+        "-Debugger"
+      ],
       "dependsOn": "Skate Action: build Etapa 03",
       "problemMatcher": []
     },
@@ -51,14 +81,25 @@
       "label": "Skate Action: build Etapa 04",
       "type": "shell",
       "command": "powershell.exe",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/build.ps1", "-Target", "step04"],
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/build.ps1",
+        "-Target",
+        "step04"
+      ],
       "problemMatcher": []
     },
     {
       "label": "Skate Action: run Etapa 04",
       "type": "shell",
       "command": "powershell.exe",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Step04"],
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/run.ps1",
+        "-Step04"
+      ],
       "dependsOn": "Skate Action: build Etapa 04",
       "problemMatcher": []
     },
@@ -66,7 +107,13 @@
       "label": "Skate Action: debug Etapa 04",
       "type": "shell",
       "command": "powershell.exe",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Step04", "-Debugger"],
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/run.ps1",
+        "-Step04",
+        "-Debugger"
+      ],
       "dependsOn": "Skate Action: build Etapa 04",
       "problemMatcher": []
     },
@@ -74,14 +121,25 @@
       "label": "Skate Action: build Etapa 05",
       "type": "shell",
       "command": "powershell.exe",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/build.ps1", "-Target", "step05"],
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/build.ps1",
+        "-Target",
+        "step05"
+      ],
       "problemMatcher": []
     },
     {
       "label": "Skate Action: run Etapa 05",
       "type": "shell",
       "command": "powershell.exe",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Step05"],
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/run.ps1",
+        "-Step05"
+      ],
       "dependsOn": "Skate Action: build Etapa 05",
       "problemMatcher": []
     },
@@ -89,8 +147,54 @@
       "label": "Skate Action: debug Etapa 05",
       "type": "shell",
       "command": "powershell.exe",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}/scripts/run.ps1", "-Step05", "-Debugger"],
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/run.ps1",
+        "-Step05",
+        "-Debugger"
+      ],
       "dependsOn": "Skate Action: build Etapa 05",
+      "problemMatcher": []
+    },
+    {
+      "label": "Skate Action: build Etapa 06",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/build.ps1",
+        "-Target",
+        "step06"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Skate Action: run Etapa 06",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/run.ps1",
+        "-Step06"
+      ],
+      "dependsOn": "Skate Action: build Etapa 06",
+      "problemMatcher": []
+    },
+    {
+      "label": "Skate Action: debug Etapa 06",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/run.ps1",
+        "-Step06",
+        "-Debugger"
+      ],
+      "dependsOn": "Skate Action: build Etapa 06",
       "problemMatcher": []
     }
   ]
