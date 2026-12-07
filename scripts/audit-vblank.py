@@ -310,12 +310,19 @@ def main():
     v = {n: sym[n] - 0x80 for n in ('Active', 'ObstacleX', 'ObstacleType', 'Protection', 'CurrentPose')}
 
     cache = {}
+    # Input-independent routines with a fixed loop (step06 InitGame clears the game
+    # RAM) are timed exactly on the interpreter instead of by the loop-free analysis.
+    for name in ('InitGame',):
+        if name in sym:
+            cache[sym[name]] = call(rom, sym[name], bytearray(128))[0]
+            print(f"{name} (fixed loop, interpreted): {cache[sym[name]]} cycles")
     upd_full = wcet_static(rom, sym['Update'], cache)
     sweep_full = cache[sym['Sweep']]
     # Early exit of Sweep when the obstacle is not within 8 px of the player.
     far = sym.get('FarAway')
     sweep_far = longest_to(rom, sym['Sweep'], far) + 6 if far else sweep_full
-    cache2 = {sym['Sweep']: sweep_far}
+    cache2 = {k: v for k, v in cache.items() if k not in (sym['Sweep'], sym['Update'], sym['MoveJoystick'])}
+    cache2[sym['Sweep']] = sweep_far
     upd_far = wcet_static(rom, sym['Update'], cache2)
     print(f"Update static longest path: {upd_full} cycles with full Sweep ({sweep_full}); "
           f"{upd_far} when Sweep exits early ({sweep_far}); MoveJoystick {cache[sym['MoveJoystick']]}")
