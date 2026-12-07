@@ -78,7 +78,7 @@ powershell -NoProfile -File .\scripts\test-pr.ps1 -Pr 8
 powershell -NoProfile -File .\scripts\test-pr.ps1 -Pr 8 -Step step05 -Debugger
 ```
 
-O script recusa rodar se houver alterações locais não salvas. Depois do teste, volte com `git checkout main`.
+O script recusa rodar se houver alterações locais não salvas. A suíte automática do step05 roda também no step06: `$env:SKATE_ROM='build\step06\step06.bin'; python scripts/test-step05-stella.py`. Depois do teste, volte com `git checkout main`.
 
 Cada subetapa da Etapa 06 é revisada em um PR próprio, cuja descrição traz o roteiro de teste visual. A ROM também pode ser baixada do artefato `diagnostic-rom` da CI do PR. Na 06.1, o `step06` é uma cópia fiel do `step05`, com o mesmo hash.
 

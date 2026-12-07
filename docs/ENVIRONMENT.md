@@ -34,4 +34,4 @@ Validação em 2026-12-07 com as ferramentas instaladas por este caminho: `verif
 
 ## Ambiente auxiliar de auditoria (07/12/2026)
 
-Na subetapa 06.0, um ambiente Linux em nuvem usou DASM 2.20.14.1 (pacote Ubuntu) e Python 3 para a auditoria estática. Ele reproduziu bit a bit os hashes de `diagnostic`, `step03`, `step04` e `step05`. Esse ambiente não substitui o DASM 2.20.16 nem o Stella 7.0c do Windows, que continuam oficiais. A CI executa a mesma auditoria.
+Na subetapa 06.0, um ambiente Linux em nuvem usou DASM 2.20.14.1 (pacote Ubuntu) e Python 3 para a auditoria estática. Ele reproduziu bit a bit os hashes de `diagnostic`, `step03`, `step04` e `step05`. Esse ambiente não substitui o DASM 2.20.16 nem o Stella 7.0c do Windows, que continuam oficiais. A CI executa a mesma auditoria. Na 06.2, o mesmo ambiente passou a ter o Stella 6.7.1 (pacote Ubuntu) sob Xvfb. Ele executou a suíte `test-step05-stella.py` (93 verificações) no step05 e no step06 e gerou capturas de tela. Essas evidências são auxiliares; o aceite oficial continua no Stella 7.0c.

@@ -20,6 +20,7 @@ SWCHA   = $0280
 INTIM   = $0284
 TIM64T  = $0296
 JumpDuration = 34
+OverscanTime = 36            ; 06.2: INTIM reaches 0 about 11+35*64 cycles after the write, in overscan line 29 (cycle ~47)
 
         SEG.U Vars
         ORG $80
@@ -95,6 +96,7 @@ ClearTIA:
         sta JumpAge
         lda #$a7        ; seed para LFSR
         sta Seed
+        jsr Update              ; 06.2: logic for the first frame before its render
 Frame:
         lda #2
         sta VSYNC
@@ -109,7 +111,6 @@ FrameMeasured:
         lda #43
         sta WSYNC
         sta TIM64T
-        jsr Update
         jsr Prepare
         lda PlayerX
         ldx #0
@@ -164,11 +165,13 @@ NextLine:
         sta WSYNC
         lda #2
         sta VBLANK
-        ldx #30
-Overscan:
-        sta WSYNC
-        dex
-        bne Overscan
+        lda #OverscanTime
+        sta TIM64T
+        jsr Update              ; 06.2 (D06-02): game logic runs in the overscan
+WaitOverscan:
+        lda INTIM
+        bne WaitOverscan
+        sta WSYNC               ; ends overscan line 29 (30 lines in total)
         jmp Frame
 
 SetHorizPos:

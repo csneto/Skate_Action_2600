@@ -4,8 +4,8 @@ $expected = @{
     step03 = 'aa5407ac695d6afa77835455239c0a1164bacd80abcdbf4b9e13fb40565227fa'
     step04 = 'ccf99088476ea5361dc1543e3daceb518fe1dbc484e5020cff222c27ec53b22a'
     step05 = 'de3819745b44674eba43dd6faee166ffa324956797d54552461ecd500c1d657d'
-    # 06.1: copia fiel do step05. Atualizar a cada subetapa aceita da Etapa 06.
-    step06 = 'de3819745b44674eba43dd6faee166ffa324956797d54552461ecd500c1d657d'
+    # Atualizado a cada subetapa da Etapa 06 (06.2: logica no overscan).
+    step06 = 'eda31cb669bbff2d326b9a7909585db185bfa084c9b996b8271f733e350dc2b2'
 }
 foreach ($target in 'diagnostic','step03','step04','step05','step06') {
     $dir = if ($target -eq 'diagnostic') { 'build' } else { "build/$target" }

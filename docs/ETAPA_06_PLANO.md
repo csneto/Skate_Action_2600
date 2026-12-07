@@ -28,8 +28,8 @@ Aprovado pelo proprietário em 07/12/2026, já com a reconciliação com o pacot
 | Subetapa | Conteúdo | Estado |
 |---|---|---|
 | 06.0 | Pendências da Etapa 05, importação do pacote da Etapa 01, hash do step05 fixado, `STELLA_PATH`, auditoria de VBLANK na CI | integrada (PR #6, `494be78`) |
-| 06.1 | Alvo `step06` (build/run/debug/verify/CI/VS Code) como cópia fiel | em revisão |
-| 06.2 | Reorganização de tempo (D06-02/03) com comportamento idêntico | pendente |
+| 06.1 | Alvo `step06` (build/run/debug/verify/CI/VS Code) como cópia fiel | integrada (PR #8, `c92ac83`) |
+| 06.2 | Reorganização de tempo (D06-02) com comportamento idêntico; a divisão do laço (D06-03) fica para a 06.5/06.6, junto com o placar e a Ball | em revisão |
 | 06.3 | Estado de jogo, vidas, GAME OVER, RESET | pendente |
 | 06.4 | Placar BCD, pontos de salto, vida extra | pendente |
 | 06.5 | Kernel do placar (score + vidas) | pendente |
