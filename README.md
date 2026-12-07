@@ -61,4 +61,4 @@ Após aprovação e autorização para integrar uma etapa, o PR deve ser integra
 
 ## Continue development with any agent
 
-Start with [AGENTS.md](AGENTS.md), [current roadmap](docs/ROADMAP.md), [working design](docs/GAME_DESIGN.md), and [Stage 06 planning prompt](docs/PROMPT_ETAPA_06.md). Original reference documentation is in [docs/original](docs/original/README.md). Full Stage 01 archive and raw C++ source still need import; see inventory. Stage 06 is pending, not automatically authorized.
+Start with [AGENTS.md](AGENTS.md), [current roadmap](docs/ROADMAP.md), [working design](docs/GAME_DESIGN.md), and [Stage 07 planning prompt](docs/PROMPT_ETAPA_07.md). Original reference documentation is in [docs/original](docs/original/README.md). Full Stage 01 archive and raw C++ source still need import; see inventory. Stage 06 is complete (see docs/ETAPA_06_MATRIZ.md); Stage 07 is pending, not automatically authorized.

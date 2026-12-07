@@ -202,6 +202,17 @@ def coin_cases():
             check(151, CoinActive=0))
 
 
+def random_start_cases():
+    """C06-19: power-on with random RAM, CPU registers and TIA (Stella developer
+    settings). The random start may shift the frame counter, so these runs compare
+    state only after N frames, never an absolute frame number."""
+    extra = ("-dev.settings", "1", "-dev.ramrandom", "1", "-dev.cpurandom", "1", "-dev.tiarandom", "1")
+    for run in range(3):
+        session(f"random-start-{run}", ["frame #5", f"runToPc {h.PC}", "frame #3", f"runToPc {h.PC}",
+                dict(Lives=3, GameState=0, CoinActive=0, PlayerX=112, PlayerY=96, Seed=0xA7, CoinSeed=0x5B,
+                     lines=262), "frame #200", f"runToPc {h.PC}", dict(lines=262)], extra=extra)
+
+
 def timing_cases():
     """300 consecutive frames with 262 lines through the last fall and GAME OVER."""
     pc = h.SYM["FrameMeasured"]
@@ -222,5 +233,6 @@ if __name__ == "__main__":
     score_cases()
     hud_cases()
     coin_cases()
+    random_start_cases()
     timing_cases()
     print(f"PASS: {len(h.RESULTS)} checks", flush=True)
