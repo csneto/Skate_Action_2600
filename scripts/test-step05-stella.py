@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -9,7 +10,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 ROM = ROOT / "build/step05/step05.bin"
-STELLA = ROOT / ".tools/stella/expanded/Stella-7.0c/Stella.exe"
+STELLA = Path(os.environ.get("STELLA_PATH") or ROOT / ".tools/stella/expanded/Stella-7.0c/Stella.exe")
 SYM = {k: int(v, 16) for k, v in re.findall(r"^(\w+)\s+([0-9a-f]{4})\b",
                                             ROM.with_suffix(".sym").read_text(), re.M)}
 PC = f"\u0024{SYM['FrameMeasured']:04x}"

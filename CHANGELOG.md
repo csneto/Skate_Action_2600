@@ -1,5 +1,12 @@
 # Changelog
 
+## Etapa 06.0 — pendências da Etapa 05 e ferramental
+
+- Imported the definitive Stage 01 package (93 decisions, CA-MVP, TC, RNF) into `docs/original/etapa_01/` after SHA-256 verification.
+- Closed the Stage 05 historical regression by owner-approved hash equivalence; pinned the step05 hash in `verify-builds.ps1`.
+- Added `scripts/audit-vblank.py` (static worst-case proof) and ran it in CI: step05 uses 2673/2752 cycles, limit met with a 2.9% margin, below the 10% target.
+- `test-step05-stella.py` accepts `STELLA_PATH`. Recorded the approved Stage 06 plan. No ROM changed.
+
 ## Etapa 05.1 — transferência documental
 
 - Added AGENTS, recovered original baseline/sprite catalog/early roadmap, partial design and traceability, current roadmap and Stage 06 planning prompt.

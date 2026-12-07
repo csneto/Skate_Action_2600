@@ -18,3 +18,7 @@ Artefatos oficiais consultados:
 - Stella: https://stella-emu.github.io/downloads.html e https://github.com/stella-emu/stella/releases/tag/7.0
 
 Os ZIPs estão em `.tools/` apenas para uso local e são ignorados pelo Git. Nenhum material histórico foi copiado para o build.
+
+## Ambiente auxiliar de auditoria (07/12/2026)
+
+Na subetapa 06.0, um ambiente Linux em nuvem usou DASM 2.20.14.1 (pacote Ubuntu) e Python 3 para a auditoria estática. Ele reproduziu bit a bit os hashes de `diagnostic`, `step03`, `step04` e `step05`. Esse ambiente não substitui o DASM 2.20.16 nem o Stella 7.0c do Windows, que continuam oficiais. A CI executa a mesma auditoria.

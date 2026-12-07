@@ -8,3 +8,4 @@ etapas/
 stella.sqlite3*
 .vscode/*.local.json
 
+__pycache__/
