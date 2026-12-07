@@ -2,8 +2,8 @@
 param(
     [Parameter(Mandatory = $true)]
     [int]$Pr,
-    [ValidateSet('diagnostic','step03','step04','step05','step06')]
-    [string]$Step = 'step06',
+    [ValidateSet('diagnostic','step03','step04','step05','step06','step07')]
+    [string]$Step = 'step07',
     [switch]$Debugger,
     [switch]$SkipVerify
 )

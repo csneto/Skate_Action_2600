@@ -16,6 +16,20 @@ SYM = {k: int(v, 16) for k, v in re.findall(r"^(\w+)\s+([0-9a-f]{4})\b",
 PC = f"\u0024{SYM['FrameMeasured']:04x}"
 BASE = Path(tempfile.mkdtemp(prefix="stella-", dir=ROM.parent))
 RESULTS = []
+# Debugger scratch area in RAM; step07 moves it because its variables reach $E0.
+SCRATCH = 0xE0
+# No window by default (hundreds of sessions would flash on the desktop): SDL's
+# dummy video driver with Stella's software renderer. STELLA_VISIBLE=1 shows them.
+if os.environ.get("STELLA_VISIBLE"):
+    HIDDEN = []
+else:
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    HIDDEN = ["-video", "software", "-audio.enabled", "0"]
+
+
+def ram_of(data):
+    """The 128 RAM bytes inside a save state, located by the scratch marker."""
+    return data[data.index(bytes.fromhex("abcded")) - (SCRATCH - 0x80 + 7):][:128]
 
 
 def poke(**fields):
@@ -26,7 +40,8 @@ def at(frame):
     return f"stepWhile {{!(pc == {PC} && _fCount == #{6 + frame})}}"
 
 
-def session(name, commands, rom=ROM, extra=()):
+def session(name, commands, rom=None, extra=()):
+    rom = rom or ROM
     directory = BASE / name
     directory.mkdir()
     lines = []
@@ -35,14 +50,14 @@ def session(name, commands, rom=ROM, extra=()):
         if isinstance(command, dict):
             slot = len(expected)
             expected.append(command)
-            lines += ["ram $e0 {_fCount & $ff} {_fCount >> #8} {_scanEnd & $ff} "
+            lines += [f"ram \u0024{SCRATCH:02x} " "{_fCount & $ff} {_fCount >> #8} {_scanEnd & $ff} "
                       "{_scanEnd >> #8} {pc & $ff} {pc >> #8} sp $ab $cd $ed",
                       f"saveState {slot}"]
         else:
             lines.append(command)
     (directory / "autoexec.script").write_text("\n".join(lines) + "\n", encoding="ascii")
     proc = subprocess.Popen([STELLA, "-basedir", directory, "-snapsavedir", directory,
-                             "-ss1x", "1", *extra, "-debug", rom], cwd=directory)
+                             "-ss1x", "1", *HIDDEN, *extra, "-debug", rom], cwd=directory)
     try:
         last = directory / f"state/{rom.stem}.st{len(expected)-1}"
         deadline = time.monotonic() + 180
@@ -59,11 +74,11 @@ def session(name, commands, rom=ROM, extra=()):
             time.sleep(.2)
         for i, checks in enumerate(expected):
             state = (directory / f"state/{rom.stem}.st{i}").read_bytes()
-            start = state.index(bytes.fromhex("abcded")) - 0x67
-            ram = state[start:start+128]
-            values = {k: ram[v-128] for k,v in SYM.items() if 128 <= v < 0xe0}
+            ram = ram_of(state)
+            values = {k: ram[v-128] for k,v in SYM.items() if 128 <= v < SCRATCH}
             values.update({k:int.from_bytes(ram[a:a+2], "little") for k,a in
-                           [("frame",96), ("lines",98), ("pc",100)]}, sp=ram[102])
+                           [("frame",SCRATCH-128), ("lines",SCRATCH-126), ("pc",SCRATCH-124)]},
+                          sp=ram[SCRATCH-122])
             observed = {k:values[k] for k in checks}
             RESULTS.append(dict(session=name, slot=i, observed=observed))
             if observed != checks:
@@ -173,7 +188,7 @@ def ramp_cases():
         late = 1 if "WaitOverscan" in SYM else 0
         session(f"ramp-clip-{name}", fixture(o=start) + check(1 + late, Active=1, P1Top=106))
         data = (BASE / f"ramp-clip-{name}" / "state" / f"{ROM.stem}.st0").read_bytes()
-        ram = data[data.index(bytes.fromhex("abcded")) - 0x67:][:128]
+        ram = ram_of(data)
         actual = list(ram[SYM["Rows"] - 128:SYM["Rows"] - 128 + 12])
         expected = [((v << shift) & 255) if shift > 0 else (v >> -shift)
                     for v in patterns]

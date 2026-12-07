@@ -196,6 +196,46 @@
       ],
       "dependsOn": "Skate Action: build Etapa 06",
       "problemMatcher": []
+    },
+    {
+      "label": "Skate Action: build Etapa 07",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/build.ps1",
+        "-Target",
+        "step07"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Skate Action: run Etapa 07",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/run.ps1",
+        "-Step07"
+      ],
+      "dependsOn": "Skate Action: build Etapa 07",
+      "problemMatcher": []
+    },
+    {
+      "label": "Skate Action: debug Etapa 07",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}/scripts/run.ps1",
+        "-Step07",
+        "-Debugger"
+      ],
+      "dependsOn": "Skate Action: build Etapa 07",
+      "problemMatcher": []
     }
   ]
 }

@@ -66,7 +66,7 @@ def score_case(name, score, expect_score, lives=3, next_life=(0x00, 0x20), **exp
                 check(20, Crossings=1, FallLeft=0, **expected))
     session(name, commands)
     data = (h.BASE / name / "state" / f"{h.ROM.stem}.st1").read_bytes()
-    ram = data[data.index(bytes.fromhex("abcded")) - 0x67:][:128]
+    ram = h.ram_of(data)
     got = tuple(ram[h.SYM["Score"] - 128:h.SYM["Score"] - 128 + 3])
     if got != expect_score:
         raise AssertionError((name, [hex(v) for v in got], [hex(v) for v in expect_score]))
@@ -96,7 +96,7 @@ def hud_case(name, score, lives):
     session(name, commands)
     slot = sum(isinstance(c, dict) for c in commands) - 1
     data = (h.BASE / name / "state" / f"{h.ROM.stem}.st{slot}").read_bytes()
-    ram = data[data.index(bytes.fromhex("abcded")) - 0x67:][:128]
+    ram = h.ram_of(data)
     base = h.SYM["Digit"] - 128
     font = h.SYM["Font"]
     digits = [n for b in score for n in (b >> 4, b & 15)]
@@ -115,7 +115,7 @@ def hud_cases():
 
 def slot_ram(name, slot):
     data = (h.BASE / name / "state" / f"{h.ROM.stem}.st{slot}").read_bytes()
-    return data[data.index(bytes.fromhex("abcded")) - 0x67:][:128]
+    return h.ram_of(data)
 
 
 def score_of(name, slot):

@@ -1,0 +1,37 @@
+# Etapa 07 — plano aprovado (velocidade, distância, tempo e cenário)
+
+Aprovado pelo proprietário em 07/12/2026 ("ok pode continuar"), com as recomendações para as decisões de velocidade visual e de fim de jogo. O formato da moeda (P06-01) ainda será confirmado antes do PR 3.
+
+## Decisões D07
+
+| ID | Decisão | Base |
+|---|---|---|
+| D07-01 | `step07` nasce como cópia fiel do step06; alvos anteriores inalterados. | Metodologia |
+| D07-02 | Recuperar ROM antes de somar recursos: o céu até a linha 59 não lê sprites e a rua termina na linha 171, então os blocos de zeros das poses encolhem. | D01-75/81 |
+| D07-03 | Zonas por X: lenta 0–37, média 38–75, rápida 76–112 (redistribuídas pela D07-17). | D01-11/39, RNF18 |
+| D07-04 | Distância de 1.000 unidades; acumulador +3/+4/+6, 12 por unidade; resto preservado. | D01-38/39, R01-10 |
+| D07-05 | Mundo a 1,0 / 1,25 / 1,5 pixel por quadro; obstáculo, moeda e intervalo de geração usam o mesmo passo. | D01-21/50, proprietário |
+| D07-06 | Colisão aceita passo de 1 ou 2 pixels (nunca 0), com as mesmas caixas e regras. | D01-22 |
+| D07-07 | Cronômetro de 60 s (60 quadros por segundo); corre na queda e na proteção; para quando a partida termina. | D01-30/40 |
+| D07-08 | A distância avança durante a queda. | R01-17 |
+| D07-09 | Indicadores nas linhas 172–191: distância (4 dígitos) e tempo (2, sublinhado). Rua nas linhas 64–171. | D01-48/71 |
+| D07-10 | Duas faixas tracejadas em Playfield, rolando em passos de 4 pixels. (PR 2) | D01-49/50 |
+| D07-11 | Quatro estados do céu pelo tempo restante. (PR 2) | D01-51/52 |
+| D07-12 | Sol em P1 no céu, com tabela de 16 posições. (PR 2) | D01-53/65 |
+| D07-13 | Horizonte estático simples. (PR 2) | D01-54 |
+| D07-14 | Lógica nova no overscan; ponteiros dos indicadores montados na própria faixa visível. | D06-02 |
+| D07-15 | Tempo zero: GAME OVER. Distância zero: o mundo para, sem bônus, até a casa da Etapa 08. Queda fatal prevalece; chegada prevalece sobre o tempo. | D01-43/47, proprietário |
+| D07-16 | A ROM continua com 4 KiB, sem troca de bancos (reafirmado pelo proprietário em 07/12/2026). | D01-07 |
+| D07-17 | O skatista começa a 10% da esquerda (X=16) e vai até 75% da tela (X máximo 112, borda direita no pixel 119). Revisa a posição inicial e o limite das Etapas 04–06. | Teste visual do proprietário no PR 14 (07/12/2026) |
+
+## PRs
+
+1. Movimento do mundo: D07-01 a D07-09, D07-14, D07-15.
+2. Cenário: D07-10 a D07-13.
+3. Moeda (P06-01, se confirmada a redonda) e fechamento: matriz C07, relatório, estado e prompt da Etapa 08.
+
+Fora da etapa: casa, bônus, dias, dificuldade (Etapa 08), título e áudio (Etapa 09). Nuvens estáticas (D01-54) ficam como pendência para a Etapa 10 (P07-01).
+
+## Critérios C07
+
+C07-01 builds e hashes; C07-02 comportamento herdado com 1 px por quadro; C07-03 zonas; C07-04 distância; C07-05 colisão e salto com passo 1 e 2; C07-06 moeda com passo variável; C07-07 tempo; C07-08 fins e reinício; C07-09 indicadores; C07-10 faixas; C07-11 céu e sol; C07-12 moeda redonda (se aprovada); C07-13 262 linhas em janelas de 300 quadros com controle negativo; C07-14 laços ≤ 76 ciclos e margens ≥ 10%; C07-15 RAM, pilha, ROM e RAM aleatória.
