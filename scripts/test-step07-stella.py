@@ -161,24 +161,30 @@ def end_cases():
 
 
 def hud_cases():
-    """The second HUD row leaves distance/time pointers; VBLANK rebuilds the score ones."""
+    """The HUD leaves the distance-bar masks in the digit scratch; VBLANK rebuilds the score pointers."""
     font = h.SYM["Font"]
+    page = font >> 8
 
     def pointers(values):
-        return [v for b in values for d in (b >> 4, b & 15) for v in ((font + 8 * d) & 0xFF, font >> 8)]
+        return [v for b in values for d in (b >> 4, b & 15) for v in ((font + 8 * d) & 0xFF, page)]
 
-    for name, distance, time in (("hud-1000-60", (0x10, 0x00), 0x60), ("hud-0999-59", (0x09, 0x99), 0x59),
-                                 ("hud-0000-00", (0x00, 0x00), 0x00)):
-        session(name, clocks(10, distance=distance, time=time) + bytes_at("Score", 0x12, 0x34, 0x56) +
+    # distance -> PF2 (blocks 0..7), right PF0 (8..11), right PF1 (12..19)
+    for name, distance, masks in (("bar-1000", (0x10, 0x00), (0xFF, 0xF0, 0xFF)),
+                                  ("bar-0999", (0x09, 0x99), (0xFF, 0xF0, 0xFF)),
+                                  ("bar-0600", (0x06, 0x00), (0xFF, 0xF0, 0x00)),
+                                  ("bar-0550", (0x05, 0x50), (0xFF, 0x70, 0x00)),
+                                  ("bar-0001", (0x00, 0x01), (0x01, 0x00, 0x00)),
+                                  ("bar-0000", (0x00, 0x00), (0x00, 0x00, 0x00))):
+        session(name, clocks(10, distance=distance) + bytes_at("Score", 0x12, 0x34, 0x56) +
                 h.poke(GameState=2) + check(3) +
                 ["saveSnap", f"stepWhile {{pc != ${h.SYM['WaitVBlank']:04x}}}", {}])
-        expect(name, 0, "Digit", *pointers((*distance, time)))
+        expect(name, 0, "Digit", masks[0], page, masks[1], page, masks[2])
         expect(name, 1, "Digit", *pointers((0x12, 0x34, 0x56)))
 
 
 def scenery_cases():
     """Sun position per time left (D07-12) and road scroll (D07-10)."""
-    for time, top in ((0x60, 33), (0x45, 37), (0x30, 41), (0x15, 45), (0x00, 48)):
+    for time, top in ((0x60, 36), (0x45, 44), (0x30, 52), (0x15, 60), (0x00, 66)):
         session(f"sun-{time:02x}", clocks(10, time=time, GameState=1) + check(3, SunTop=top))
     session("road", clocks(10, RoadPos=0, Active=0) + check(10, RoadPos=10) +
             h.poke(PlayerX=100, PixAcc=0) + check(18, RoadPos=21) +

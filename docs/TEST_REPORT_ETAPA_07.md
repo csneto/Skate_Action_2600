@@ -57,3 +57,11 @@ A suíte do step06 também passou no Stella 7.0c (194 verificações), depois da
 **Faixa no meio da rua.** O laço da rua não tem tempo para o Playfield. Nas duas linhas que ligam e nas duas que desligam a faixa (135–136 e 138–139), só o skatista é atualizado: obstáculo e moeda repetem a linha anterior. A moeda ciano fica amarela nas três linhas da faixa.
 
 **Verificação.** Auditoria: VBLANK 11,6% e overscan 10,6% de margem. Stella 7.0c sem janela: 45 verificações dirigidas (indicadores, sol, rolagem, bordas, 262 linhas em janelas de 300 quadros com controle negativo, objetos nas quatro alturas sobre a faixa); capturas inspecionadas, inclusive as nuvens após 700 quadros. A pedido do proprietário, a bateria completa não foi executada.
+
+## HUD estilo Smurfs e cenário mais baixo (D07-21)
+
+**ROM.** `step07`, 4096 bytes, SHA-256 `1f98cf833823372cf952235a2f1e4394db9cafe08120479cda6f8c0d02dfb036`. Livres: 264 bytes no fim e 97 antes da fonte (361, 8,8%), **abaixo da reserva de 10% (410)**. RAM inalterada (109 de 128 bytes).
+
+**Quadro.** 262 linhas. A área ativa tradicional (192 linhas) continua no mesmo lugar, mas a imagem não é mais apagada no overscan: a calçada de baixo aparece nas linhas extras que o Stella mostra. Em uma TV de tubo parte disso fica fora da tela. Sem teste em hardware.
+
+**Verificação.** Auditoria: VBLANK 11,8% e overscan 10,6% de margem. Stella 7.0c sem janela: 57 verificações dirigidas (barra em seis distâncias, sol, rolagem, bordas, 262 linhas em janelas de 300 quadros com controle negativo, objetos sobre a faixa) e capturas inspecionadas. A pedido do proprietário, a bateria completa não foi executada.

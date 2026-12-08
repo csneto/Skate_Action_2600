@@ -39,7 +39,9 @@ JumpPoints = $10             ; D01-33: +10 per valid jump (BCD)
 LifeStep = $20               ; D01-37: one life every 2000 points (BCD hundreds)
 HudX = 48                    ; 06.5: score P0 at 48, P1 at 56, three close copies each
 ScoreColor = $0e
-LivesColor = $46
+BarColor = $28               ; distance bar (D07-21)
+BarLines = 4
+BarHalf = $50                 ; BCD: 20 blocks of 50 units = 1000
 SkyColor = $ac               ; 07: turquoise day sky, as in the original
 CoinSeedStart = $5b          ; 06.6: own LFSR, fixed seed (D06-06/14)
 CoinTriggerStart = 119
@@ -64,7 +66,7 @@ SunX = 96                    ; between the two clouds
 SunHm = $00                  ; SetHorizPos arithmetic for X=96: remainder -9
 SunHeight = 10
 SunFirstLine = 33
-HorizonTop = 52              ; sun is clipped here; grass starts
+HorizonTop = 68              ; sun is clipped here; grass starts (D07-21)
 CloudColor = $0e
 GrassColor = $c8
 GrassDark = $00              ; line 55: thin dark line that hides the HMOVE bar
@@ -75,9 +77,9 @@ LaneColor = $1e              ; yellow dashes on the street
 WalkEnd = 88                 ; joints on lines 66..88, edges on 64 and 89
 BandLines = 6                ; height of each step of the slanted joint
 RoadPeriod = 40              ; RoadPos wraps here (two 20-px periods)
-DashTop = 135                ; middle of the street: dashes on lines 135..137
-DashEnd = 138
-RoadLowLine = 170            ; lower sidewalk: lines 170..191 (D07-19)
+DashTop = 128                ; middle of the street: dashes on game lines 128..130
+DashEnd = 131
+RoadLowLine = 170            ; lower sidewalk from game line 170 (screen line 186)
 CloudFrames = 31             ; clouds move 4 px every 32 frames (mask)
 OverscanTime = 36            ; 06.2: INTIM reaches 0 about 11+35*64 cycles after the write, in overscan line 29 (cycle ~47)
 
@@ -193,7 +195,13 @@ InitClouds:
         jsr Update              ; 06.2: logic for the first frame before its render
 Frame:
         lda #2
+        sta VBLANK              ; the lower sidewalk was shown until here (D07-21)
         sta VSYNC
+        lda #0
+        sta PF0
+        sta PF1
+        sta PF2
+        lda #2
         sta WSYNC
         sta WSYNC
         sta WSYNC
@@ -230,8 +238,6 @@ VBlankTail:
         lda #1
         sta VDELP0
         sta VDELP1
-        lda #LivesColor
-        sta COLUPF
         lda #0
         sta ENABL
 WaitVBlank:
@@ -239,65 +245,141 @@ WaitVBlank:
         bne WaitVBlank
         sta WSYNC
         sta VBLANK                ; HUD line 0
-; ---- HUD (06.5, D06-15; layout D07-19): lines 0-27, black band ----
-; Lines 1-7: score; 11-17: distance (4 digits) and time (2, underlined on 19),
-; both with the 48-pixel kernel (VDEL); 21-23: lives as PF blocks; 24-26: game
-; sprites positioned with the same timing as SetHorizPos; 27: HMOVE.
+; ---- HUD (06.5, D06-15; layout D07-21): lines 0-27, black band ----
+; Lines 1-7: score (48-pixel kernel, VDEL); 11-14: distance bar (Playfield, 20
+; blocks from pixel 48, shrinking as the house gets closer); 17-22: one skater
+; head per life; 24-26: game sprites positioned with the same timing as
+; SetHorizPos; 27: HMOVE. Digit low bytes are scratch after the score.
         ldy #6
         sty LoopCount
         jsr DigitLoop           ; returns at the start of line 8
-        ldx #Distance           ; lines 8-9
-        jsr BuildDigits
+        lda Distance            ; line 8: blocks = distance / 50, rounded up
+        cmp #$10                ; BCD hundreds 00..10
+        bne BarHundreds
+        lda #10
+BarHundreds:
+        asl
+        ldx Distance+1
+        beq BarCounted
+        clc
+        adc #1
+        cpx #BarHalf+1          ; BCD keeps the order
+        bcc BarCounted
+        clc
+        adc #1
+BarCounted:
+        sta Temp
+        sta WSYNC               ; end of line 8
+        lda Temp                ; line 9: PF2 = blocks 0..7
+        cmp #8
+        bcc BarPF2
+        lda #8
+BarPF2:
+        tax
+        lda LowBits,x
+        sta Digit
+        lda Temp                ; right PF0 = blocks 8..11
+        sec
+        sbc #8
+        bcs BarPF0
+        lda #0
+BarPF0:
+        cmp #4
+        bcc BarPF0Ready
+        lda #4
+BarPF0Ready:
+        tax
+        lda LowBits,x
+        asl
+        asl
+        asl
+        asl
+        sta Digit+2
         sta WSYNC               ; end of line 9
-        lda #SunHm              ; line 10: P1 draws the sun first (D07-12)
+        lda Temp                ; line 10: right PF1 = blocks 12..19
+        sec
+        sbc #12
+        bcs BarPF1
+        lda #0
+BarPF1:
+        tax
+        lda HighBits,x
+        sta Digit+4
+        lda #BarColor
+        sta COLUPF
+        ldy #BarLines
+BarLine:
+        sta WSYNC               ; ends lines 10..13
+        lda #0                  ; clear what the line above left for the right half
+        sta PF0
+        sta PF1                 ; 8
+        lda Digit
+        sta PF2                 ; 14: pixels 48-79
+        nop
+        nop
+        nop
+        nop
+        nop
+        nop                     ; 26
+        lda Digit+2
+        sta PF0                 ; 32: after the left copy, before pixel 80
+        lda Digit+4
+        nop
+        sta PF1                 ; 40: after pixel 47, before pixel 96
+        nop
+        nop
+        nop
+        nop
+        nop
+        lda #0                  ; 52
+        sta PF2                 ; 55: before the right copy (pixel 128)
+        dey
+        bne BarLine             ; 60
+        sta WSYNC               ; end of line 14
+        lda #0                  ; line 15: heads setup (P0 at 48, P1 at 56)
+        sta PF0
+        sta PF1
+        sta PF2
+        sta VDELP0
+        sta VDELP1
+        sta Temp                ; P0 heads mask
+        sta LoopCount           ; P1 heads mask
+        ldx Lives
+        beq HeadsReady
+        dec Temp
+        cpx #2
+        bcc HeadsReady
+        dec LoopCount
+HeadsReady:
+        lda HeadCopies0,x       ; heads alternate P0/P1, 8 px apart
+        sta NUSIZ0
+        lda HeadCopies1,x
+        sta NUSIZ1
+        sta WSYNC               ; end of line 15
+        ldy #5
+HeadLine:                       ; prepares in one line, shows on lines 17..22
+        lda HeadShape,y
+        and LoopCount
+        sta Digit+6
+        ldx HeadColors,y
+        lda HeadShape,y
+        and Temp
+        sta WSYNC
+        sta GRP0                ; 3
+        lda Digit+6
+        sta GRP1                ; 9
+        stx COLUP0
+        stx COLUP1              ; 15, long before pixel 48
+        dey
+        bpl HeadLine
+        sta WSYNC               ; end of line 22
+        lda #0                  ; line 23
+        sta GRP0
+        sta GRP1
+        lda #SunHm              ; P1 draws the sun first (D07-12)
         sta HMP1
         lda HmBL
         sta HMBL
-        ldy #6
-        sty LoopCount
-        jsr DigitLoop           ; returns at the start of line 18
-        lda #ScoreColor         ; line 18
-        sta COLUPF
-        jsr MarkLine            ; line 19: underline under the time
-        lda #LivesColor
-        sta COLUPF
-        ldx Lives
-        lda LivesPF2,x
-        sta Temp
-        ldy LivesPF0,x
-        lda #3
-        sta LoopCount
-LivesLine:
-        sta WSYNC               ; ends lines 20, 21 and 22
-        lda Temp                ; 3
-        sta PF2                 ; 6  lives 1-4 at pixels 48-75 (left PF2)
-        nop
-        nop
-        nop
-        nop
-        nop
-        nop
-        nop
-        nop
-        nop
-        nop
-        nop
-        nop
-        nop
-        bit $00                 ; 35
-        sty PF0                 ; 38 life 5 at pixel 80 (right PF0) only
-        lda #0                  ; 40
-        nop
-        nop
-        nop
-        nop
-        nop
-        nop
-        nop                     ; 54
-        sta PF2                 ; 57 before the right copy of PF2 (pixel 128)
-        sta PF0                 ; 60 after the right copy of PF0 (pixel 95)
-        dec LoopCount           ; 65
-        bne LivesLine           ; 68
         sta WSYNC               ; end of line 23
         lda CoinX               ; line 24: coin (Ball), same cycles as SetHorizPos
         sec
@@ -355,11 +437,7 @@ HudDivide1:
         sta REFP0
         lda #CloudColor
         sta COLUPF
-        sta WSYNC               ; end of line 27
-; ---- Sky (07): lines 28-63. Time of day, clouds, sun, grass; the obstacle sprite
-; is repositioned behind the grass. Per-frame scenery maths runs here, not in
-; VBLANK or overscan.
-        ldx #0                  ; line 28: 0 day, 1 afternoon, 2 dusk, 3 twilight
+        ldx #0                  ; line 27: 0 day, 1 afternoon, 2 dusk, 3 twilight
         lda TimeLeft            ; BCD keeps the order: >45, >30, >15 s (D01-51/52)
         cmp #$46
         bcs SkyState
@@ -371,7 +449,11 @@ HudDivide1:
         bcs SkyState
         inx
 SkyState:
-        lda SkyColors,x
+        sta WSYNC               ; end of line 27
+; ---- Sky (07): lines 28-79. Time of day, clouds, sun, grass; the obstacle sprite
+; is repositioned behind the grass. Per-frame scenery maths runs here, not in
+; VBLANK or overscan.
+        lda SkyColors,x         ; line 28, in the horizontal blank
         sta COLUBK
         lda SunColors,x
         sta COLUP1
@@ -391,9 +473,10 @@ SkyState:
         adc Temp
         lsr
         lsr
-        eor #47                 ; 47 - position, then 33 (high sun) .. 48
+        asl
+        eor #$ff
         clc
-        adc #1
+        adc #67                 ; 66 - 2*position: 36 (high sun) .. 66
         sta SunTop
         sta WSYNC               ; end of line 29
         lda GameState           ; line 30; the road stops with the world
@@ -618,10 +701,13 @@ DashOff:
         iny
         jsr SkaterLine
         jmp StreetNext
-; ---- Lower sidewalk (D07-19): lines 170-191, the skater never gets here.
+; ---- Lower sidewalk (D07-19/21): from game line 170 (screen line 186). The game
+; picture sits 16 lines lower than before; this sidewalk runs on into the
+; overscan, with the picture still on while Update runs. No time there to change
+; the Playfield, so its joints are vertical.
 LowerWalk:
-        sta WSYNC               ; end of line 169
-        lda #LineColor          ; line 170: edge
+        sta WSYNC               ; end of game line 169
+        lda #LineColor          ; edge
         sta COLUBK
         sta COLUPF
         lda #0
@@ -629,8 +715,6 @@ LowerWalk:
         sta GRP0
         sta GRP1
         ldx LoopCount           ; same joint phase as the upper sidewalk
-        ldy #4                  ; four bands of 5 lines: 171..190
-LowBand:
         sta WSYNC
         lda #WalkColor
         sta COLUBK
@@ -640,22 +724,12 @@ LowBand:
         sta PF1
         lda JointPF2,x
         sta PF2
-        inx
-        lda #4
+        ldy #5                  ; up to the end of screen line 191
 LowWait:
         sta WSYNC
-        sec
-        sbc #1
-        bne LowWait
         dey
-        bne LowBand
-        sta WSYNC               ; end of line 190
-        lda #0                  ; line 191: the next HUD needs a clear Playfield
-        sta PF0
-        sta PF1
-        sta PF2
-        sta WSYNC               ; end of line 191
-        lda #2
+        bne LowWait
+        lda #0                  ; VBLANK stays off until VSYNC
         sta VBLANK
         lda #OverscanTime
         sta TIM64T
@@ -754,26 +828,6 @@ SkaterLine:                     ; prepares line Y, shows it, returns early in it
         sta GRP0
         stx COLUP0
         rts
-
-Delay12:
-        rts
-
-; One line of the underline: right-half PF0 only (pixels 80-95).
-MarkLine:
-        sta WSYNC
-        ldy #$f0                ; 2
-        jsr Delay12             ; 14
-        jsr Delay12             ; 26
-        nop                     ; 28
-        bit $00                 ; 31
-        sty PF0                 ; 34: after the left copy, before pixel 80
-        jsr Delay12             ; 46
-        nop
-        nop
-        nop                     ; 52
-        lda #0                  ; 54
-        sta PF0                 ; 57: after pixel 95
-        rts                     ; 63: the next jsr + sta WSYNC still fit the line
 
 ; Six-digit kernel shared by the score (lines 1-7) and the bottom indicators.
 ; Enter with LoopCount = 6; draws 7 lines and returns after the next WSYNC.
@@ -1767,7 +1821,7 @@ CloudInit:                      ; PF0..PF2 of the narrow row, then of the wide r
         .byte $00,$01,$0f
         .byte $00,$03,$3f
 CloudSel:                       ; CloudPF offset by line/4, from line 32
-        .byte 0,3,6,6,0,0
+        .byte 0,0,3,6,6,0,0,0,0,0
 ; Street dashes: 8 px on, 12 off. Phase p+1 is 4 px to the left of phase p.
 DashPF0:
         .byte $30,$10,$80,$c0,$60
@@ -1782,10 +1836,20 @@ JointPF1:
         .byte $42,$84,$08,$10,$21,$42,$84,$08
 JointPF2:
         .byte $08,$84,$42,$21,$10,$08,$84,$42
-LivesPF2:
-        .byte $00,$01,$05,$15,$55,$55   ; blocks at pixels 48,56,64,72
-LivesPF0:
-        .byte $00,$00,$00,$00,$00,$10   ; fifth block at pixel 80 (right PF0)
+; Distance bar: low n bits and high n bits (n = 0..8).
+LowBits:
+        .byte $00,$01,$03,$07,$0f,$1f,$3f,$7f,$ff
+HighBits:
+        .byte $00,$80,$c0,$e0,$f0,$f8,$fc,$fe,$ff
+; Skater head, bottom row first: neck, face, nose, face, brim, hat.
+HeadShape:
+        .byte $18,$3c,$3e,$3c,$7e,$3c
+HeadColors:
+        .byte $2e,$2e,$2e,$2e,$46,$46
+HeadCopies0:                    ; NUSIZ by lives 0..5: P0 draws heads 1, 3, 5
+        .byte 0,0,0,1,1,3
+HeadCopies1:                    ; P1 draws heads 2, 4
+        .byte 0,0,0,0,1,1
 ; Score font: 10 digits x 8 bytes, row 0 = bottom, row 7 unused (06.5).
         ALIGN 128
 Font:

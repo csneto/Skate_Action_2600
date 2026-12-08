@@ -1,6 +1,7 @@
 # Changelog
 
 ## Etapa 07 (PR 2) — cenário
+- Smurfs-style HUD (score, shrinking distance bar, heads as lives); playfield 16 lines lower, lower sidewalk shown through the overscan, lane re-centred (D07-21).
 - HUD moved to the top (score, distance/time, lives), drifting clouds, dashes in the middle of the street, lower sidewalk, white fence instead of the barricade (D07-19/20).
 - Scenery redone after the original screen (D07-18): turquoise sky with clouds, grass, sidewalk with scrolling joints, black street with yellow dashes, red ring hole (520 bytes free).
 - Sky changes with the time left (day, afternoon, dusk, twilight), setting sun, static horizon and two scrolling dashed lanes.
