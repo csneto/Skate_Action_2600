@@ -49,3 +49,11 @@ A suíte do step06 também passou no Stella 7.0c (194 verificações), depois da
 **Verificação.** Build e auditoria; duas capturas no Stella 7.0c inspecionadas; 262 linhas em 1, 150 e 300 quadros na zona rápida, sem quadro acima de 262. A pedido do proprietário, a bateria completa não foi executada nesta ROM: as 336 verificações acima são da ROM anterior.
 
 **Limitações.** A faixa amarela fica abaixo da área dos objetos: dentro da rua o laço não tem tempo para o Playfield e a moeda (Ball) usa a mesma cor dele. As nuvens são sólidas e repetidas (Playfield).
+
+## Ajustes do cenário (D07-19 e D07-20)
+
+**ROM.** `step07`, 4096 bytes, SHA-256 `de623b23e76cabf3612a369043351268cc862bf712983af882913ba6655855a7`, `RomEnd=$FDF2` (520 bytes livres no fim). RAM `$80`–`$EC` (109 de 128 bytes; sobram 19 para a pilha, reserva de 16). O rascunho de depuração do harness passou para `$ED`.
+
+**Faixa no meio da rua.** O laço da rua não tem tempo para o Playfield. Nas duas linhas que ligam e nas duas que desligam a faixa (135–136 e 138–139), só o skatista é atualizado: obstáculo e moeda repetem a linha anterior. A moeda ciano fica amarela nas três linhas da faixa.
+
+**Verificação.** Auditoria: VBLANK 11,6% e overscan 10,6% de margem. Stella 7.0c sem janela: 45 verificações dirigidas (indicadores, sol, rolagem, bordas, 262 linhas em janelas de 300 quadros com controle negativo, objetos nas quatro alturas sobre a faixa); capturas inspecionadas, inclusive as nuvens após 700 quadros. A pedido do proprietário, a bateria completa não foi executada.

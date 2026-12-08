@@ -34,7 +34,7 @@ _spec = importlib.util.spec_from_file_location("suite06", ROOT / "scripts/test-s
 s6 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(s6)
 h = s6.h
-h.SCRATCH = 0xE8
+h.SCRATCH = 0xED
 
 START, session, fixture, check, at = h.START, h.session, h.fixture, h.check, h.at
 FIRE, RELEASE = "joy0Fire #0", "joy0Fire #1"
@@ -161,7 +161,7 @@ def end_cases():
 
 
 def hud_cases():
-    """The bottom band leaves distance/time pointers; VBLANK rebuilds the score ones."""
+    """The second HUD row leaves distance/time pointers; VBLANK rebuilds the score ones."""
     font = h.SYM["Font"]
 
     def pointers(values):
@@ -178,7 +178,7 @@ def hud_cases():
 
 def scenery_cases():
     """Sun position per time left (D07-12) and road scroll (D07-10)."""
-    for time, top in ((0x60, 20), (0x45, 25), (0x30, 33), (0x15, 41), (0x00, 47)):
+    for time, top in ((0x60, 33), (0x45, 37), (0x30, 41), (0x15, 45), (0x00, 48)):
         session(f"sun-{time:02x}", clocks(10, time=time, GameState=1) + check(3, SunTop=top))
     session("road", clocks(10, RoadPos=0, Active=0) + check(10, RoadPos=10) +
             h.poke(PlayerX=100, PixAcc=0) + check(18, RoadPos=21) +
