@@ -70,3 +70,31 @@ Subetapa 06.0 (nenhuma ROM alterada):
 - Plano aprovado em 07/12/2026: [plano e decisões D07](docs/ETAPA_07_PLANO.md). A ROM continua em 4 KiB (D07-16).
 - PR 1 (PR #14) aceito visualmente pelo proprietário em 07/12/2026, com D07-17 (largada a 10%, limite em 75%): velocidades por X, distância, tempo, indicadores inferiores e fins de partida. Ver [relatório](docs/TEST_REPORT_ETAPA_07.md).
 - Pendentes: cenário (PR 2); formato da moeda (P06-01) e fechamento (PR 3).
+
+## Retomada (07/12/2026) — onde continuar
+
+- PR 1 integrado: PR #14, `8931f60`, CI pós-merge aprovada.
+- PR 2 (cenário) aberto na branch `claude/project-thread-g0vpt0`, aguardando o teste visual do proprietário: `git switch main; git pull; .\scripts\test-pr.ps1 -Pr 15`.
+- Depois: o proprietário escolhe o formato da moeda (P06-01: redonda dividindo o P1, ou a Ball quadrada) e vem o PR 3 com o fechamento (matriz C07, relatório, prompt da Etapa 08). Atenção: o P1 agora também desenha o sol, no céu.
+- Restam 648 bytes de ROM (reserva de 10% = 410) e a ROM continua em 4 KiB.
+- Ajuste do PR 2 (08/12/2026, D07-18): cenário refeito para seguir a tela original, aguardando o teste visual do proprietário. ROM `11f9d48d6727…`, 520 bytes livres. Moeda (P06-01): o proprietário escolheu redonda ou em forma de "$"; fica para o PR 3.
+- Segundo ajuste do cenário (08/12/2026, D07-19/D07-20): HUD no topo, nuvens em movimento, faixa no meio da rua, calçada embaixo e cerca branca. ROM `de623b23e76c…`. Na branch `claude/project-thread-6o9ynj`, aguardando o teste visual e a autorização para atualizar o PR 15.
+- Terceiro ajuste (08/12/2026, D07-21): HUD estilo Smurfs, cenário 16 linhas mais baixo e calçada até o fim da tela. ROM `1f98cf833823…`, 361 bytes livres (abaixo da reserva de 410; otimizar antes da moeda "$"). Aguardando o teste visual e a autorização para atualizar o PR 15.
+- Quarto ajuste (08/12/2026, D07-22/D07-23): céu maior, calçada de baixo pela metade e aviso "UFA CHEGUEI!". ROM `f50c731d0255…`, 237 bytes livres (abaixo da reserva de 410). O proprietário aprovou o cenário ("ficou bom") e o PR 15 foi atualizado; falta o teste visual deste último ajuste. Próximo: recuperar ROM e fazer a moeda "$" (PR 3).
+- Quinto ajuste (08/12/2026, D07-24): placar junto ao topo e céu maior. ROM `64a71bb2c725…`. PR 15 atualizado; falta o teste visual e a autorização de merge.
+
+## Retomada (08/12/2026) — onde continuar
+
+Vale esta seção; as anteriores são histórico.
+
+- O proprietário encerrou os trabalhos do PR 2 (cenário, D07-18 a D07-24) em 08/12/2026: PR #15, integrado à `main`. A Etapa 07 **continua aberta**.
+- ROM `step07`: 4096 bytes, SHA-256 `64a71bb2c725121650091498c45cb556c1ba222241756481301aef8bfa1cd459`. RAM 109 de 128 bytes.
+- Bateria completa no Stella 7.0c nesta ROM: 348 verificações aprovadas (188 herdadas na variante de 1 pixel).
+- Não começar sem o proprietário pedir.
+
+Pendências da Etapa 07, na ordem sugerida:
+1. Recuperar ROM: cerca de 240 bytes livres (130 no fim e o resto antes da fonte), abaixo da reserva de 10% (410).
+2. Moeda (P06-01): redonda ou em forma de "$", como no print do original (escolha do proprietário). A cor do Playfield é compartilhada com a moeda (Ball) na rua.
+3. Fechamento (PR 3): matriz C07, relatório final, atualização de `GAME_DESIGN.md`/matriz de requisitos com D07-18 a D07-24 e prompt da Etapa 08.
+
+Limitações registradas: imagem além das 192 linhas tradicionais (placar e parte de baixo podem ser cortados em TV de tubo); objetos sobre a faixa central repetem até duas linhas; calçada de baixo com juntas verticais; tecla RESET e hardware real não verificados.

@@ -411,15 +411,33 @@ def main():
         cases = [(n, 0, p + coin_extra, None, None) for n, _, p, _, _ in cases]
         compose = lambda u, p, a0, a1: compose_hud(p)
     ok = True
-    ok &= window('VBLANK', VBLANK_TIMER, VBLANK_WRITE, [(n, compose(u, p, a0, a1)) for n, u, p, a0, a1 in cases])
+    ok &= window('VBLANK', sym.get('VBlankTime', VBLANK_TIMER), VBLANK_WRITE, [(n, compose(u, p, a0, a1)) for n, u, p, a0, a1 in cases])
+    # step07 (D07-24): pose and obstacle preparation runs in a block of sky lines.
+    if 'PrepareSky' in sym:
+        def sky(active, typ, ox):
+            best = 0
+            for prot in range(0, 91):
+                for pose in range(4):
+                    ram = bytearray(128)
+                    ram[v['Active']], ram[v['ObstacleType']] = active, typ
+                    ram[v['ObstacleX']], ram[v['Protection']], ram[v['CurrentPose']] = ox, prot, pose
+                    best = max(best, call(rom, sym['PrepareSky'], ram)[0])
+            return best
+        worst = max([sky(0, 0, 0)] + [sky(1, t, o) for t in (0, 1) for o in centre + right + left])
+        ok &= window('Sky', sym['SkyTime'], sym['SkyWrite'],
+                     [('PrepareSky worst case', sym['SkyWrite'] + 6 + worst + 4)],
+                     expected_lines=sym['SkyLines'])
     if overscan_logic:
         if 'OverscanTime' not in sym:
             raise SystemExit('OverscanTime symbol missing')
         # After the kernel's last WSYNC: lda #2, sta VBLANK, lda #N, sta TIM64T (write on cycle 11),
         # jsr Update, then lda INTIM.
-        read = OVERSCAN_WRITE + 6 + upd_full + 4
-        ok &= window('Overscan', sym['OverscanTime'], OVERSCAN_WRITE, [('Update worst path (full Sweep)', read)],
-                     expected_lines=30)
+        # step07 (D07-22) declares where its shorter window starts: OverscanWrite and
+        # OverscanLines. Older targets: write on cycle 11, 30 lines.
+        write = sym.get('OverscanWrite', OVERSCAN_WRITE)
+        read = write + 6 + upd_full + 4
+        ok &= window('Overscan', sym['OverscanTime'], write, [('Update worst path (full Sweep)', read)],
+                     expected_lines=sym.get('OverscanLines', 30))
     print("RESULT:", "PASS" if ok else "FAIL",
           "- every window exits its timer wait in the nominal line;",
           "project target is a 10% margin (D01-81)")
