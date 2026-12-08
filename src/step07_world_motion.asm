@@ -66,7 +66,7 @@ SunX = 96                    ; between the two clouds
 SunHm = $00                  ; SetHorizPos arithmetic for X=96: remainder -9
 SunHeight = 10
 SunFirstLine = 33
-HorizonTop = 68              ; sun is clipped here; grass starts (D07-21)
+HorizonTop = 82              ; sun is clipped here; grass starts (D07-22)
 CloudColor = $0e
 GrassColor = $c8
 GrassDark = $00              ; line 55: thin dark line that hides the HMOVE bar
@@ -79,9 +79,14 @@ BandLines = 6                ; height of each step of the slanted joint
 RoadPeriod = 40              ; RoadPos wraps here (two 20-px periods)
 DashTop = 128                ; middle of the street: dashes on game lines 128..130
 DashEnd = 131
-RoadLowLine = 170            ; lower sidewalk from game line 170 (screen line 186)
+RoadLowLine = 170            ; lower sidewalk from game line 170 (screen line 200)
 CloudFrames = 31             ; clouds move 4 px every 32 frames (mask)
-OverscanTime = 36            ; 06.2: INTIM reaches 0 about 11+35*64 cycles after the write, in overscan line 29 (cycle ~47)
+; D07-22: the picture ends on screen line 199; Update runs on the 21 static
+; sidewalk lines that remain (201..221 of 192 + 30).
+OverscanTime = 25
+OverscanLines = 21           ; read by scripts/audit-vblank.py
+OverscanWrite = 35           ; latest cycle of the TIM64T write, same use
+MessageColor = $1e
 
         SEG.U Vars
         ORG $80
@@ -253,7 +258,13 @@ WaitVBlank:
         ldy #6
         sty LoopCount
         jsr DigitLoop           ; returns at the start of line 8
-        lda Distance            ; line 8: blocks = distance / 50, rounded up
+        lda GameState           ; line 8
+        cmp #2
+        bne BarStart
+        jsr Arrived             ; lines 8..22: message instead of bar and heads
+        jmp HudSprites
+BarStart:
+        lda Distance            ; blocks = distance / 50, rounded up
         cmp #$10                ; BCD hundreds 00..10
         bne BarHundreds
         lda #10
@@ -373,6 +384,7 @@ HeadLine:                       ; prepares in one line, shows on lines 17..22
         dey
         bpl HeadLine
         sta WSYNC               ; end of line 22
+HudSprites:
         lda #0                  ; line 23
         sta GRP0
         sta GRP1
@@ -450,7 +462,7 @@ HudDivide1:
         inx
 SkyState:
         sta WSYNC               ; end of line 27
-; ---- Sky (07): lines 28-79. Time of day, clouds, sun, grass; the obstacle sprite
+; ---- Sky (07): lines 28-93. Time of day, clouds, sun, grass; the obstacle sprite
 ; is repositioned behind the grass. Per-frame scenery maths runs here, not in
 ; VBLANK or overscan.
         lda SkyColors,x         ; line 28, in the horizontal blank
@@ -473,10 +485,12 @@ SkyState:
         adc Temp
         lsr
         lsr
+        sta Temp
         asl
+        adc Temp                ; carry is clear: position <= 15
         eor #$ff
         clc
-        adc #67                 ; 66 - 2*position: 36 (high sun) .. 66
+        adc #81                 ; 80 - 3*position: 35 (high sun) .. 80
         sta SunTop
         sta WSYNC               ; end of line 29
         lda GameState           ; line 30; the road stops with the world
@@ -701,10 +715,9 @@ DashOff:
         iny
         jsr SkaterLine
         jmp StreetNext
-; ---- Lower sidewalk (D07-19/21): from game line 170 (screen line 186). The game
-; picture sits 16 lines lower than before; this sidewalk runs on into the
-; overscan, with the picture still on while Update runs. No time there to change
-; the Playfield, so its joints are vertical.
+; ---- Lower sidewalk (D07-22): from game line 170 (screen line 200), 14 lines in
+; the Stella window. Its picture is static, so Update runs while it is shown
+; (picture on until VSYNC); that is also why its joints are vertical.
 LowerWalk:
         sta WSYNC               ; end of game line 169
         lda #LineColor          ; edge
@@ -724,13 +737,6 @@ LowerWalk:
         sta PF1
         lda JointPF2,x
         sta PF2
-        ldy #5                  ; up to the end of screen line 191
-LowWait:
-        sta WSYNC
-        dey
-        bne LowWait
-        lda #0                  ; VBLANK stays off until VSYNC
-        sta VBLANK
         lda #OverscanTime
         sta TIM64T
         jsr Update              ; 06.2 (D06-02): game logic runs in the overscan
@@ -740,21 +746,6 @@ WaitOverscan:
         sta WSYNC               ; ends overscan line 29 (30 lines in total)
         jmp Frame
 
-SetHorizPos:
-        sta WSYNC
-        bit $00
-        sec
-Divide:
-        sbc #15
-        bcs Divide
-        eor #7
-        asl
-        asl
-        asl
-        asl
-        sta RESP0,x
-        sta HMP0,x
-        rts                     ; end of SetHorizPos
 
 ; Lines 65..91 hold only the skater (obstacle >= 98, coin >= 92), which leaves
 ; time for the sidewalk: gray with slanted joints that scroll with the world.
@@ -1159,7 +1150,7 @@ Update:
         bne CheckState
         jsr InitGame
         jsr ReadFire             ; single InitGame per frame on every path
-        jmp Playing
+        jmp FreshStep
 ResetUp:
         sta ResetHeld            ; A = 0
 CheckState:
@@ -1171,6 +1162,16 @@ CheckState:
         rts
 Restart:
         jsr InitGame             ; clears FireEdge; FIRE stays held
+; First update of a new game: only what Playing can do from that state (no
+; jump, obstacle or coin yet), so a restart frame stays cheap (D07-22).
+FreshStep:
+        lda SWCHA
+        sta JoyState
+        jsr MoveJoystick
+        jsr Clocks
+        lda WorldStep
+        sta WorldGap
+        jmp PoseStart
 Playing:
         lda PlayerX
         sta OldX
@@ -1262,6 +1263,7 @@ AdvanceObstacle:
 SelectPose:
         jsr UpdateCoin
         jsr CheckEnd
+PoseStart:
         ldx #3
         lda FallLeft
         bne StorePose
@@ -1821,7 +1823,7 @@ CloudInit:                      ; PF0..PF2 of the narrow row, then of the wide r
         .byte $00,$01,$0f
         .byte $00,$03,$3f
 CloudSel:                       ; CloudPF offset by line/4, from line 32
-        .byte 0,0,3,6,6,0,0,0,0,0
+        .byte 0,0,0,0,3,6,6,0,0,0,0,0,0
 ; Street dashes: 8 px on, 12 off. Phase p+1 is 4 px to the left of phase p.
 DashPF0:
         .byte $30,$10,$80,$c0,$60
@@ -1907,6 +1909,74 @@ Blank:
 CoinRows8:
         .byte 2,2,2,2,2,2,2,2
         ds 72,0
+; "UFA CHEGUEI!" (D07-23) with the 48-pixel kernel: two 3x7 letters per sprite.
+; Called on line 8 of the HUD; returns after the end of line 22.
+Arrived:
+        lda #>Message
+        jsr MessagePage
+        lda #<Message
+        sta Digit
+        lda #<Message+8
+        sta Digit+2
+        lda #<Message+16
+        sta Digit+4
+        lda #<Message+24
+        sta Digit+6
+        lda #<Message+32
+        sta Digit+8
+        lda #<Message+40
+        sta Digit+10
+        sta WSYNC               ; end of line 9
+        lda #MessageColor       ; line 10
+        sta COLUP0
+        sta COLUP1
+        ldy #6
+        sty LoopCount
+        jsr DigitLoop           ; text on lines 11..17, returns on line 18
+        lda #>Font              ; the other HUD digits use the font page
+        jsr MessagePage         ; spills into line 19
+        ldy #4
+MessageWait:
+        sta WSYNC               ; ends lines 19..22
+        dey
+        bne MessageWait
+        rts
+MessagePage:                    ; high bytes of the six digit pointers
+        ldx #10
+MessagePageLoop:
+        sta Digit+1,x
+        dex
+        dex
+        bpl MessagePageLoop
+        rts
+Message:                        ; bottom row first, 8 bytes per sprite
+        .byte %11101000,%10101000,%10101000,%10101100,%10101000,%10101000,%10101110,0   ; UF
+        .byte %10100000,%10100000,%10100000,%11100000,%10100000,%10100000,%01000000,0   ; A 
+        .byte %01101010,%10001010,%10001010,%10001110,%10001010,%10001010,%01101010,0   ; CH
+        .byte %11100110,%10001010,%10001010,%11001010,%10001000,%10001000,%11100110,0   ; EG
+        .byte %11101110,%10101000,%10101000,%10101100,%10101000,%10101000,%10101110,0   ; UE
+        .byte %11100100,%01000000,%01000100,%01000100,%01000100,%01000100,%11100100,0   ; I!
+        IF >Message != >(Message+47)
+          ERR
+        ENDIF
+SetHorizPos:
+        sta WSYNC
+        bit $00
+        sec
+Divide:
+        sbc #15
+        bcs Divide
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta RESP0,x
+        sta HMP0,x
+        rts                     ; end of SetHorizPos
+        IF >Divide != >(Divide+4)
+          ERR                   ; a crossing would move the score by 9 pixels
+        ENDIF
 RomEnd:
         ORG $fffa
         .word Reset,Reset,Reset

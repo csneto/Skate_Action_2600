@@ -65,3 +65,15 @@ A suíte do step06 também passou no Stella 7.0c (194 verificações), depois da
 **Quadro.** 262 linhas. A área ativa tradicional (192 linhas) continua no mesmo lugar, mas a imagem não é mais apagada no overscan: a calçada de baixo aparece nas linhas extras que o Stella mostra. Em uma TV de tubo parte disso fica fora da tela. Sem teste em hardware.
 
 **Verificação.** Auditoria: VBLANK 11,8% e overscan 10,6% de margem. Stella 7.0c sem janela: 57 verificações dirigidas (barra em seis distâncias, sol, rolagem, bordas, 262 linhas em janelas de 300 quadros com controle negativo, objetos sobre a faixa) e capturas inspecionadas. A pedido do proprietário, a bateria completa não foi executada.
+
+## Céu maior e aviso de chegada (D07-22 e D07-23)
+
+**ROM.** `step07`, 4096 bytes, SHA-256 `f50c731d0255a66877ecd5d01b0d0585cc4781dd37e5c513a508bfcfb3a16ca5`. Livres: 130 bytes no fim e 107 antes da fonte (237, 5,8%), **abaixo da reserva de 10% (410)**. RAM inalterada (109 de 128 bytes).
+
+**Quadro.** 262 linhas. A rua agora vai até a linha 199, além das 192 tradicionais: em uma TV de tubo a parte de baixo da rua pode ficar cortada. Sem teste em hardware.
+
+**Auditoria.** VBLANK 11,8% e overscan 20,7% de margem. `audit-vblank.py` passou a ler `OverscanWrite` e `OverscanLines` (os alvos antigos continuam com ciclo 11 e 30 linhas).
+
+**Defeito encontrado e corrigido.** O laço de `SetHorizPos` passou a cruzar uma página e deslocou o placar 9 pixels. A rotina agora tem a mesma guarda `ERR` dos outros laços de posicionamento.
+
+**Verificação (Stella 7.0c, sem janela).** 21 casos herdados de vidas e reinício na variante de 1 pixel; 77 verificações dirigidas (barra, sol, rolagem, bordas, fins de partida, 262 linhas em janelas de 300 quadros com controle negativo, objetos sobre a faixa); chegada, aviso e reinício com 262 linhas; capturas inspecionadas. A pedido do proprietário, a bateria completa não foi executada.

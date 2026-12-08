@@ -417,9 +417,12 @@ def main():
             raise SystemExit('OverscanTime symbol missing')
         # After the kernel's last WSYNC: lda #2, sta VBLANK, lda #N, sta TIM64T (write on cycle 11),
         # jsr Update, then lda INTIM.
-        read = OVERSCAN_WRITE + 6 + upd_full + 4
-        ok &= window('Overscan', sym['OverscanTime'], OVERSCAN_WRITE, [('Update worst path (full Sweep)', read)],
-                     expected_lines=30)
+        # step07 (D07-22) declares where its shorter window starts: OverscanWrite and
+        # OverscanLines. Older targets: write on cycle 11, 30 lines.
+        write = sym.get('OverscanWrite', OVERSCAN_WRITE)
+        read = write + 6 + upd_full + 4
+        ok &= window('Overscan', sym['OverscanTime'], write, [('Update worst path (full Sweep)', read)],
+                     expected_lines=sym.get('OverscanLines', 30))
     print("RESULT:", "PASS" if ok else "FAIL",
           "- every window exits its timer wait in the nominal line;",
           "project target is a 10% margin (D01-81)")
