@@ -39,3 +39,13 @@ A suíte do step06 também passou no Stella 7.0c (194 verificações), depois da
 **Testes (Stella 7.0c, sem janela).** `python scripts/test-step07-stella.py`: 336 verificações aprovadas, já com a D07-17 (isso cobre a ROM do ajuste, que não tinha passado pela bateria). Novas: posição do sol, rolagem e parada das faixas, obstáculo nas bordas. Capturas do dia e do crepúsculo inspecionadas.
 
 **Não verificado.** Aparência em movimento (teste do proprietário), tecla RESET e hardware real.
+
+## Ajuste do cenário (D07-18)
+
+**ROM.** `step07`, 4096 bytes, SHA-256 `11f9d48d6727c95cea839339103462f1b4b4006c0333eda3199ccff11be318f0`, `RomEnd=$FDF2` (520 bytes livres; reserva de 10% = 410). RAM inalterada (102 de 128 bytes).
+
+**Auditoria.** VBLANK 11,6% e overscan 10,6% de margem (o cenário roda em linhas visíveis).
+
+**Verificação.** Build e auditoria; duas capturas no Stella 7.0c inspecionadas; 262 linhas em 1, 150 e 300 quadros na zona rápida, sem quadro acima de 262. A pedido do proprietário, a bateria completa não foi executada nesta ROM: as 336 verificações acima são da ROM anterior.
+
+**Limitações.** A faixa amarela fica abaixo da área dos objetos: dentro da rua o laço não tem tempo para o Playfield e a moeda (Ball) usa a mesma cor dele. As nuvens são sólidas e repetidas (Playfield).

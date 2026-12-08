@@ -23,6 +23,7 @@ Aprovado pelo proprietário em 07/12/2026 ("ok pode continuar"), com as recomend
 | D07-15 | Tempo zero: GAME OVER. Distância zero: o mundo para, sem bônus, até a casa da Etapa 08. Queda fatal prevalece; chegada prevalece sobre o tempo. | D01-43/47, proprietário |
 | D07-16 | A ROM continua com 4 KiB, sem troca de bancos (reafirmado pelo proprietário em 07/12/2026). | D01-07 |
 | D07-17 | O skatista começa a 10% da esquerda (X=16) e vai até 75% da tela (X máximo 112, borda direita no pixel 119). Revisa a posição inicial e o limite das Etapas 04–06. | Teste visual do proprietário no PR 14 (07/12/2026) |
+| D07-18 | Cenário o mais próximo da tela original: céu turquesa com duas nuvens estáticas e o sol entre elas (X=96); grama nas linhas 52–63; calçada cinza nas linhas 64–89, com juntas inclinadas que rolam com o mundo; rua preta a partir da linha 90, com faixa tracejada amarela nas linhas 170–171; buraco em anel vermelho (mesmas caixas). Revisa o desenho das D07-10, D07-12 e D07-13 e antecipa as nuvens (P07-01). | Pedido do proprietário com print do original (08/12/2026) |
 
 ## PRs
 
@@ -30,7 +31,7 @@ Aprovado pelo proprietário em 07/12/2026 ("ok pode continuar"), com as recomend
 2. Cenário: D07-10 a D07-13.
 3. Moeda (P06-01, se confirmada a redonda) e fechamento: matriz C07, relatório, estado e prompt da Etapa 08.
 
-Fora da etapa: casa, bônus, dias, dificuldade (Etapa 08), título e áudio (Etapa 09). Nuvens estáticas (D01-54) ficam como pendência para a Etapa 10 (P07-01).
+Fora da etapa: casa, bônus, dias, dificuldade (Etapa 08), título e áudio (Etapa 09).
 
 ## Critérios C07
 

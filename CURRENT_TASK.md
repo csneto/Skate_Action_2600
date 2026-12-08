@@ -69,3 +69,4 @@ Subetapa 06.0 (nenhuma ROM alterada):
 - PR 2 (cenário) aberto na branch `claude/project-thread-g0vpt0`, aguardando o teste visual do proprietário: `git switch main; git pull; .\scripts\test-pr.ps1 -Pr 15`.
 - Depois: o proprietário escolhe o formato da moeda (P06-01: redonda dividindo o P1, ou a Ball quadrada) e vem o PR 3 com o fechamento (matriz C07, relatório, prompt da Etapa 08). Atenção: o P1 agora também desenha o sol, no céu.
 - Restam 648 bytes de ROM (reserva de 10% = 410) e a ROM continua em 4 KiB.
+- Ajuste do PR 2 (08/12/2026, D07-18): cenário refeito para seguir a tela original, aguardando o teste visual do proprietário. ROM `11f9d48d6727…`, 520 bytes livres. Moeda (P06-01): o proprietário escolheu redonda ou em forma de "$"; fica para o PR 3.

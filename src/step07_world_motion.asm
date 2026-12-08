@@ -40,7 +40,7 @@ LifeStep = $20               ; D01-37: one life every 2000 points (BCD hundreds)
 HudX = 48                    ; 06.5: score P0 at 48, P1 at 56, three close copies each
 ScoreColor = $0e
 LivesColor = $46
-SkyColor = $9c
+SkyColor = $ac               ; 07: turquoise day sky, as in the original
 CoinSeedStart = $5b          ; 06.6: own LFSR, fixed seed (D06-06/14)
 CoinTriggerStart = 119
 ; Stage 07 tuning, all in one place (RNF18, D07-03/04/05)
@@ -60,16 +60,23 @@ UnitSize = 12                ; accumulator units per distance unit (R01-10)
 StreetEnd = 172              ; first line of the bottom indicators (D07-09)
 SkyKernelStart = 60          ; the skater cannot appear above line 62
 PoseGap = 86                 ; rows 24..109 below a pose, 83 above it
-; Scenery (D07-10..13)
-SunX = 128
-SunHm = $e0                  ; SetHorizPos arithmetic for X=128: remainder -7
+; Scenery (D07-10..13, layout revised by D07-18 to follow the original screen)
+SunX = 96                    ; between the two clouds
+SunHm = $00                  ; SetHorizPos arithmetic for X=96: remainder -9
 SunHeight = 10
 SunFirstLine = 20
-HorizonTop = 52              ; sun is clipped here
-HorizonColor = $02           ; near black: the HMOVE bar on line 55 disappears in it
-RoadColor = $0e
-RoadTopLine = 86             ; upper dashed lane: lines 86-87
-RoadLowLine = 170            ; lower dashed lane: lines 170-171
+HorizonTop = 52              ; sun is clipped here; grass starts
+CloudColor = $0e
+GrassColor = $c8
+GrassDark = $c0              ; line 55: the HMOVE bar disappears in it
+LineColor = $0e              ; sidewalk edges and joints
+WalkColor = $06
+StreetColor = $00
+LaneColor = $1e              ; yellow dashes on the street
+WalkEnd = 88                 ; joints on lines 66..88, edges on 64 and 89
+BandLines = 6                ; height of each step of the slanted joint
+RoadPeriod = 40              ; RoadPos wraps here (two 20-px periods)
+RoadLowLine = 170            ; street dashes: lines 170-171
 OverscanTime = 36            ; 06.2: INTIM reaches 0 about 11+35*64 cycles after the write, in overscan line 29 (cycle ~47)
 
         SEG.U Vars
@@ -145,8 +152,8 @@ HmP1 ds 1                    ; HMP1 for the obstacle, written in HUD line 8
 HmBL ds 1                    ; HMBL for the coin, written in HUD line 8
 CoinPtr ds 2                 ; Ball enable rows, biased like PosePtr
 SunTop ds 1                  ; 07: first line of the sun in this frame
-RoadPos ds 1                 ; 07: world pixels scrolled, modulo 256
-RoadPF ds 3                  ; 07: PF0, PF1, PF2 of the dashes in this frame
+RoadPos ds 1                 ; 07: world pixels scrolled, modulo RoadPeriod
+RoadPF ds 3                  ; 07: PF0, PF1, PF2 of the street dashes in this frame
 
         SEG Code
         ORG $f000
@@ -325,11 +332,11 @@ HudDivide1:
         sta NUSIZ1
         lda Facing
         sta REFP0
-        lda #HorizonColor
+        lda #CloudColor
         sta COLUPF
         sta WSYNC               ; end of line 15
-; ---- Sky (07): lines 16-63. Time of day, sun, horizon; the obstacle sprite is
-; repositioned behind the horizon. Per-frame scenery maths runs here, not in
+; ---- Sky (07): lines 16-63. Time of day, clouds, sun, grass; the obstacle sprite
+; is repositioned behind the grass. Per-frame scenery maths runs here, not in
 ; VBLANK or overscan.
         ldx #0                  ; line 16: 0 day, 1 afternoon, 2 dusk, 3 twilight
         lda TimeLeft            ; BCD keeps the order: >45, >30, >15 s (D01-51/52)
@@ -372,18 +379,26 @@ SkyState:
         lda RoadPos
         clc
         adc WorldStep
+        cmp #RoadPeriod
+        bcc RoadKeep
+        sbc #RoadPeriod
+RoadKeep:
         sta RoadPos
 RoadStill:
-        lda RoadPos             ; one of 4 phases, 4 pixels apart
+        lda RoadPos             ; one of 5 phases, 4 pixels apart
         lsr
         lsr
-        and #3
+        cmp #5
+        bcc RoadPhase
+        sbc #5
+RoadPhase:
+        sta Temp                ; sidewalk joint phase of the first band
         tax
-        lda RoadPF0,x
+        lda DashPF0,x
         sta RoadPF
-        lda RoadPF1,x
+        lda DashPF1,x
         sta RoadPF+1
-        lda RoadPF2,x
+        lda DashPF2,x
         sta RoadPF+2
         sta WSYNC               ; end of line 18
         ldy #SunFirstLine
@@ -400,19 +415,21 @@ SunBlank:
         lda #0
 SunShow:
         sta WSYNC
-        sta GRP1
+        sta GRP1                ; 3
+        tya                     ; two clouds: PF2, repeated (pixels 48 and 128)
+        lsr
+        lsr
+        tax
+        lda CloudRows-5,x       ; 4-line rows, lines 20..51
+        sta PF2                 ; long before pixel 48
         iny
         cpy #HorizonTop
         bne SunLine
         sta WSYNC               ; end of line 51
-        lda #0                  ; line 52: skyline, upper part
+        lda #GrassColor         ; line 52: grass
+        sta COLUBK
+        lda #0
         sta GRP1
-        lda #$30
-        sta PF0
-        lda #$18
-        sta PF1
-        lda #$06
-        sta PF2
         sta WSYNC               ; end of line 52
         lda ScreenX             ; line 53: obstacle position, same cycles as SetHorizPos
         sec
@@ -437,23 +454,15 @@ ObsDivide:
         sta COLUP1
         sta WSYNC               ; end of line 54
         sta HMOVE               ; line 55
+        lda #GrassDark
+        sta COLUBK
         sta WSYNC               ; end of line 55
-        lda #$f0                ; line 56: skyline, lower part
-        sta PF0
-        lda #$bd
-        sta PF1
-        lda #$6f
-        sta PF2
-        sta WSYNC               ; end of line 56
+        lda #GrassColor         ; line 56
+        sta COLUBK
+        sta WSYNC
         sta WSYNC
         sta WSYNC
         sta WSYNC               ; end of line 59
-        lda #HorizonColor       ; line 60: solid kerb down to the street
-        sta COLUBK
-        lda #0
-        sta PF0
-        sta PF1
-        sta PF2
         ldy #SkyKernelStart
         jmp NextLine
         ALIGN 64
@@ -481,9 +490,9 @@ P1Ready:
         ldy Line
         cpy #64
         bne NextLine
-        lda #$0a
+        lda #LineColor          ; line 64: upper edge of the sidewalk
         sta COLUBK
-        jmp RoadTop             ; 07: upper lane, then the loop with obstacle and coin
+        jmp Sidewalk            ; 07: then the loop with obstacle and coin
 NextLine:
         iny
         sty Line
@@ -523,7 +532,7 @@ StreetNext:
         ENDIF
 ; ---- Bottom indicators (07, D07-09): lines 172-191, black band ----
 ; distance (4 digits) and time (2 digits, underlined), same 48-pixel kernel.
-        lda #RoadColor          ; lower lane (D07-10); the Ball is off here
+        lda #LaneColor          ; street dashes (D07-10); the Ball is off here
         sta COLUPF
         sta WSYNC               ; end of line 169
         lda #0                  ; line 170: no sprite reaches it
@@ -609,41 +618,63 @@ Divide:
         sta HMP0,x
         rts                     ; end of SetHorizPos
 
-; Street lines 65..91 hold only the skater (obstacle >= 98, coin >= 92), so a
-; call per line leaves room for the playfield writes of the upper lane.
-RoadTop:                        ; during line 64, Y = 64
-        lda #RoadColor
+; Lines 65..91 hold only the skater (obstacle >= 98, coin >= 92), which leaves
+; time for the sidewalk: gray with slanted joints that scroll with the world.
+Sidewalk:                       ; during line 64, Y = 64
+        lda #LineColor
         sta COLUPF
-RoadAbove:
+        lda #BandLines
+        sta LoopCount
         iny
-        jsr SkaterLine
-        cpy #RoadTopLine-1
-        bne RoadAbove
+        jsr SkaterLine          ; line 65
+        lda #WalkColor
+        sta COLUBK              ; before cycle 22
+WalkLine:                       ; lines 66..WalkEnd
         iny
-        jsr SkaterLine          ; line 86
-        lda RoadPF
-        sta PF0                 ; before cycle 22
-        lda RoadPF+1
-        sta PF1                 ; before cycle 28
-        lda RoadPF+2
-        sta PF2
-        iny
-        jsr SkaterLine          ; line 87
-        iny
-        jsr SkaterLine          ; line 88
+        lda (ColorPtr),y
+        tax
+        lda (PosePtr),y
+        sta WSYNC
+        sta GRP0                ; 3
+        stx COLUP0              ; 6
+        ldx Temp                ; 9
+        lda JointPF0,x
+        sta PF0                 ; 16 (17 at most), before 22
+        lda JointPF1,x
+        sta PF1                 ; 23 (24), before 28
+        lda JointPF2,x
+        sta PF2                 ; 30 (31), before 38
+        dec LoopCount
+        bne WalkSame
+        lda #BandLines          ; next band: 4 pixels to the left ("/")
+        sta LoopCount
+        inc Temp
+WalkSame:
+        cpy #WalkEnd
+        bne WalkLine
+        iny                     ; line 89: lower edge
+        lda (ColorPtr),y
+        tax
+        lda (PosePtr),y
+        sta WSYNC
+        sta GRP0                ; 3
+        stx COLUP0              ; 6
+        lda #LineColor
+        sta COLUBK              ; 11
         lda #0
-        sta PF0
-        sta PF1
-        sta PF2
+        sta PF0                 ; 16
+        sta PF1                 ; 19
+        sta PF2                 ; 22
+        iny
+        jsr SkaterLine          ; line 90: street
+        lda #StreetColor
+        sta COLUBK              ; before cycle 22
         ldx CoinType            ; coin colour by value from here down
         lda CoinColors,x
         sta COLUPF
-RoadBelow:
         iny
-        jsr SkaterLine
-        cpy #91
-        bne RoadBelow
-        jmp StreetNext          ; line 91: no time for anything else
+        jsr SkaterLine          ; line 91: no time for anything else
+        jmp StreetNext
 
 SkaterLine:                     ; prepares line Y, shows it, returns early in it
         lda (ColorPtr),y
@@ -874,11 +905,11 @@ ClipRight:
 CopyRows:
         lda ObstacleType
         bne RampRows
-        lda #$18
+        lda #$7e                ; ring like the original "(    )"
         sta Rows
-        lda #$7e
+        lda #$c3
         sta Rows+1
-        lda #$ff
+        lda #$81
         sta Rows+2
         jmp ShiftRows
 RampRows:
@@ -950,7 +981,7 @@ GraphicsReady:
 TopOffsets:
         .byte 22,10
 P1Colors:
-        .byte $00,$44
+        .byte $46,$44            ; hole, barricade: visible on the black street
 RampBitmap:
         .byte %00000111,%00001111,%00011111,%00111011,%01110011
         .byte %11100011,%11000011,%11000011,%11000000,%11000000
@@ -1664,13 +1695,23 @@ SunTops:                        ; index = seconds left / 4 (D07-12)
         .byte 47,45,43,41,39,37,35,33,31,29,27,25,23,22,21,20
 SunShape:
         .byte $18,$3c,$7e,$ff,$ff,$ff,$ff,$7e,$3c,$18
-; Dashes 8 px on, 8 px off; each phase moves them 4 px to the left.
-RoadPF0:
-        .byte $30,$90,$c0,$60
-RoadPF1:
-        .byte $cc,$99,$33,$66
-RoadPF2:
-        .byte $33,$99,$cc,$66
+; Clouds: PF2 rows of 4 lines, lines 20..51 (static, D01-54).
+CloudRows:
+        .byte $00,$38,$7e,$ff,$fe,$00,$00,$00
+; Street dashes: 8 px on, 12 off. Phase p+1 is 4 px to the left of phase p.
+DashPF0:
+        .byte $30,$10,$80,$c0,$60
+DashPF1:
+        .byte $63,$c6,$8c,$18,$31
+DashPF2:
+        .byte $18,$8c,$c6,$63,$31
+; Sidewalk joints: 4 px every 20. Index = phase (0..4) + band (0..3).
+JointPF0:
+        .byte $10,$00,$80,$40,$20,$10,$00,$80
+JointPF1:
+        .byte $42,$84,$08,$10,$21,$42,$84,$08
+JointPF2:
+        .byte $08,$84,$42,$21,$10,$08,$84,$42
 LivesPF2:
         .byte $00,$01,$05,$15,$55,$55   ; blocks at pixels 48,56,64,72
 LivesPF0:
