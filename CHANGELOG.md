@@ -1,6 +1,7 @@
 # Changelog
 
 ## Etapa 07 (PR 2) — cenário
+- HUD 12 lines higher and a taller sky; pose/obstacle preparation moved from VBLANK to plain sky lines (D07-24).
 - Taller sky, half-height lower sidewalk, Update on its static lines, "UFA CHEGUEI!" on arrival (D07-22/23).
 - Smurfs-style HUD (score, shrinking distance bar, heads as lives); playfield 16 lines lower, lower sidewalk shown through the overscan, lane re-centred (D07-21).
 - HUD moved to the top (score, distance/time, lives), drifting clouds, dashes in the middle of the street, lower sidewalk, white fence instead of the barricade (D07-19/20).

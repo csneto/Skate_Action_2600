@@ -77,3 +77,13 @@ A suíte do step06 também passou no Stella 7.0c (194 verificações), depois da
 **Defeito encontrado e corrigido.** O laço de `SetHorizPos` passou a cruzar uma página e deslocou o placar 9 pixels. A rotina agora tem a mesma guarda `ERR` dos outros laços de posicionamento.
 
 **Verificação (Stella 7.0c, sem janela).** 21 casos herdados de vidas e reinício na variante de 1 pixel; 77 verificações dirigidas (barra, sol, rolagem, bordas, fins de partida, 262 linhas em janelas de 300 quadros com controle negativo, objetos sobre a faixa); chegada, aviso e reinício com 262 linhas; capturas inspecionadas. A pedido do proprietário, a bateria completa não foi executada.
+
+## Placar no topo e mais céu (D07-24)
+
+**ROM.** `step07`, 4096 bytes, SHA-256 `64a71bb2c725121650091498c45cb556c1ba222241756481301aef8bfa1cd459`. ROM e RAM livres praticamente iguais ao ajuste anterior (abaixo da reserva de ROM).
+
+**Auditoria.** VBLANK 72,2%, céu (`PrepareSky`) 18,0% e overscan 20,7% de margem. `audit-vblank.py` passou a ler `VBlankTime` e a medir a janela do céu.
+
+**Verificação (Stella 7.0c, sem janela).** 21 casos de vidas e reinício, 77 verificações dirigidas, chegada e reinício, sempre com 262 linhas; capturas inspecionadas. Bateria completa não executada, a pedido do proprietário.
+
+**Risco para TV de tubo.** O quadro continua com 262 linhas, mas a imagem agora começa 12 linhas antes e termina 20 depois das 192 tradicionais: placar e parte de baixo da rua podem ficar cortados. Sem teste em hardware.

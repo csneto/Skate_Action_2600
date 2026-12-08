@@ -65,8 +65,8 @@ PoseGap = 86                 ; rows 24..109 below a pose, 83 above it
 SunX = 96                    ; between the two clouds
 SunHm = $00                  ; SetHorizPos arithmetic for X=96: remainder -9
 SunHeight = 10
-SunFirstLine = 33
-HorizonTop = 82              ; sun is clipped here; grass starts (D07-22)
+SunFirstLine = 63
+HorizonTop = 94              ; sun is clipped here; grass starts (D07-24)
 CloudColor = $0e
 GrassColor = $c8
 GrassDark = $00              ; line 55: thin dark line that hides the HMOVE bar
@@ -79,7 +79,7 @@ BandLines = 6                ; height of each step of the slanted joint
 RoadPeriod = 40              ; RoadPos wraps here (two 20-px periods)
 DashTop = 128                ; middle of the street: dashes on game lines 128..130
 DashEnd = 131
-RoadLowLine = 170            ; lower sidewalk from game line 170 (screen line 200)
+RoadLowLine = 170            ; lower sidewalk from game line 170 (screen line 212)
 CloudFrames = 31             ; clouds move 4 px every 32 frames (mask)
 ; D07-22: the picture ends on screen line 199; Update runs on the 21 static
 ; sidewalk lines that remain (201..221 of 192 + 30).
@@ -87,6 +87,12 @@ OverscanTime = 25
 OverscanLines = 21           ; read by scripts/audit-vblank.py
 OverscanWrite = 35           ; latest cycle of the TIM64T write, same use
 MessageColor = $1e
+; D07-24: the picture starts 12 lines earlier. VBLANK is shorter, so the obstacle
+; and pose preparation moved to a block of 31 plain sky lines (28..58).
+VBlankTime = 29              ; was 43
+SkyTime = 37
+SkyLines = 31                ; read by scripts/audit-vblank.py
+SkyWrite = 24                ; latest cycle of the TIM64T write, same use
 
         SEG.U Vars
         ORG $80
@@ -215,7 +221,7 @@ Frame:
 FrameMeasured:
         lda #2
         sta VBLANK
-        lda #43
+        lda #VBlankTime
         sta WSYNC
         sta TIM64T
         jsr Prepare
@@ -462,15 +468,21 @@ HudDivide1:
         inx
 SkyState:
         sta WSYNC               ; end of line 27
-; ---- Sky (07): lines 28-93. Time of day, clouds, sun, grass; the obstacle sprite
+; ---- Sky (07): lines 28-105. Time of day, clouds, sun, grass; the obstacle sprite
 ; is repositioned behind the grass. Per-frame scenery maths runs here, not in
 ; VBLANK or overscan.
         lda SkyColors,x         ; line 28, in the horizontal blank
         sta COLUBK
         lda SunColors,x
         sta COLUP1
-        sta WSYNC               ; end of line 28
-        lda TimeLeft            ; line 29: seconds in binary / 4 = sun position 15..0
+        lda #SkyTime
+        sta TIM64T
+        jsr PrepareSky          ; lines 28..58 are plain sky
+WaitSky:
+        lda INTIM
+        bne WaitSky
+        sta WSYNC               ; end of line 58
+        lda TimeLeft            ; line 59: seconds in binary / 4 = sun position 15..0
         and #$f0
         lsr
         sta Temp                ; tens*8
@@ -485,15 +497,13 @@ SkyState:
         adc Temp
         lsr
         lsr
-        sta Temp
         asl
-        adc Temp                ; carry is clear: position <= 15
         eor #$ff
         clc
-        adc #81                 ; 80 - 3*position: 35 (high sun) .. 80
+        adc #94                 ; 93 - 2*position: 63 (high sun) .. 93
         sta SunTop
-        sta WSYNC               ; end of line 29
-        lda GameState           ; line 30; the road stops with the world
+        sta WSYNC               ; end of line 59
+        lda GameState           ; line 60; the road stops with the world
         bne RoadStill
         lda RoadPos
         clc
@@ -512,8 +522,8 @@ RoadStill:
         sbc #5
 RoadPhase:
         sta Temp                ; sidewalk joint phase of the first band
-        sta WSYNC               ; end of line 30
-        lda #0                  ; line 31: clouds drift left, 4 px at a time;
+        sta WSYNC               ; end of line 60
+        lda #0                  ; line 61: clouds drift left, 4 px at a time;
         sta LoopCount           ; one row per frame keeps this inside one line
         inc CloudTick
         lda CloudTick
@@ -533,7 +543,7 @@ CloudMove:                      ; rotate the 20-block ring one block to the left
         rol CloudPF+1,x
         ror CloudPF,x
 CloudStill:
-        sta WSYNC               ; end of line 31
+        sta WSYNC               ; end of line 61
         ldy #SunFirstLine
 SunLine:                        ; prepares line Y, shows it after WSYNC
         tya
@@ -561,7 +571,7 @@ SunShow:
         lsr
         lsr
         tax
-        lda CloudSel-8,x
+        lda CloudSel-15,x
         sta LoopCount
         cpy #HorizonTop
         bne SunLine
@@ -894,10 +904,8 @@ BuildDigits:
         sta Digit+10
         rts
 
-Prepare:
+PrepareSky:                     ; sky block (D07-24): pose, obstacle rows, HMP1
         jsr PrepareGame
-        ldx #Score              ; 06.5: score digit pointers (Font aligned to 128)
-        jsr BuildDigits
         ; HMP1 of the obstacle: same arithmetic as SetHorizPos
         lda ScreenX
         sec
@@ -910,6 +918,10 @@ HmDivide:
         asl
         asl
         sta HmP1
+        rts
+Prepare:                        ; VBLANK: score digits and coin
+        ldx #Score              ; 06.5: score digit pointers (Font aligned to 128)
+        jsr BuildDigits
         ; 06.6: coin. Bottom row at CoinY+23, like the skater's wheels.
         ldx CoinType
         lda CoinSizes,x
@@ -1822,8 +1834,8 @@ SunShape:
 CloudInit:                      ; PF0..PF2 of the narrow row, then of the wide row
         .byte $00,$01,$0f
         .byte $00,$03,$3f
-CloudSel:                       ; CloudPF offset by line/4, from line 32
-        .byte 0,0,0,0,3,6,6,0,0,0,0,0,0
+CloudSel:                       ; CloudPF offset by line/4, from line 60: clouds 68..79
+        .byte 0,0,3,6,6,0,0,0,0
 ; Street dashes: 8 px on, 12 off. Phase p+1 is 4 px to the left of phase p.
 DashPF0:
         .byte $30,$10,$80,$c0,$60

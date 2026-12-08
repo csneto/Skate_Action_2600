@@ -29,6 +29,7 @@ Aprovado pelo proprietário em 07/12/2026 ("ok pode continuar"), com as recomend
 | D07-21 | HUD no estilo Smurfs: placar, barra de distância (20 blocos de 50 unidades, diminui até a casa) e uma cabeça do skatista por vida; o tempo deixa de ter número (céu e sol indicam). O cenário de jogo desce 16 linhas, o céu ganha altura, a faixa fica nas linhas de jogo 128–130 e a calçada de baixo continua pelo overscan, com a imagem ligada até o VSYNC e juntas verticais. Revisa D07-09, D07-14 e D07-19. | Pedido do proprietário (08/12/2026) |
 | D07-22 | Rua e calçada de cima descem mais 14 linhas e o céu cresce; a calçada de baixo tem metade da altura. A rua termina na linha de tela 199, e o `Update` roda nas 21 linhas estáticas restantes (`TIM64T=25`). O primeiro quadro de uma partida nova usa um caminho curto com o mesmo resultado. Revisa D07-14 e D07-21. | Pedido do proprietário (08/12/2026) |
 | D07-23 | Ao fim da distância, o aviso "UFA CHEGUEI!" ocupa o lugar da barra e das vidas até FIRE ou RESET. Provisório, até a casa da Etapa 08. | Pedido do proprietário (08/12/2026) |
+| D07-24 | O HUD sobe 12 linhas e o céu cresce 12; calçadas e rua não mudam de posição. VBLANK passa a `TIM64T=29`, e a preparação do skatista e do obstáculo vai para um bloco de 31 linhas de céu liso (`PrepareSky`). O sol vai das linhas 63 a 93. | Pedido do proprietário (08/12/2026) |
 
 ## PRs
 

@@ -411,7 +411,22 @@ def main():
         cases = [(n, 0, p + coin_extra, None, None) for n, _, p, _, _ in cases]
         compose = lambda u, p, a0, a1: compose_hud(p)
     ok = True
-    ok &= window('VBLANK', VBLANK_TIMER, VBLANK_WRITE, [(n, compose(u, p, a0, a1)) for n, u, p, a0, a1 in cases])
+    ok &= window('VBLANK', sym.get('VBlankTime', VBLANK_TIMER), VBLANK_WRITE, [(n, compose(u, p, a0, a1)) for n, u, p, a0, a1 in cases])
+    # step07 (D07-24): pose and obstacle preparation runs in a block of sky lines.
+    if 'PrepareSky' in sym:
+        def sky(active, typ, ox):
+            best = 0
+            for prot in range(0, 91):
+                for pose in range(4):
+                    ram = bytearray(128)
+                    ram[v['Active']], ram[v['ObstacleType']] = active, typ
+                    ram[v['ObstacleX']], ram[v['Protection']], ram[v['CurrentPose']] = ox, prot, pose
+                    best = max(best, call(rom, sym['PrepareSky'], ram)[0])
+            return best
+        worst = max([sky(0, 0, 0)] + [sky(1, t, o) for t in (0, 1) for o in centre + right + left])
+        ok &= window('Sky', sym['SkyTime'], sym['SkyWrite'],
+                     [('PrepareSky worst case', sym['SkyWrite'] + 6 + worst + 4)],
+                     expected_lines=sym['SkyLines'])
     if overscan_logic:
         if 'OverscanTime' not in sym:
             raise SystemExit('OverscanTime symbol missing')
