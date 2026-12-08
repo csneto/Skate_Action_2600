@@ -82,3 +82,19 @@ Subetapa 06.0 (nenhuma ROM alterada):
 - Terceiro ajuste (08/12/2026, D07-21): HUD estilo Smurfs, cenário 16 linhas mais baixo e calçada até o fim da tela. ROM `1f98cf833823…`, 361 bytes livres (abaixo da reserva de 410; otimizar antes da moeda "$"). Aguardando o teste visual e a autorização para atualizar o PR 15.
 - Quarto ajuste (08/12/2026, D07-22/D07-23): céu maior, calçada de baixo pela metade e aviso "UFA CHEGUEI!". ROM `f50c731d0255…`, 237 bytes livres (abaixo da reserva de 410). O proprietário aprovou o cenário ("ficou bom") e o PR 15 foi atualizado; falta o teste visual deste último ajuste. Próximo: recuperar ROM e fazer a moeda "$" (PR 3).
 - Quinto ajuste (08/12/2026, D07-24): placar junto ao topo e céu maior. ROM `64a71bb2c725…`. PR 15 atualizado; falta o teste visual e a autorização de merge.
+
+## Retomada (08/12/2026) — onde continuar
+
+Vale esta seção; as anteriores são histórico.
+
+- O proprietário encerrou os trabalhos do PR 2 (cenário, D07-18 a D07-24) em 08/12/2026: PR #15, integrado à `main`. A Etapa 07 **continua aberta**.
+- ROM `step07`: 4096 bytes, SHA-256 `64a71bb2c725121650091498c45cb556c1ba222241756481301aef8bfa1cd459`. RAM 109 de 128 bytes.
+- Bateria completa no Stella 7.0c nesta ROM: 348 verificações aprovadas (188 herdadas na variante de 1 pixel).
+- Não começar sem o proprietário pedir.
+
+Pendências da Etapa 07, na ordem sugerida:
+1. Recuperar ROM: cerca de 240 bytes livres (130 no fim e o resto antes da fonte), abaixo da reserva de 10% (410).
+2. Moeda (P06-01): redonda ou em forma de "$", como no print do original (escolha do proprietário). A cor do Playfield é compartilhada com a moeda (Ball) na rua.
+3. Fechamento (PR 3): matriz C07, relatório final, atualização de `GAME_DESIGN.md`/matriz de requisitos com D07-18 a D07-24 e prompt da Etapa 08.
+
+Limitações registradas: imagem além das 192 linhas tradicionais (placar e parte de baixo podem ser cortados em TV de tubo); objetos sobre a faixa central repetem até duas linhas; calçada de baixo com juntas verticais; tecla RESET e hardware real não verificados.

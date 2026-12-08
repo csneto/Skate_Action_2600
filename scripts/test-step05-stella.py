@@ -161,6 +161,10 @@ def contact_cases():
             check(120,FallLeft=15,Active=1,Protection=0))
 
 
+# Barricade bitmap; step07 replaces it with its fence (D07-20).
+RAMP_PATTERNS = [0x07, 0x0f, 0x1f, 0x3b, 0x73, 0xe3, 0xc3, 0xc3, 0xc0, 0xc0, 0xc0, 0xc0]
+
+
 def ramp_cases():
     for y, hit in ((82, False), (83, True), (96, True), (97, False)):
         session(f"ramp-y{y}", fixture(y=y, o=106) +
@@ -181,7 +185,7 @@ def ramp_cases():
             check(13, PlayerZ=10) + check(22, PlayerZ=10) + check(23, PlayerZ=9) +
             check(34, PlayerZ=1) + check(35, JumpAge=34, PlayerZ=0, CurrentPose=0) +
             check(36, JumpAge=34))
-    patterns = [0x07, 0x0f, 0x1f, 0x3b, 0x73, 0xe3, 0xc3, 0xc3, 0xc0, 0xc0, 0xc0, 0xc0]
+    patterns = RAMP_PATTERNS
     for name, start, shift in (("center", 121, 0), ("right", 160, -7), ("left", 252, 5)):
         # With the logic in the overscan (step06), Prepare runs before the next
         # Update, so the rows for the poked state are read one frame later.

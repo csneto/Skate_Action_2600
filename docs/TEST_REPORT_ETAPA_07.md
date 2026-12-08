@@ -87,3 +87,7 @@ A suíte do step06 também passou no Stella 7.0c (194 verificações), depois da
 **Verificação (Stella 7.0c, sem janela).** 21 casos de vidas e reinício, 77 verificações dirigidas, chegada e reinício, sempre com 262 linhas; capturas inspecionadas. Bateria completa não executada, a pedido do proprietário.
 
 **Risco para TV de tubo.** O quadro continua com 262 linhas, mas a imagem agora começa 12 linhas antes e termina 20 depois das 192 tradicionais: placar e parte de baixo da rua podem ficar cortados. Sem teste em hardware.
+
+## Fechamento do PR 2 (08/12/2026)
+
+`python scripts/test-step07-stella.py` (Stella 7.0c, sem janela) na ROM `64a71bb2c725…`: **348 verificações aprovadas**, 188 delas herdadas na variante `FORCE_SLOW`. A primeira execução parou no caso herdado que compara o desenho do cavalete antigo; o teste passou a receber o desenho da cerca (D07-20). Nenhuma mudança de ROM.

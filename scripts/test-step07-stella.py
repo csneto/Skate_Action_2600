@@ -35,6 +35,7 @@ s6 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(s6)
 h = s6.h
 h.SCRATCH = 0xED
+h.RAMP_PATTERNS = [0xc0, 0xc0, 0xf0, 0xfc, 0xcf, 0xc3, 0xc3, 0xf3, 0xff, 0xcf, 0xc3, 0x03]  # D07-20
 
 START, session, fixture, check, at = h.START, h.session, h.fixture, h.check, h.at
 FIRE, RELEASE = "joy0Fire #0", "joy0Fire #1"
