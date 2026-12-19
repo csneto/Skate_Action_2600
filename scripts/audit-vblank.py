@@ -271,7 +271,8 @@ class Cpu:
                     target = (nxt + (opd - 256 if opd >= 128 else opd)) & 0xFFFF
                     self.cycles += 1 + (1 if (target & 0xFF00) != (nxt & 0xFF00) else 0)
                     nxt = target
-            elif m == 'JMP': nxt = opd
+            elif m == 'JMP':
+                nxt = opd if mode == 'abs' else self.rd(opd) | self.rd((opd & 0xFF00) | ((opd + 1) & 0xFF)) << 8
             elif m == 'JSR':
                 ret = (pc + 2) & 0xFFFF
                 self.ram[self.sp & 0x7F] = ret >> 8; self.sp = (self.sp - 1) & 0xFF
@@ -312,7 +313,7 @@ def main():
     cache = {}
     # Input-independent routines with a fixed loop (step06 InitGame clears the game
     # RAM) are timed exactly on the interpreter instead of by the loop-free analysis.
-    for name in ('InitGame',):
+    for name in ('InitGame', 'InitDay'):
         if name in sym:
             cache[sym[name]] = call(rom, sym[name], bytearray(128))[0]
             print(f"{name} (fixed loop, interpreted): {cache[sym[name]]} cycles")
@@ -408,7 +409,10 @@ def main():
         def horiz_at(p):
             return call(rom, sym['SetHorizPos'], bytearray(128), {'a': p, 'x': 0}, 1)[0] + 1 - LINE
         hud0, hud1 = horiz_at(sym['HudX']), horiz_at(sym['HudX'] + 8)
-        cases = [(n, 0, p + coin_extra, None, None) for n, _, p, _, _ in cases]
+        if 'PrepareScene' in sym:     # step08: coin and obstacle take turns on P1, never both
+            cases = [(n, 0, max(p, p_inactive + coin_extra), None, None) for n, _, p, _, _ in cases]
+        else:
+            cases = [(n, 0, p + coin_extra, None, None) for n, _, p, _, _ in cases]
         compose = lambda u, p, a0, a1: compose_hud(p)
     ok = True
     ok &= window('VBLANK', sym.get('VBlankTime', VBLANK_TIMER), VBLANK_WRITE, [(n, compose(u, p, a0, a1)) for n, u, p, a0, a1 in cases])
