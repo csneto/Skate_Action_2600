@@ -7,7 +7,7 @@ $expected = @{
     # Atualizado a cada subetapa da Etapa 06 (06.3: vidas, GAME OVER, RESET).
     step06 = '6dec2e46c3ec0d36ee3b862502dfdd58ec78b31005ebb9f1425f247111f89151'
     step07 = '30fa0e67e1bc34b8d6499aa92e6a5dcbad39a9c5cccff343dcd2f34ea0c5b076'
-    step08 = '0584ba6e377ac6749bcc492e255d5e8bc95ca31e284ed41b9b1b4c38785924b6'
+    step08 = 'e818a2573298c2c673b385784578f3e76b51ba1e65c994e61de981a5108b51d3'
 }
 foreach ($target in 'diagnostic','step03','step04','step05','step06','step07','step08') {
     $dir = if ($target -eq 'diagnostic') { 'build' } else { "build/$target" }

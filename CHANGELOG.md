@@ -5,6 +5,7 @@
 - ROM recovery with identical screenshots; 449 bytes free after the new features.
 - Clouds higher, next to the score, with four rows of detail; sun travels lines 75..93 (D08-05).
 - Fixed scenery shake from the cloud drift; difficulty now only from the shorter day (D08-06, replaces the gap/fence ramp); puffier five-row clouds (D08-07).
+- Clouds 6 lines lower; black, filled, flatter hole with the same collision box (D08-08/09).
 - `-Short` test build (200 units per day). Step08 suite: 517 checks on the first version.
 
 ## Etapa 07 — fechamento

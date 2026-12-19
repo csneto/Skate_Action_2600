@@ -75,7 +75,7 @@ BlankGap = 97                ; with Fall's 14 empty rows: 111 zeros (Blank)
 SunX = 96                    ; between the two clouds
 SunHm = $00                  ; SetHorizPos arithmetic for X=96: remainder -9
 SunHeight = 10
-SunFirstLine = 74           ; below the cloud band and the preparation block
+SunFirstLine = 80           ; below the cloud band and the preparation block
 HorizonTop = 94              ; sun is clipped here; grass starts (D07-24)
 CloudColor = $0e
 GrassColor = $c8
@@ -465,7 +465,12 @@ SkyState:
         sta COLUBK
         lda SunColors,x
         sta COLUP1
-        ldx #0                  ; 08: clouds on lines 29..43, 3 lines per row
+        ldx #6                  ; 08: a little plain sky above the clouds (D08-08)
+CloudSkip:
+        sta WSYNC
+        dex
+        bne CloudSkip           ; leaves X = 0
+                                ; clouds on lines 35..49, 3 lines per row
 CloudRow:
         sta WSYNC
         lda CloudPF,x
@@ -482,26 +487,25 @@ CloudRow:
         cpx #15
         bne CloudRow
         sta WSYNC
-        sta WSYNC               ; line 45: plain sky again
+        sta WSYNC               ; line 51: plain sky again
         lda #0
         sta PF0
         sta PF1
         sta PF2
         lda #SkyTime
         sta TIM64T
-        jsr PrepareSky          ; lines 45..69 are plain sky
+        jsr PrepareSky          ; lines 51..75 are plain sky
 WaitSky:
         lda INTIM
         bne WaitSky
         sta WSYNC               ; end of line 58
-        lda SunPos              ; line 70
+        lda SunPos              ; line 76
         lsr
         lsr
+        sec
+        sbc SunPos              ; -(position - position/4)
         clc
-        adc SunPos              ; 0..18
-        eor #$ff
-        clc
-        adc #94                 ; 93 - 1.25*position: 75 (high sun) .. 93
+        adc #93                 ; 81 (high sun) .. 93
         sta SunTop
         sta WSYNC               ; end of line 59
         lda GameState           ; line 60; the road stops with the world
@@ -998,23 +1002,21 @@ ClipRight:
         lda #152
         sta ScreenX
 CopyRows:
-        lda ObstacleType
-        bne RampRows
-        lda #$7e                ; ring like the original "(    )"
-        sta Rows
-        lda #$c3
-        sta Rows+1
-        lda #$81
-        sta Rows+2
-        lda #2
-        bne ShiftRows           ; always
-RampRows:
         ldy #11
+        lda ObstacleType
+        beq CopyHole
 CopyRamp:
         lda RampBitmap,y
         sta Rows,y
         dey
         bpl CopyRamp
+        bmi Copied              ; always
+CopyHole:
+        lda HoleBitmap,y
+        sta Rows,y
+        dey
+        bpl CopyHole
+Copied:
         lda #11
 ShiftRows:                      ; A = last row, X = columns outside the screen
         cpx #0
@@ -1038,30 +1040,19 @@ ShiftNext:
         dex
         bpl ShiftRow
 Shifted:
-        lda ObstacleType
-        bne GraphicsReady
-ExpandRows:
-Hole:
-        lda Rows+1
-        sta Rows+10
-        lda Rows
-        sta Rows+11
-        lda Rows+2
-        ldx #7
-HoleBody:
-        sta Rows+2,x
-        dex
-        bpl HoleBody
 GraphicsReady:
         rts
 TopOffsets:
         .byte 22,10
 P1Colors:
-        .byte $46,$0e            ; red hole, white fence
+        .byte $00,$0e            ; black hole, white fence
         .byte $1e,$ae            ; gold 40, cyan 100 coin
 RampBitmap:                     ; low white fence: two posts, two slanted rails (D07-20)
         .byte %11000000,%11000000,%11110000,%11111100,%11001111,%11000011
         .byte %11000011,%11110011,%11111111,%11001111,%11000011,%00000011
+HoleBitmap:                     ; flat filled ellipse, 8 lines inside the 12-line box (D08-09)
+        .byte %00000000,%00000000,%00111100,%01111110,%11111111,%11111111
+        .byte %11111111,%11111111,%01111110,%00111100,%00000000,%00000000
 CoinShape:                      ; "$", top row first (D07-26)
         .byte %00011000,%01111110,%11011000,%01111100
         .byte %00011110,%00011011,%01111110,%00011000

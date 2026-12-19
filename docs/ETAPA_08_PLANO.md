@@ -22,6 +22,8 @@ Aprovado pelo proprietário em 18/12/2026 ("faça o recomendado"), com as quatro
 | D08-05 | As nuvens sobem para junto do placar e ganham quatro linhas de blocos; o sol passa a descer da linha 75 à 93 (pedido do proprietário, 19/12/2026). |
 | D08-06 | Velocidade só pela posição horizontal; dificuldade só pelo tempo mais curto de cada dia. Revoga D08-02 e D08-03: intervalo de 32 px e metade cercas em todos os dias, como na Etapa 07 (pedido do proprietário, 19/12/2026). |
 | D08-07 | Nuvens fofas de cinco linhas de blocos com base recortada, inspiradas no desenho do original (revisa D08-05). |
+| D08-08 | Nuvens 6 linhas abaixo (linhas 35 a 49); o sol passa a ir da linha 81 à 93 (pedido do proprietário, 19/12/2026). |
+| D08-09 | Buraco preto, preenchido e achatado: elipse de 8 linhas dentro da caixa de colisão de 12, que não mudou (pedido do proprietário, 19/12/2026). |
 
 ## PRs
 

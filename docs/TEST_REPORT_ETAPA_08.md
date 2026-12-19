@@ -25,3 +25,9 @@ Testes rápidos, a pedido do proprietário: build, auditoria (céu 12,2%, oversc
 **Dificuldade.** Removidos o intervalo decrescente e a proporção crescente de cercas. A velocidade continua dependendo só da posição horizontal.
 
 ROM `0584ba6e377ac6749bcc492e255d5e8bc95ca31e284ed41b9b1b4c38785924b6`, `RomEnd=$FE39`, RAM até `$ED` (110 de 128 bytes). Testes rápidos: build, auditoria, casos de dia, fase da rua e sol, comparação da rua com o `step07` em 8 quadros (idêntica, feita antes do último retoque no desenho das nuvens) e capturas. A bateria completa não foi repetida.
+
+## Nuvens, buraco e tonalidade (19/12/2026, D08-08 e D08-09)
+
+**Tonalidade que muda.** Causa confirmada: a moeda e o obstáculo dividem o P1 e, quando os dois estão na tela, se alternam a cada quadro (D07-26). Cada um fica visível só metade do tempo e parece mais claro. Dois quadros seguidos no Stella mostram um só de cada vez; a cerca sozinha tem a mesma cor em três posições. Nenhuma correção aplicada: depende de decisão do proprietário.
+
+ROM `e818a2573298c2c673b385784578f3e76b51ba1e65c994e61de981a5108b51d3`. Testes rápidos: build, auditoria (céu 12,4%, overscan 13,8% de margem), 262 linhas, sol, casos de dia e de contato (variante de 1 pixel) e capturas. A bateria completa não foi repetida.
