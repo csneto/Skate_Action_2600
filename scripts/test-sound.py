@@ -31,13 +31,13 @@ class Recorder(cmp.Console):
 
 
 def run(frames, pokes, fire=(), reset=(), pokes_at=3):
-    """Returns per frame (AUDC0, AUDF0, AUDV0, AUDV1); index = frame number."""
+    """Returns per frame (AUDC0, AUDF0, AUDV0, AUDV1, AUDF1); index = frame number."""
     out = [None]
 
     def script(console, frame):
         if frame:
             r = console.audio
-            out.append((r.get(0x15, 0), r.get(0x17, 0), r.get(0x19, 0), r.get(0x1A, 0)))
+            out.append((r.get(0x15, 0), r.get(0x17, 0), r.get(0x19, 0), r.get(0x1A, 0), r.get(0x18, 0)))
         if frame == pokes_at:                    # past the title screen
             for name, value in {"GameState": 0, **pokes}.items():
                 base, _, offset = name.partition('+')
@@ -91,7 +91,14 @@ def pitch(length, mask, base):
 
 QUIET = {"CoinTrigger": 200}
 
-check("no event, no sound", (bursts(run(40, {})), bursts(run(40, {}), 3)), ([], []))
+check("no event, no effect", bursts(run(40, {})), [])
+# Start tune (D09-11): 15 notes of 4 frames in the first second of a new game.
+out = run(150, {})
+tune = bursts(out, 3)
+check("start tune: one second", [length for _, length in tune], [60])
+notes = [out[n][4] for n in range(tune[0][0], tune[0][0] + tune[0][1])]
+check("start tune: notes", notes[1::4], [29, 23, 19, 23, 22, 17, 14, 17, 19, 15, 12, 15, 14, 14, 14])
+check("no tune on later days", bursts(run(100, {"TimeLeft": 0x55}), 3), [])
 effect("jump", run(60, {}, fire=range(10, 14)), 12, 12, pitch(12, 0x0F, 0x10))
 coin = dict(CoinActive=1, CoinX=30, CoinY=96)
 effect("coin 40", run(50, dict(coin, CoinType=0)), 4, 14, pitch(14, 0x08, 0x04))

@@ -37,3 +37,7 @@
 **Bateria completa no Stella 7.0c.** 558 verificações aprovadas (190 herdadas na variante de 1 pixel por quadro). Os casos herdados de GAME OVER, ligar com RAM aleatória e reinício foram adaptados ao título. `test-sound.py`: 30 verificações. Auditoria: VBLANK 13,8%, overscan 6,6%. Capturas do título, do crédito e da chegada conferidas.
 
 **Não verificado.** RESET no Stella, hardware real, teste longo.
+
+## Ajustes do proprietário no PR 3 (D09-10 a D09-12)
+
+VOCE PERDEU! no GAME OVER, melodia de início no primeiro segundo e retirada do crédito. ROM `76620eaaf970493f4f12ab68ce106a0cc0147dc39deb32057bd9f8c045381291`, 39 bytes livres. Stella: 556 verificações (saiu o caso da barra com distância zero, que hoje é a tela de chegada). `test-sound.py`: 33 verificações. Margens iguais (VBLANK 13,8%, overscan 6,6%).

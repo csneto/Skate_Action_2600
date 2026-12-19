@@ -3,7 +3,7 @@
 ## Etapa 09 — abertura e som
 - New target `step09`. ROM space recovered with identical behaviour (PR 1).
 - Sound effects and a beep for each of the last five seconds; fixed the RESET switch, ignored since Stage 06 (PR 2).
-- Title screen SKATE ACTION with the CARLOS 2011 credit; GAME OVER returns to it (PR 3). 52 ROM bytes free.
+- Title screen SKATE ACTION; GAME OVER shows VOCE PERDEU! and returns to it; short original start tune (PR 3). 39 ROM bytes free.
 
 ## Etapa 08 (PR 1) — dias e dificuldade
 - New target `step08`: FIRE starts the next day after arrival (1 s lock, "DIA nn"), bonus 200 + 10 per second left, 60/55/50/45/40 s days, proportional sky and sun (D08-04).

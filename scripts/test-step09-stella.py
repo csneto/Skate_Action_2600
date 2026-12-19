@@ -93,9 +93,9 @@ def title_cases():
             check(42, GameState=0))
     pc = h.SYM["FrameMeasured"]
     session("title-timing", boot + [dict(frame=6, pc=pc, lines=262)] +
-            [at(150), dict(frame=156, pc=pc, lines=262, GameState=3),   # title, then credit
+            [at(150), dict(frame=156, pc=pc, lines=262, GameState=3),   # title
              at(306), dict(frame=312, pc=pc, lines=262, GameState=3)])
-    for name, state, frames in (("lock", 2, 0), ("day", 2, 70)):
+    for name, state, frames in (("lock", 2, 0), ("day", 2, 70), ("lost", 1, 0)):
         session(f"message-timing-{name}", START + h.poke(GameState=state, SecFrames=frames, CloudTick=64) +
                 [at(8), dict(frame=14, pc=pc, lines=262), at(40), dict(frame=46, pc=pc, lines=262)])
 
@@ -245,10 +245,8 @@ def hud_cases():
                                   ("bar-0999", (0x09, 0x99), (0xFF, 0xF0, 0xFF)),
                                   ("bar-0600", (0x06, 0x00), (0xFF, 0xF0, 0x00)),
                                   ("bar-0550", (0x05, 0x50), (0xFF, 0x70, 0x00)),
-                                  ("bar-0001", (0x00, 0x01), (0x01, 0x00, 0x00)),
-                                  ("bar-0000", (0x00, 0x00), (0x00, 0x00, 0x00))):
-        session(name, clocks(10, distance=distance) + bytes_at("Score", 0x12, 0x34, 0x56) +
-                h.poke(GameState=1) + check(3) +
+                                  ("bar-0001", (0x00, 0x01), (0x01, 0x00, 0x00))):   # 0 ends the day (message screen)
+        session(name, clocks(10, distance=distance) + bytes_at("Score", 0x12, 0x34, 0x56) + check(3) +
                 ["saveSnap", f"stepWhile {{pc != ${h.SYM['WaitVBlank']:04x}}}", {}])
         expect(name, 0, "Digit", masks[0], page, masks[1], page, masks[2])
         expect(name, 1, "Digit", *pointers((0x12, 0x34, 0x56)))
@@ -350,8 +348,8 @@ def day_cases():
 
 
 def title_screen_cases():
-    for name, symbol, tick in (("screen-title", "Title", 0), ("screen-credit", "Credit", 128)):
-        session(name, clocks(10, GameState=3) + h.poke(CloudTick=tick) +
+    for name, symbol, state in (("screen-title", "Title", 3), ("screen-lost", "Lost", 1)):
+        session(name, clocks(10, GameState=state) +
                 [f"stepWhile {{pc != ${h.SYM['MessageLine'] + 2:04x}}}", {}])
         data = h.ram_of((h.BASE / name / "state" / f"{h.ROM.stem}.st0").read_bytes())
         got = tuple(data[h.SYM["Digit"] - 128 + 2 * i] for i in range(6))

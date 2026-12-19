@@ -123,4 +123,4 @@ Vale esta seção. PRs #19 (dias, bônus, céu) e #20 (casa, montanhas, chegada)
 
 ## Etapa 09 — fechamento (19/12/2026)
 
-Vale esta seção. PRs #21 (espaço na ROM) e #22 (som e correção do RESET) integrados com autorização do proprietário. PR 3 (título e crédito) aguarda o teste visual e a autorização de merge. [Matriz C09](docs/ETAPA_09_MATRIZ.md), [relatório](docs/TEST_REPORT_ETAPA_09.md) e [prompt da Etapa 10](docs/PROMPT_ETAPA_10.md). ROM `step09` `9b6dcdf1983f…`, RAM 112/128, 52 bytes de ROM livres. Etapa 10 não iniciada.
+Vale esta seção. PRs #21 (espaço na ROM) e #22 (som e correção do RESET) integrados com autorização do proprietário. PR 3 (título e crédito) aguarda o teste visual e a autorização de merge. [Matriz C09](docs/ETAPA_09_MATRIZ.md), [relatório](docs/TEST_REPORT_ETAPA_09.md) e [prompt da Etapa 10](docs/PROMPT_ETAPA_10.md). ROM `step09` `76620eaaf970…`, RAM 112/128, 39 bytes de ROM livres. Etapa 10 não iniciada.

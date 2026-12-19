@@ -358,9 +358,8 @@ ClearAll:                       ; TIA and RAM; ends with SP=$ff
         txs
         pha
         bne ClearAll
-        lda #4                  ; 09: the alert channel always plays this tone
+        lda #4                  ; 09: the tone of the tune and of the time alert
         sta AUDC1
-        sta AUDF1
         lda #>Font
         ldx #10
 FontHigh:
@@ -435,8 +434,7 @@ WaitVBlank:
         sty LoopCount
         jsr DigitLoop           ; returns at the start of line 8
         lda GameState           ; line 8
-        cmp #2
-        bcc BarStart
+        beq BarStart
         jsr Arrived             ; lines 8..22: message instead of bar and heads
         jmp HudSprites
 BarStart:
@@ -777,12 +775,21 @@ SoundOn:
 SoundVol:
         sta AUDV0
         sta WSYNC               ; end of line 99
-        ldx #0                  ; alert: a beep as each of the last 5 s starts
+        ldx #0                  ; channel 1: start tune and time alert
         lda GameState
         bne AlertVol
         lda TimeLeft
         beq AlertVol
-        cmp #6                  ; BCD 1..5
+        cmp #$60                ; only the first second of day 1 has 60 s
+        bne AlertTime
+        lda SecFrames
+        lsr
+        lsr                     ; 15 notes, 4 frames each
+        tax
+        lda Tune,x
+        bne PlayTone            ; always
+AlertTime:
+        cmp #6                  ; BCD 1..5: a beep as each of them starts
         bcs AlertVol
         lda SecFrames
         cmp #AlertFrames
@@ -790,6 +797,9 @@ SoundVol:
         lda Sound
         cmp #CrashSound-20      ; crash and GAME OVER silence the alert
         bcs AlertVol
+        lda #4
+PlayTone:
+        sta AUDF1
         ldx #SoundVolume
 AlertVol:
         stx AUDV1
@@ -1267,21 +1277,12 @@ PosePages:
 ; New game: shared by Reset, the RESET switch and the FIRE restart after GAME
 ; OVER (D06-14). Falls into InitDay.
 InitGame:
-        lda #0
-        sta Score
-        sta Score+1
-        sta Score+2
-        sta NextLife
-        lda #LifeStep            ; first extra life at 2000 points
-        sta NextLife+1
-        lda #StartLives
-        sta Lives
-        lda #$a7        ; seed para LFSR
-        sta Seed
-        lda #CoinSeedStart
-        sta CoinSeed
-        lda #1
-        sta Day
+        ldx #8
+NewGameLoop:
+        lda NewGameValues,x
+        sta Day,x
+        dex
+        bpl NewGameLoop
 ; Start of a day. Score, lives, day and both LFSRs stay. FIRE and RESET are
 ; treated as held, so the press that starts neither jumps nor restarts again
 ; (TC12, TC13).
@@ -2027,6 +2028,13 @@ LowBits:
 HighBits:
         .byte $00,$80,$c0,$e0,$f0,$f8,$fc,$fe,$ff
 ; Score font: 10 digits x 8 bytes, row 0 = bottom, row 7 unused (06.5).
+NewGameValues:                  ; in RAM order, from Day
+        .byte 1                  ; Day
+        .byte StartLives
+        .byte 0,0,0              ; Score
+        .byte 0,LifeStep         ; NextLife: first extra life at 2000 points
+        .byte $a7                ; Seed
+        .byte CoinSeedStart
 ; 09: the three texts fill the space before the font, in its page.
         IF . > $fc02
           ERR                   ; code grew into the texts: move tables after the poses
@@ -2046,13 +2054,13 @@ Title:                          ; D09-01
         .byte %10100110,%10101000,%10101000,%11101000,%10101000,%10101000,%01000110   ; AC
         .byte %01001110,%01000100,%01000100,%01000100,%01000100,%01000100,%11101110   ; TI
         .byte %01001010,%10101010,%10101110,%10101110,%10101110,%10101110,%01001010   ; ON
-Credit:                         ; D09-02
-        .byte %01101010,%10001010,%10001010,%10001110,%10001010,%10001010,%01100100   ; CA
-        .byte %10101110,%10101000,%11001000,%11001000,%10101000,%10101000,%11001000   ; RL
-        .byte %01001100,%10100010,%10100010,%10100100,%10101000,%10101000,%01000110   ; OS
-        .byte %00000000,%00000000,%00000000,%00000000,%00000000,%00000000,%00000000   ;   
-        .byte %11100100,%10001010,%10001010,%01001010,%00101010,%00101010,%11000100   ; 20
-        .byte %11101110,%01000100,%01000100,%01000100,%01000100,%11001100,%01000100   ; 11
+Lost:                           ; D09-10, same 3x7 letters
+        .byte %01000100,%10101010,%10101010,%10101010,%10101010,%10101010,%10100100   ; VO
+        .byte %01101110,%10001000,%10001000,%10001100,%10001000,%10001000,%01101110   ; CE
+        .byte %00001000,%00001000,%00001000,%00001100,%00001010,%00001010,%00001100   ;  P
+        .byte %11101010,%10001010,%10001100,%11001100,%10001010,%10001010,%11101100   ; ER
+        .byte %11001110,%10101000,%10101000,%10101100,%10101000,%10101000,%11001110   ; DE
+        .byte %11100100,%10100000,%10100100,%10100100,%10100100,%10100100,%10100100   ; U!
         ALIGN 128
 Font:
         .byte %00111000,%01000100,%01100100,%01010100,%01001100,%01000100,%00111000,%00000000   ; 0
@@ -2111,19 +2119,18 @@ Fall:
         .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,60,60,126,126,120,120,239,239,66,66
         ds PoseGap,0
 Blank = JumpEnd-61              ; blink: rows 61..171 read 111 zeros
-; "UFA CHEGUEI!" (D07-23), and since 09 the title and the credit, with the
+; "UFA CHEGUEI!" (D07-23), and since 09 the title and "VOCE PERDEU!", with the
 ; 48-pixel kernel: two 3x7 letters per sprite, 7 bytes each. The three texts sit
 ; in the font page, so only the low bytes of the digit pointers change.
 ; Called on line 8 of the HUD; returns after the end of line 22.
 Arrived:
+        ldx #<Title
         lda GameState
         cmp #2
         beq ArrivedScreen
-        ldx #<Title              ; D09-01/02: title and credit, 128 frames each
-        lda CloudTick
-        bpl ShowMessage
-        ldx #<Credit
-        bne ShowMessage          ; always
+        bcs ShowMessage          ; 3: title (D09-01)
+        ldx #<Lost               ; 1: GAME OVER, by lives or nightfall (D09-10)
+        bcc ShowMessage          ; always
 ArrivedScreen:
         ldx #<Message
         lda SecFrames            ; line 8: the message alone during the FIRE lock
@@ -2209,6 +2216,8 @@ SoundMask:
         .byte $0f,$08,$04,$06,$18,$00,$18
 SoundPitch:
         .byte $10,$04,$02,$06,$03,$08,$1f
+Tune:                           ; original arpeggios (AUDF, smaller is higher)
+        .byte 29,23,19,23, 22,17,14,17, 19,15,12,15, 14,14,14
 ; 08: small tables kept here so Font stays on its earlier boundary.
 ; Skater head, bottom row first: neck, face, nose, face, brim, hat.
 HeadShape:
