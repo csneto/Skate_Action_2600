@@ -7,7 +7,8 @@ param(
     [switch]$Step06,
     [switch]$Step07,
     [switch]$Step08,
-    [switch]$Short,      # with -Step08: rebuilds and runs the 200-unit test ROM
+    [switch]$Step09,
+    [switch]$Short,      # with -Step08/-Step09: rebuilds and runs the 200-unit test ROM
     [string]$StellaPath = $env:STELLA_PATH
 )
 $ErrorActionPreference = 'Stop'
@@ -21,8 +22,11 @@ if ($Step06) { $romRelativePath = 'build\step06\step06.bin' }
 if ($Step07) { $romRelativePath = 'build\step07\step07.bin' }
 if ($Step08) { $romRelativePath = 'build\step08\step08.bin' }
 if ($Step08 -and $Short) { $romRelativePath = 'build\step08\short\step08.bin' }
+if ($Step09) { $romRelativePath = 'build\step09\step09.bin' }
+if ($Step09 -and $Short) { $romRelativePath = 'build\step09\short\step09.bin' }
 $rom = Join-Path $root $romRelativePath
 if ($Step08) { & (Join-Path $root 'scripts\build.ps1') -Target step08 -Short:$Short }
+if ($Step09) { & (Join-Path $root 'scripts\build.ps1') -Target step09 -Short:$Short }
 if (-not (Test-Path -LiteralPath $rom)) {
     if ($Step07) { & (Join-Path $root 'scripts\build.ps1') -Target step07 }
     elseif ($Step06) { & (Join-Path $root 'scripts\build.ps1') -Target step06 }
