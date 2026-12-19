@@ -21,6 +21,8 @@ Precedence: explicit subsequent owner decisions > accepted current stage reports
 - Use 300 consecutive frames per directed timing scenario for current incremental acceptance, with stepWhile and negative control; final MVP stability target remains 10,000 frames per scenario and 30 minutes continuous (subject to original archive reconciliation). Keep 16 bytes stack reserved and seek ~10% ROM/CPU headroom. Distinguish kernel from full VBLANK budget.
 - No credentials, tools, generated build directories, or executable originals committed by default. Historical originals may be archived separately once accessible and checked. Keep repo private.
 
+- Test scope (owner request, 2026-12-18): during intermediate work and PRs run only a few quick, basic checks (build, hashes, audit and a few directed cases); leave the complete battery for the final version. This overrides the per-PR full runs described above.
+
 ## Reproducible commands (Windows PowerShell from repository root)
 ```powershell
 git status --short
