@@ -59,12 +59,10 @@ jobs:
           python scripts/audit-vblank.py build/step09/step09.bin build/step09/step09.sym | Tee-Object -FilePath build/step09/audit-vblank.txt
           if ($LASTEXITCODE -ne 0) { throw 'audit-vblank falhou' }
           if (-not (Select-String -Path build/step09/audit-vblank.txt -Pattern '^RESULT: PASS' -Quiet)) { throw 'VBLANK excede o limite' }
-      - name: Compare step09 with step08 frame by frame
+      - name: Check step09 sound registers
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          python scripts/compare-roms.py build/step08/step08.bin build/step09/step09.bin build/step09/step09.sym --no-reset
-          if ($LASTEXITCODE -ne 0) { throw 'compare-roms falhou' }
           python scripts/test-sound.py
           if ($LASTEXITCODE -ne 0) { throw 'test-sound falhou' }
       - name: Upload build evidence

@@ -44,9 +44,8 @@ JumpSound = 1*32+12
 CoinSound = 2*32+14             ; 40 points
 SpecialSound = 3*32+20          ; 100 points
 LifeSound = 4*32+31
-ArriveSound = 5*32+31
-CrashSound = 6*32+20            ; this one and above also mute the alert
-OverSound = 7*32+31
+CrashSound = 5*32+20            ; this one and above also mute the alert
+OverSound = 6*32+31
 SoundVolume = 8
 AlertFrames = 8                 ; one beep a second, last 5 seconds (D01-59)
 StartLives = 3               ; D01-35
@@ -103,7 +102,6 @@ HouseDoor = 12               ; skater and house centres meet (D08-14)
 HouseSize = 7                ; NUSIZ0: quad width, 32 pixels
 CloudColor = $0e
 GrassColor = $c8
-GrassDark = $00              ; line 55: thin dark line that hides the HMOVE bar
 LineColor = $0e              ; sidewalk edges and joints
 WalkColor = $06
 StreetColor = $0a             ; light gray asphalt (D07-25)
@@ -163,7 +161,7 @@ Rows ds 12
 Line ds 1
 NextP1 ds 1
 P0Top ds 1
-GameState ds 1               ; 0 playing, 1 GAME OVER, 2 arrived (07, D07-15)
+GameState ds 1               ; 0 playing, 1 GAME OVER, 2 arrived, 3 title (09)
 ResetHeld ds 1               ; 06.3: RESET switch level of the previous update
 Facing ds 1                  ; 06.5: skater REFP0 value (P0 is shared with the score)
 CoinActive ds 1              ; 06.6: one coin at a time (D06-05)
@@ -358,9 +356,8 @@ ClearAll:                       ; TIA and RAM; ends with SP=$ff
         txs
         pha
         bne ClearAll
-        lda #4                  ; 09: the alert channel always plays this tone
+        lda #4                  ; 09: the tone of the tune and of the time alert
         sta AUDC1
-        sta AUDF1
         lda #>Font
         ldx #10
 FontHigh:
@@ -374,7 +371,7 @@ InitClouds:
         sta CloudPF,x
         dex
         bpl InitClouds
-        jsr InitGame            ; 06.3: same initial state as RESET and FIRE restart
+        jsr ToTitle             ; 09: title screen over the first scene (D09-01)
         jsr Update              ; 06.2: logic for the first frame before its render
 Frame:
         lda #2
@@ -435,8 +432,7 @@ WaitVBlank:
         sty LoopCount
         jsr DigitLoop           ; returns at the start of line 8
         lda GameState           ; line 8
-        cmp #2
-        bne BarStart
+        beq BarStart
         jsr Arrived             ; lines 8..22: message instead of bar and heads
         jmp HudSprites
 BarStart:
@@ -714,20 +710,19 @@ MountRow:                       ; lines 76..93: mountains (PF), house (P0), sun 
         lda P1Colors,x
         sta COLUP1
         sta WSYNC               ; end of line 94
-        lda ScreenX             ; line 95: obstacle position, same cycles as SetHorizPos
+        lda ScreenX             ; line 95: obstacle position, X+8 (late HMOVE)
         sec
+        adc #8
 ObsDivide:
         sbc #15
         bcs ObsDivide
-        eor #7
-        asl
-        asl
-        asl
-        asl
+        cmp ($80,x)             ; 8 cycles in 3 bytes (reads only): RESP1 as
+        nop                     ; late as SetHorizPos minus 2
         sta.w RESP1             ; at most cycle 73 (ScreenX = 152)
         sta WSYNC               ; end of line 95
         lda PlayerX             ; line 96: P0 back to the skater, same timing
         sec
+        adc #5                  ; 09: X+5, and RESP0 one cycle later than before
 SkaterDivide:
         sbc #15
         bcs SkaterDivide
@@ -736,7 +731,7 @@ SkaterDivide:
         asl
         asl
         asl
-        sta.w RESP0
+        sta RESP0
         sta HMP0
         sta WSYNC               ; end of line 96
         IF >ObsDivide != >(ObsDivide+4)
@@ -745,13 +740,15 @@ SkaterDivide:
         IF >SkaterDivide != >(SkaterDivide+4)
           ERR
         ENDIF
-        sta HMOVE               ; line 97
-        lda #GrassDark
-        sta COLUBK
-        sta WSYNC               ; end of line 97
-        lda #GrassColor         ; line 98
-        sta COLUBK
+        ldx #14                 ; line 97: HMOVE on cycle 74, so no black comb
+LateHmove:                      ; appears and lines 97/98 stay grass
+        dex
+        bne LateHmove           ; 71 cycles
+        sta HMOVE               ; write on cycle 74
         sta WSYNC               ; end of line 98
+        IF >LateHmove != >*
+          ERR
+        ENDIF
 ; 09: sound, one channel per line (99 and 100); each half is under 70 cycles.
         lda Sound
         and #$1f                ; frames left
@@ -777,12 +774,31 @@ SoundOn:
 SoundVol:
         sta AUDV0
         sta WSYNC               ; end of line 99
-        ldx #0                  ; alert: a beep as each of the last 5 s starts
+        ldx #0                  ; channel 1: the two tunes and the time alert
         lda GameState
-        bne AlertVol
+        beq InPlay
+        lsr
+        bcs AlertVol            ; 1: GAME OVER and 3: title are silent
+        lda SecFrames           ; arrived: fast tune in the 1 s FIRE lock
+        lsr
+        lsr                     ; 0..15, the last entry is silence
+        bpl Note                ; always
+InPlay:
         lda TimeLeft
+        cmp #$60                ; only the first second of day 1 has 60 s
+        bne AlertTime
+        lda SecFrames
+        lsr
+        lsr
+        lsr                     ; 8 notes, 8 frames each
+        ora #16                 ; StartTune follows Tune
+Note:
+        tay                     ; X stays 0: the silent entry mutes
+        lda Tune,y
         beq AlertVol
-        cmp #6                  ; BCD 1..5
+        bne PlayTone            ; always
+AlertTime:
+        cmp #6                  ; BCD 1..5: a beep as each of them starts
         bcs AlertVol
         lda SecFrames
         cmp #AlertFrames
@@ -790,6 +806,9 @@ SoundVol:
         lda Sound
         cmp #CrashSound-20      ; crash and GAME OVER silence the alert
         bcs AlertVol
+        lda #4
+PlayTone:
+        sta AUDF1
         ldx #SoundVolume
 AlertVol:
         stx AUDV1
@@ -950,6 +969,7 @@ PrepareScene:                   ; VBLANK: pose, P1 rows, HMP1 and scenery state
         ; HMP1 of the obstacle: same arithmetic as SetHorizPos
         lda ScreenX
         sec
+        adc #8                  ; 09: A = X+9, carry clear: divides X+8 (late HMOVE)
 HmDivide:
         sbc #15
         bcs HmDivide
@@ -1267,21 +1287,12 @@ PosePages:
 ; New game: shared by Reset, the RESET switch and the FIRE restart after GAME
 ; OVER (D06-14). Falls into InitDay.
 InitGame:
-        lda #0
-        sta Score
-        sta Score+1
-        sta Score+2
-        sta NextLife
-        lda #LifeStep            ; first extra life at 2000 points
-        sta NextLife+1
-        lda #StartLives
-        sta Lives
-        lda #$a7        ; seed para LFSR
-        sta Seed
-        lda #CoinSeedStart
-        sta CoinSeed
-        lda #1
-        sta Day
+        ldx #8
+NewGameLoop:
+        lda NewGameValues,x
+        sta Day,x
+        dex
+        bpl NewGameLoop
 ; Start of a day. Score, lives, day and both LFSRs stay. FIRE and RESET are
 ; treated as held, so the press that starts neither jumps nor restarts again
 ; (TC12, TC13).
@@ -1354,6 +1365,14 @@ Restart:
         lda GameState
         cmp #2
         beq NextDay
+        cmp #1
+        bne NewGame
+ToTitle:                         ; after GAME OVER and at power on
+        jsr InitGame             ; FIRE stays "held": only a new press starts
+        lda #3
+        sta GameState
+        rts
+NewGame:                         ; from the title
         jsr InitGame             ; clears FireEdge; FIRE stays held
         jmp FreshStep
 NextDay:
@@ -1841,9 +1860,11 @@ CheckTime:
         lda #1                   ; nightfall: GAME OVER (D01-43)
 EndRun:
         sta GameState
-        tax
-        lda EndSounds-1,x
-        jsr PlaySound
+        lsr                      ; 1: GAME OVER (carry); 2: arrived, tune only
+        bcc Arrival
+        lda #OverSound
+        sta Sound
+Arrival:
         lda #0
         sta Protection           ; never freeze on a blinked-out frame
 EndDone:
@@ -1932,18 +1953,8 @@ PlaySound:                      ; A = effect*32 + frames; keeps X and Y
         sta Sound
 KeepSound:
         rts
-EndSounds:                      ; by GameState: 1 GAME OVER, 2 arrived
-        .byte OverSound,ArriveSound
 CoinSounds:
         .byte CoinSound,SpecialSound
-; By effect: jump, coin, special coin, extra life, arrival, crash, GAME OVER.
-; AUDF = (frames left & mask) ^ pitch (a larger AUDF is a lower note).
-SoundTone:
-        .byte 12,4,4,4,4,8,6
-SoundMask:
-        .byte $0f,$08,$04,$06,$18,$00,$18
-SoundPitch:
-        .byte $10,$04,$02,$06,$03,$08,$1f
 Heights:
         .byte 0,0,0,3,3,3,8,8,8,9,9,9,10,10,10
         .byte 10,10,10,10,10,10,10,9,9,9,8,8,8,3,3,3,1,1,1,0
@@ -2027,6 +2038,32 @@ LowBits:
 HighBits:
         .byte $00,$80,$c0,$e0,$f0,$f8,$fc,$fe,$ff
 ; Score font: 10 digits x 8 bytes, row 0 = bottom, row 7 unused (06.5).
+; 09: the three texts fill the space before the font, in its page.
+        IF . > $fc02
+          ERR                   ; code grew into the texts: move tables after the poses
+        ENDIF
+        ORG $fc02,0
+Message:                        ; bottom row first, 7 bytes per sprite
+        .byte %11101000,%10101000,%10101000,%10101100,%10101000,%10101000,%10101110   ; UF
+        .byte %10100000,%10100000,%10100000,%11100000,%10100000,%10100000,%01000000   ; A 
+        .byte %01101010,%10001010,%10001010,%10001110,%10001010,%10001010,%01101010   ; CH
+        .byte %11100110,%10001010,%10001010,%11001010,%10001000,%10001000,%11100110   ; EG
+        .byte %11101110,%10101000,%10101000,%10101100,%10101000,%10101000,%10101110   ; UE
+        .byte %11100100,%01000000,%01000100,%01000100,%01000100,%01000100,%11100100   ; I!
+Title:                          ; D09-01
+        .byte %11001010,%00101010,%00101100,%01001000,%10001100,%10001010,%01101010   ; SK
+        .byte %10100100,%10100100,%10100100,%11100100,%10100100,%10100100,%01001110   ; AT
+        .byte %11100000,%10000000,%10000000,%11000000,%10000000,%10000000,%11100000   ; E 
+        .byte %10100110,%10101000,%10101000,%11101000,%10101000,%10101000,%01000110   ; AC
+        .byte %01001110,%01000100,%01000100,%01000100,%01000100,%01000100,%11101110   ; TI
+        .byte %01001010,%10101010,%10101110,%10101110,%10101110,%10101110,%01001010   ; ON
+Lost:                           ; D09-10, same 3x7 letters
+        .byte %01000100,%10101010,%10101010,%10101010,%10101010,%10101010,%10100100   ; VO
+        .byte %01101110,%10001000,%10001000,%10001100,%10001000,%10001000,%01101110   ; CE
+        .byte %00001000,%00001000,%00001000,%00001100,%00001010,%00001010,%00001100   ;  P
+        .byte %11101010,%10001010,%10001100,%11001100,%10001010,%10001010,%11101100   ; ER
+        .byte %11001110,%10101000,%10101000,%10101100,%10101000,%10101000,%11001110   ; DE
+        .byte %11100100,%10100000,%10100100,%10100100,%10100100,%10100100,%10100100   ; U!
         ALIGN 128
 Font:
         .byte %00111000,%01000100,%01100100,%01010100,%01001100,%01000100,%00111000,%00000000   ; 0
@@ -2041,6 +2078,9 @@ Font:
         .byte %00110000,%00001000,%00000100,%00111100,%01000100,%01000100,%00111000,%00000000   ; 9
         IF >Font != >(Font+79)
           ERR
+        ENDIF
+        IF >Message != >Font
+          ERR                   ; ShowMessage keeps the font's high byte
         ENDIF
 
 GlyphD:                         ; same page as Font, bottom row first
@@ -2082,16 +2122,27 @@ Fall:
         .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,60,60,126,126,120,120,239,239,66,66
         ds PoseGap,0
 Blank = JumpEnd-61              ; blink: rows 61..171 read 111 zeros
-; "UFA CHEGUEI!" (D07-23) with the 48-pixel kernel: two 3x7 letters per sprite.
+; "UFA CHEGUEI!" (D07-23), and since 09 the title and "VOCE PERDEU!", with the
+; 48-pixel kernel: two 3x7 letters per sprite, 7 bytes each. The three texts sit
+; in the font page, so only the low bytes of the digit pointers change.
 ; Called on line 8 of the HUD; returns after the end of line 22.
 Arrived:
-        lda SecFrames           ; line 8: the message alone during the FIRE lock
+        ldx #<Title
+        lda GameState
+        cmp #2
+        beq ArrivedScreen
+        bcs ShowMessage          ; 3: title (D09-01)
+        ldx #<Lost               ; 1: GAME OVER, by lives or nightfall (D09-10)
+        bcc ShowMessage          ; always
+ArrivedScreen:
+        ldx #<Message
+        lda SecFrames            ; line 8: the message alone during the FIRE lock
         cmp #SecondFrames
         bcc ShowMessage
-        lda CloudTick           ; then 64 frames each
+        lda CloudTick            ; then 64 frames each
         and #64
         beq ShowMessage
-        sta WSYNC               ; end of line 8
+        sta WSYNC                ; end of line 8
         lda #<GlyphD
         sta Digit
         lda #<GlyphI
@@ -2113,20 +2164,20 @@ Arrived:
         ora #<Font
         sta Digit+10
         jmp MessageLine
-ShowMessage:
-        lda #>Message
-        jsr MessagePage
-        lda #<Message
+ShowMessage:                     ; X = low byte of the first of six letter pairs
+        sta WSYNC                ; end of line 8
+        txa
+        clc
         sta Digit
-        lda #<Message+8
+        adc #7
         sta Digit+2
-        lda #<Message+16
+        adc #7
         sta Digit+4
-        lda #<Message+24
+        adc #7
         sta Digit+6
-        lda #<Message+32
+        adc #7
         sta Digit+8
-        lda #<Message+40
+        adc #7
         sta Digit+10
 MessageLine:
         sta WSYNC               ; end of line 9
@@ -2136,21 +2187,11 @@ MessageLine:
         ldy #6
         sty LoopCount
         jsr DigitLoop           ; text on lines 11..17, returns on line 18
-        lda #>Font              ; the other HUD digits use the font page
-        jsr MessagePage         ; spills into line 19
-        ldy #4
+        ldy #5
 MessageWait:
-        sta WSYNC               ; ends lines 19..22
+        sta WSYNC               ; ends lines 18..22
         dey
         bne MessageWait
-        rts
-MessagePage:                    ; high bytes of the six digit pointers
-        ldx #10
-MessagePageLoop:
-        sta Digit+1,x
-        dex
-        dex
-        bpl MessagePageLoop
         rts
 SetHorizPos:
         sta WSYNC
@@ -2170,16 +2211,25 @@ Divide:
         IF >Divide != >(Divide+4)
           ERR                   ; a crossing would move the score by 9 pixels
         ENDIF
-Message:                        ; bottom row first, 8 bytes per sprite
-        .byte %11101000,%10101000,%10101000,%10101100,%10101000,%10101000,%10101110,0   ; UF
-        .byte %10100000,%10100000,%10100000,%11100000,%10100000,%10100000,%01000000,0   ; A 
-        .byte %01101010,%10001010,%10001010,%10001110,%10001010,%10001010,%01101010,0   ; CH
-        .byte %11100110,%10001010,%10001010,%11001010,%10001000,%10001000,%11100110,0   ; EG
-        .byte %11101110,%10101000,%10101000,%10101100,%10101000,%10101000,%10101110,0   ; UE
-        .byte %11100100,%01000000,%01000100,%01000100,%01000100,%01000100,%11100100,0   ; I!
-        IF >Message != >(Message+47)
-          ERR
-        ENDIF
+; By effect: jump, coin, special coin, extra life, crash, GAME OVER.
+; AUDF = (frames left & mask) ^ pitch (a larger AUDF is a lower note).
+SoundTone:
+        .byte 12,4,4,4,8,6
+SoundMask:
+        .byte $0f,$08,$04,$06,$00,$18
+SoundPitch:
+        .byte $10,$04,$02,$06,$08,$1f
+Tune:                           ; arrival: original arpeggios (AUDF, smaller is higher)
+        .byte 29,23,19,23, 22,17,14,17, 19,15,12,15, 14,14,14, 0
+StartTune:                      ; 09: slower, cheerful, original
+        .byte 19,23,19,14, 17,22,19,19
+NewGameValues:                  ; in RAM order, from Day
+        .byte 1                  ; Day
+        .byte StartLives
+        .byte 0,0,0              ; Score
+        .byte 0,LifeStep         ; NextLife: first extra life at 2000 points
+        .byte $a7                ; Seed
+        .byte CoinSeedStart
 ; 08: small tables kept here so Font stays on its earlier boundary.
 ; Skater head, bottom row first: neck, face, nose, face, brim, hat.
 HeadShape:

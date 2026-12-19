@@ -13,8 +13,13 @@ Aprovado pelo proprietário em 19/12/2026, com o título "SKATE ACTION" (nome do
 | D09-05 | Efeitos: salto, moeda comum, moeda especial, colisão, vida extra, chegada, GAME OVER e alerta por segundo nos últimos 5 s. Sem música. |
 | D09-06 | O salto válido (+10) não tem som próprio. |
 | D09-07 | Prioridade: colisão e GAME OVER, chegada, vida extra, moeda, salto; alerta no segundo canal. RESET e nova partida silenciam. |
-| D09-08 | O motor de som roda numa linha vazia do placar. |
+| D09-08 | O motor de som roda numa linha vazia do placar. No PR 2 passou para as linhas vazias 99 e 100 do céu, porque o PR 1 usou a linha do placar. |
 | D09-09 | Exceção a D01-81: reserva de ROM abaixo de 10%, com no mínimo 32 bytes livres. |
+| D09-10 | Ajuste do proprietário no PR 3: no GAME OVER (vidas ou tempo) aparece VOCE PERDEU!. |
+| D09-11 | Ajuste do proprietário no PR 3: melodia rápida e original no primeiro segundo da partida (15 notas, segundo canal). Revoga o "sem música" de D09-05 só para essa abertura. |
+| D09-12 | O crédito CARLOS 2011 sai para abrir espaço (escolha do proprietário). Revoga D09-02. |
+| D09-13 | Ajuste do proprietário no PR 3: a melodia rápida passa para a chegada em casa (substitui o efeito de chegada) e o início ganha outra, original, mais lenta e alegre (8 notas). |
+| D09-14 | Ajuste do proprietário no PR 3: sai a linha preta da grama. O HMOVE passa para o ciclo 74, sem a barra preta, e as duas posições depois das montanhas compensam os 8 pixels. |
 
 Nenhum elemento do jogo é cortado sem perguntar ao proprietário.
 

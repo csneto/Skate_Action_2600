@@ -120,3 +120,7 @@ Vale esta seção. PRs #16 (rua cinza) e #17 (moeda "$") integrados com autoriza
 ## Etapa 08 — COMPLETED (19/12/2026)
 
 Vale esta seção. PRs #19 (dias, bônus, céu) e #20 (casa, montanhas, chegada) integrados com autorização do proprietário. [Matriz C08](docs/ETAPA_08_MATRIZ.md), [relatório](docs/TEST_REPORT_ETAPA_08.md) e [prompt da Etapa 09](docs/PROMPT_ETAPA_09.md). ROM `step08` `f125b7e4eece…`, RAM 111/128, 154 bytes de ROM livres (abaixo da reserva de 410, levado para a Etapa 09). Etapa 09 não iniciada.
+
+## Etapa 09 — fechamento (19/12/2026)
+
+Vale esta seção. PRs #21 (espaço na ROM), #22 (som e correção do RESET) e #23 (título, telas, melodias e grama) integrados com autorização do proprietário. [Matriz C09](docs/ETAPA_09_MATRIZ.md), [relatório](docs/TEST_REPORT_ETAPA_09.md) e [prompt da Etapa 10](docs/PROMPT_ETAPA_10.md). ROM `step09` `21b7136c20f1…`, RAM 112/128, 32 bytes de ROM livres. Etapa 10 não iniciada.

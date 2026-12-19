@@ -102,3 +102,7 @@ PR 16 (rua cinza) integrado à `main` com autorização do proprietário. Moeda 
 ## Etapa 07 — COMPLETED (18/12/2026)
 
 Vale esta seção. PRs #16 (rua cinza) e #17 (moeda "$") integrados com autorização do proprietário. [Matriz C07](docs/ETAPA_07_MATRIZ.md), relatório e [prompt da Etapa 08](docs/PROMPT_ETAPA_08.md) no PR de fechamento. ROM `step07` `30fa0e67e1bc…`, RAM 107/128, cerca de 354 bytes de ROM livres (abaixo da reserva de 410, levado para a Etapa 08). Etapa 08 não iniciada.
+
+## Etapa 09 — fechamento (19/12/2026)
+
+PRs #21, #22 e #23 integrados com autorização do proprietário (19/12/2026). Etapa 10 não iniciada.

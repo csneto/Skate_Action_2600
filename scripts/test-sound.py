@@ -31,15 +31,15 @@ class Recorder(cmp.Console):
 
 
 def run(frames, pokes, fire=(), reset=(), pokes_at=3):
-    """Returns per frame (AUDC0, AUDF0, AUDV0, AUDV1); index = frame number."""
+    """Returns per frame (AUDC0, AUDF0, AUDV0, AUDV1, AUDF1); index = frame number."""
     out = [None]
 
     def script(console, frame):
         if frame:
             r = console.audio
-            out.append((r.get(0x15, 0), r.get(0x17, 0), r.get(0x19, 0), r.get(0x1A, 0)))
-        if frame == pokes_at:
-            for name, value in pokes.items():
+            out.append((r.get(0x15, 0), r.get(0x17, 0), r.get(0x19, 0), r.get(0x1A, 0), r.get(0x18, 0)))
+        if frame == pokes_at:                    # past the title screen
+            for name, value in {"GameState": 0, **pokes}.items():
                 base, _, offset = name.partition('+')
                 console.ram[SYM[base] - 0x80 + int(offset or 0)] = value
         console.inputs[('tia', 0x0C)] = 0x00 if frame in fire else 0x80
@@ -91,7 +91,23 @@ def pitch(length, mask, base):
 
 QUIET = {"CoinTrigger": 200}
 
-check("no event, no sound", (bursts(run(40, {})), bursts(run(40, {}), 3)), ([], []))
+check("no event, no effect", bursts(run(40, {})), [])
+# Start tune (D09-13): 8 notes of 8 frames in the first second of a new game (the
+# last one gets 4 and repeats the one before, so the ending is held).
+out = run(150, {})
+tune = bursts(out, 3)
+check("start tune: one second", [length for _, length in tune], [60])
+notes = [out[n][4] for n in range(tune[0][0], tune[0][0] + tune[0][1])]
+check("start tune: notes", [notes[i] for i in (4, 12, 20, 28, 36, 44, 52, 58)],
+      [19, 23, 19, 14, 17, 22, 19, 19])
+# Arrival tune (D09-11/13): 15 notes of 4 frames, then silence while the screen stays.
+out = run(200, {"Distance": 0, "Distance+1": 1, "TimeLeft": 0x55})
+tune = bursts(out, 3)
+check("arrival tune: one second, once", [length for _, length in tune], [60])
+notes = [out[n][4] for n in range(tune[0][0], tune[0][0] + tune[0][1])]
+check("arrival tune: notes", notes[1::4], [29, 23, 19, 23, 22, 17, 14, 17, 19, 15, 12, 15, 14, 14, 14])
+check("arrival: no effect on channel 0", bursts(out), [])
+check("no tune on later days", bursts(run(100, {"TimeLeft": 0x55}), 3), [])
 effect("jump", run(60, {}, fire=range(10, 14)), 12, 12, pitch(12, 0x0F, 0x10))
 coin = dict(CoinActive=1, CoinX=30, CoinY=96)
 effect("coin 40", run(50, dict(coin, CoinType=0)), 4, 14, pitch(14, 0x08, 0x04))
@@ -100,12 +116,12 @@ fence = dict(Active=1, ObstacleX=36, ObstacleY=96, ObstacleType=1)
 effect("crash", run(60, fence), 8, 20, pitch(20, 0x00, 0x08))
 effect("extra life", run(60, dict(coin, CoinType=1, **{"Score+1": 0x19, "Score+2": 0x50})),
        4, 31, pitch(31, 0x06, 0x06))
-effect("arrival", run(60, {"Distance": 0, "Distance+1": 1}), 4, 31, pitch(31, 0x18, 0x03))
 effect("nightfall", run(120, {"TimeLeft": 1}), 6, 31, pitch(31, 0x18, 0x1F))
 over = run(120, dict(fence, Lives=1))
 tones = [f[0] for f in over[1:] if f[2]]
 check("last life: crash (until the fall ends) then GAME OVER", tones, [8] * 15 + [6] * 31)
 
+check("GAME OVER by nightfall: no tune", bursts(run(120, {"TimeLeft": 1, "SecFrames": 30}), 3)[1:], [])
 # Alert: one beep as each of the last five seconds starts, none at 6 or 0.
 out = run(460, {"TimeLeft": 7, "SecFrames": 0, "WorldGap": 0, "Active": 0, "Protection": 255})
 beeps = bursts(out, 3)
