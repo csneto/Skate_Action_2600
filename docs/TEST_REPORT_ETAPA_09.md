@@ -11,3 +11,17 @@
 **Stella 7.0c (testes rápidos).** Casos de fim de partida, casa e temporização de `test-step09-stella.py`: 60 verificações aprovadas. Auditoria: VBLANK 13,8% e overscan 12,3% de margem. Builds duplos com os hashes anteriores iguais.
 
 **Não verificado.** Bateria completa (fica para o fechamento), tecla RESET e hardware real.
+
+## PR 2 — som
+
+**ROM.** `step09` `e975241d0d7ed939b8eb257cf3a86f95d1837065b679d5795e0e032a970c1b37`. Livres: 152 bytes (26 no fim e 126 antes da fonte). RAM 112 de 128 bytes (`Sound` em `$EF`; o alerta sai do relógio, sem RAM), 16 de pilha preservados.
+
+**Som.** Motor nas linhas 99 e 100 do céu (um canal por linha), em vez da linha do placar prevista em D09-08, que o PR 1 passou a usar. Canal 0: salto, moeda 40, moeda 100, vida extra, chegada, colisão e GAME OVER, nessa ordem de prioridade. Canal 1: um bipe ao começar cada um dos últimos 5 segundos, mudo durante colisão e GAME OVER.
+
+**Defeito corrigido: chave RESET.** Desde a Etapa 06 a chave era ignorada: o estado "solta" era gravado como 1, igual a "segurada". Corrigido no `step09`; as ROMs anteriores ficam como estão.
+
+**Testes rápidos.** `scripts/test-sound.py` (interpretador): 30 verificações. `compare-roms.py --no-reset`: 9.000 quadros iguais ao `step08` fora do som, 262 linhas. Stella 7.0c: 84 verificações (fim de partida, casa, temporização e placar). Builds duplos conferidos.
+
+**Margens.** VBLANK 13,8%. Overscan 6,6% (103 ciclos) no pior caminho estático, abaixo da meta de 10% e dentro do limite.
+
+**Não verificado.** Como os efeitos soam (teste de ouvido), RESET no Stella, bateria completa e hardware real.

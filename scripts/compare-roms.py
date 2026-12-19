@@ -25,8 +25,11 @@ _spec.loader.exec_module(audit)
 VSYNC, VBLANK, WSYNC, GRP0, GRP1 = 0, 1, 2, 0x1B, 0x1C
 RESP0, RESP1, HMP0, HMP1, HMOVE, HMCLR = 0x10, 0x11, 0x20, 0x21, 0x2A, 0x2B
 MOVING = {RESP0, RESP1, 0x14, HMP0, HMP1, 0x24, HMOVE, HMCLR, WSYNC, VSYNC, VBLANK}
+AUDIO = set(range(0x15, 0x1B))   # sound is tested by test-sound.py
 
 OF_PLAYER = {0x04: 0, 0x05: 1, 0x06: 0, 0x07: 1, 0x0B: 0, 0x0C: 1}   # NUSIZ, COLUP, REFP
+
+COLUPF = 0x08
 
 
 class Done(Exception):
@@ -43,6 +46,7 @@ class Console(audit.Cpu):
         self.events, self.log = [], []
         self.graphics = [[0, 0], [0, 0]]    # last two GRPx writes (VDEL)
         self.attributes = {}
+        self.playfield = [0, 0, 0]
         self.inputs = {0x280: 0xFF, 0x282: 0xFF, ('tia', 0x0C): 0x80}
 
     def rd(self, a):
@@ -81,11 +85,13 @@ class Console(audit.Cpu):
             for i in (0, 1):
                 move = self.hm[i] - 16 if self.hm[i] > 7 else self.hm[i]
                 self.pos[i] = (self.pos[i] - move) % 160
+        if reg in (0x0D, 0x0E, 0x0F):
+            self.playfield[reg - 0x0D] = v
         if reg in OF_PLAYER or reg in (0x25, 0x26):
             self.attributes[reg] = v
         if reg in (GRP0, GRP1):
             self.graphics[reg - GRP0] = [self.graphics[reg - GRP0][1], v]
-        if reg not in MOVING and reg < 0x2D and not self.vblank:
+        if reg not in MOVING and reg not in AUDIO and reg < 0x2D and not self.vblank:
             # Colour, reflection and size of a player are compared while it has
             # something to draw: as events when they change, and with each GRPx.
             player = OF_PLAYER.get(reg)
@@ -93,6 +99,8 @@ class Console(audit.Cpu):
                 if not self.drawing(player):
                     return
             where = None
+            if reg == COLUPF and not any(self.playfield):
+                cycle = None            # no playfield on this line to recolour
             if reg in (GRP0, GRP1) and self.drawing(reg - GRP0):
                 i = reg - GRP0
                 where = (self.pos[i],) + tuple(self.attributes.get(r) for r in (0x04 + i, 0x06 + i, 0x0B + i))
@@ -130,7 +138,7 @@ def run(path, script, frames):
     return console.log
 
 
-def make_script(sym, pokes, seed, styles):
+def make_script(sym, pokes, seed, styles, reset=True):
     """Random but repeatable inputs; `pokes` is applied at frame 3."""
     rng = random.Random(seed)
     state = dict(swcha=0xFF, hold=0, fire=0x80)
@@ -148,7 +156,7 @@ def make_script(sym, pokes, seed, styles):
             state['fire'] ^= 0x80
         console.inputs[0x280] = state['swcha']
         console.inputs[('tia', 0x0C)] = state['fire']
-        console.inputs[0x282] = 0xFE if frame % 700 in (650, 651, 652) else 0xFF
+        console.inputs[0x282] = 0xFE if reset and frame % 700 in (650, 651, 652) else 0xFF
 
     return script
 
@@ -176,17 +184,21 @@ def main():
     parser.add_argument("--frames", type=int, default=200, help="frames per share")
     parser.add_argument("--ignore", default="XStart,PosePtr:2,ColorPtr:2,Digit:12",
                         help="scratch and ROM pointers not compared (NAME[:BYTES])")
+    parser.add_argument("--no-reset", action="store_true",
+                        help="never press RESET (builds up to step08 ignore it, a bug fixed in step09)")
     args = parser.parse_args()
     sym = audit.read_sym(args.sym)
     skip = set()
-    for item in args.ignore.split(','):
+    ignore = args.ignore + (",ResetHeld" if args.no_reset else "")   # part of the same fix
+    for item in ignore.split(','):
         name, _, size = item.partition(':')
         skip.update(range(sym[name] - 0x80, sym[name] - 0x80 + int(size or 1)))
     keep = [i for i in range(sym['DoorX'] - 0x80 + 1) if i not in skip]
     total = 0
     for seed, (name, pokes, styles, share) in enumerate(SCENARIOS):
         frames = args.frames * share
-        old, new = (run(p, make_script(sym, pokes, seed, styles), frames) for p in (args.old, args.new))
+        old, new = (run(p, make_script(sym, pokes, seed, styles, not args.no_reset), frames)
+                    for p in (args.old, args.new))
         for n, (a, b) in enumerate(zip(old, new), 1):
             problem = None
             if a[0] != b[0]:
