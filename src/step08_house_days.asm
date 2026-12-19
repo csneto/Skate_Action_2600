@@ -75,7 +75,7 @@ BlankGap = 97                ; with Fall's 14 empty rows: 111 zeros (Blank)
 SunX = 96                    ; between the two clouds
 SunHm = $00                  ; SetHorizPos arithmetic for X=96: remainder -9
 SunHeight = 10
-SunFirstLine = 63
+SunFirstLine = 74           ; below the cloud band and the preparation block
 HorizonTop = 94              ; sun is clipped here; grass starts (D07-24)
 CloudColor = $0e
 GrassColor = $c8
@@ -100,8 +100,8 @@ MessageColor = $1e
 ; D07-24: the picture starts 12 lines earlier. VBLANK is shorter, so the obstacle
 ; and pose preparation moved to a block of 31 plain sky lines (28..58).
 VBlankTime = 29              ; was 43
-SkyTime = 37
-SkyLines = 31                ; read by scripts/audit-vblank.py
+SkyTime = 30
+SkyLines = 25                ; read by scripts/audit-vblank.py
 SkyWrite = 24                ; latest cycle of the TIM64T write, same use
 
         SEG.U Vars
@@ -176,7 +176,7 @@ HmP1 ds 1                    ; HMP1 for the obstacle, written in HUD line 8
 P1Kind ds 1                  ; 07: what P1 shows: ObstacleType, or 2+CoinType
 SunTop ds 1                  ; 07: first line of the sun in this frame
 RoadPos ds 1                 ; 07: world pixels scrolled, modulo RoadPeriod
-CloudPF ds 9                 ; 07: PF0..PF2 of: empty row, narrow row, wide row
+CloudPF ds 12                ; 08: PF0..PF2 of the four cloud rows, top first
 CloudTick ds 1               ; 07: frame counter of the cloud drift
 
         SEG Code
@@ -204,10 +204,10 @@ FontHigh:
         dex
         dex
         bpl FontHigh
-        ldx #5
+        ldx #11
 InitClouds:
         lda CloudInit,x
-        sta CloudPF+3,x
+        sta CloudPF,x
         dex
         bpl InitClouds
         jsr InitGame            ; 06.3: same initial state as RESET and FIRE restart
@@ -466,18 +466,43 @@ SkyState:
         sta COLUBK
         lda SunColors,x
         sta COLUP1
+        ldx #0                  ; 08: clouds on lines 29..44, 4 lines per row
+CloudRow:
+        sta WSYNC
+        lda CloudPF,x
+        sta PF0                 ; before cycle 22
+        lda CloudPF+1,x
+        sta PF1
+        lda CloudPF+2,x
+        sta PF2
+        sta WSYNC
+        sta WSYNC
+        sta WSYNC
+        inx
+        inx
+        inx
+        cpx #12
+        bne CloudRow
+        sta WSYNC               ; line 45: plain sky again
+        lda #0
+        sta PF0
+        sta PF1
+        sta PF2
         lda #SkyTime
         sta TIM64T
-        jsr PrepareSky          ; lines 28..58 are plain sky
+        jsr PrepareSky          ; lines 45..69 are plain sky
 WaitSky:
         lda INTIM
         bne WaitSky
         sta WSYNC               ; end of line 58
-        lda SunPos              ; line 59
-        asl
+        lda SunPos              ; line 70
+        lsr
+        lsr
+        clc
+        adc SunPos              ; 0..18
         eor #$ff
         clc
-        adc #94                 ; 93 - 2*position: 63 (high sun) .. 93
+        adc #94                 ; 93 - 1.25*position: 75 (high sun) .. 93
         sta SunTop
         sta WSYNC               ; end of line 59
         lda GameState           ; line 60; the road stops with the world
@@ -500,18 +525,15 @@ RoadStill:
 RoadPhase:
         sta Temp                ; sidewalk joint phase of the first band
         sta WSYNC               ; end of line 60
-        lda #0                  ; line 61: clouds drift left, 4 px at a time;
-        sta LoopCount           ; one row per frame keeps this inside one line
-        inc CloudTick
-        lda CloudTick
+        inc CloudTick           ; line 61: clouds drift left, 4 px at a time;
+        lda CloudTick           ; one row per frame keeps this inside one line
         and #CloudFrames
-        beq CloudNarrow
-        cmp #1
-        bne CloudStill
-        ldx #6
-        bne CloudMove
-CloudNarrow:
-        ldx #3
+        cmp #4
+        bcs CloudStill
+        sta Temp
+        asl
+        adc Temp                ; row*3 (carry clear)
+        tax
 CloudMove:                      ; rotate the 20-block ring one block to the left
         lda CloudPF,x
         and #$10                ; block 0 (PF0 bit 4) goes to block 19
@@ -536,20 +558,7 @@ SunBlank:
 SunShow:
         sta WSYNC
         sta GRP1                ; 3
-        ldx LoopCount           ; cloud row of this line
-        lda CloudPF,x
-        sta PF0                 ; 13
-        lda CloudPF+1,x
-        sta PF1                 ; 20
-        lda CloudPF+2,x
-        sta PF2                 ; 27
         iny
-        tya                     ; row of the next line, 4 lines each
-        lsr
-        lsr
-        tax
-        lda CloudSel-15,x
-        sta LoopCount
         cpy #HorizonTop
         bne SunLine
         sta WSYNC               ; end of line 51
@@ -1810,12 +1819,12 @@ SunColors:
         .byte $1e,$1c,$2a,$34
 SunShape:
         .byte $18,$3c,$7e,$ff,$ff,$ff,$ff,$7e,$3c,$18
-; Clouds: two (repeated Playfield), 4-line rows on lines 36..47, drifting.
-CloudInit:                      ; PF0..PF2 of the narrow row, then of the wide row
-        .byte $00,$01,$0f
-        .byte $00,$03,$3f
-CloudSel:                       ; CloudPF offset by line/4, from line 60: clouds 68..79
-        .byte 0,0,3,6,6,0,0,0,0
+; Clouds: two (repeated Playfield), four 4-line rows, drifting.
+CloudInit:                      ; PF0..PF2 per row, top first
+        .byte $00,$00,$03
+        .byte $00,$03,$17
+        .byte $00,$07,$3f
+        .byte $00,$03,$1f
 ; Street dashes: 8 px on, 12 off. Phase p+1 is 4 px to the left of phase p.
 DashPF0:
         .byte $30,$10,$80,$c0,$60
