@@ -47,3 +47,7 @@ ROM `995cdc89a1e524a181981e19f57e2e26c4795349004cc1b97b8b24535e17beba`, `RomEnd=
 ## Chegada no meio da casa (19/12/2026, D08-14)
 
 ROM `7205e72abbaf74f534d5818d3f903805b07d93b1eb0eecff6c74059364cfb666`, `RomEnd=$FF60` (154 bytes livres). Testes rápidos: auditoria (VBLANK 13,8% e overscan 13,1% de margem); chegada antes e depois da porta e no extremo esquerdo; casos de fim de dia, dia, casa e tempo com controle negativo; contato; rua idêntica; capturas. No caso `fatal-vs-arrival` o skatista passou a ficar à esquerda da porta.
+
+## Tremor das nuvens (19/12/2026)
+
+Causa: as cinco linhas da nuvem eram deslocadas em quadros diferentes (uma por quadro, a cada 32), deformando o desenho por cinco quadros. Agora deslocam todas no mesmo quadro, adiado enquanto o obstáculo está recortado na borda (o VBLANK mais longo). ROM `f125b7e4eececed437c633af10a9a10a1de437c9facfe410fb59c553d071bfde`. Testes rápidos: cinco linhas mudam no mesmo quadro; adiamento conferido; 262 linhas; auditoria com o quadro das nuvens (VBLANK 13,8% de margem); casos de dia, casa, tempo e contato.

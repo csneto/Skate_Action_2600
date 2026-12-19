@@ -328,11 +328,16 @@ def main():
     print(f"Update static longest path: {upd_full} cycles with full Sweep ({sweep_full}); "
           f"{upd_far} when Sweep exits early ({sweep_far}); MoveJoystick {cache[sym['MoveJoystick']]}")
 
+    # step08: the frame in which the clouds move is the longest one.
+    cloud_ram = {sym['CloudTick'] - 0x80: 31} if 'PrepareScene' in sym else {}
+
     def prepare(active, typ, ox):
         best = 0
         for prot in range(0, 91):
             for pose in range(4):
                 ram = bytearray(128)
+                for address, value in cloud_ram.items():
+                    ram[address] = value
                 ram[v['Active']], ram[v['ObstacleType']] = active, typ
                 ram[v['ObstacleX']], ram[v['Protection']], ram[v['CurrentPose']] = ox, prot, pose
                 best = max(best, call(rom, sym['Prepare'], ram)[0])
@@ -353,6 +358,8 @@ def main():
         c = {n: sym[n] - 0x80 for n in ('CoinActive', 'CoinX', 'CoinType', 'CoinY')}
         def with_coin(active, typ, x):
             ram = bytearray(128)
+            for address, value in cloud_ram.items():
+                ram[address] = value
             ram[c['CoinActive']], ram[c['CoinType']], ram[c['CoinX']], ram[c['CoinY']] = active, typ, x, 136
             return call(rom, sym['Prepare'], ram)[0]
         base = with_coin(0, 0, 0)

@@ -982,15 +982,19 @@ HouseReady:
 RoadKeep:
         sta RoadPos
 RoadStill:
-        inc CloudTick           ; clouds drift left, 4 px at a time;
-        lda CloudTick           ; one row per frame keeps VBLANK short
-        and #CloudFrames
-        cmp #5
-        bcs CloudStill
-        sta LoopCount           ; not Temp: it holds the road phase
-        asl
-        adc LoopCount           ; row*3 (carry clear)
-        tax
+        inc CloudTick           ; clouds drift left, 4 px at a time, all rows
+        lda CloudTick           ; in the same frame (one row per frame made them
+        and #CloudFrames        ; wobble for five frames)
+        bne CloudStill
+        lda Active              ; not while the obstacle is clipped at an edge,
+        beq CloudNow            ; the longest VBLANK: try again next frame
+        lda ObstacleX
+        cmp #153
+        bcc CloudNow
+        dec CloudTick
+        bcs CloudStill          ; always
+CloudNow:
+        ldx #12                 ; five rows of three bytes
 CloudMove:                      ; rotate the 20-block ring one block to the left
         lda CloudPF,x
         and #$10                ; block 0 (PF0 bit 4) goes to block 19
@@ -998,6 +1002,10 @@ CloudMove:                      ; rotate the 20-block ring one block to the left
         ror CloudPF+2,x
         rol CloudPF+1,x
         ror CloudPF,x
+        dex
+        dex
+        dex
+        bpl CloudMove
 CloudStill:
         rts
 NearHouse:                      ; carry set when 100 units or less remain
