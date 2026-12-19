@@ -41,3 +41,7 @@
 ## Ajustes do proprietário no PR 3 (D09-10 a D09-12)
 
 VOCE PERDEU! no GAME OVER, melodia de início no primeiro segundo e retirada do crédito. ROM `76620eaaf970493f4f12ab68ce106a0cc0147dc39deb32057bd9f8c045381291`, 39 bytes livres. Stella: 556 verificações (saiu o caso da barra com distância zero, que hoje é a tela de chegada). `test-sound.py`: 33 verificações. Margens iguais (VBLANK 13,8%, overscan 6,6%).
+
+## Duas melodias (D09-13)
+
+A melodia rápida passou para a chegada em casa e o início ganhou outra, mais lenta. ROM `e6c5065b0c45703f719c9c7fa44c130328f252646ddd901aff1ae7458335aec7`, 29 bytes livres (24 no fim e 5 antes dos textos), 3 abaixo do mínimo de 32 da D09-09. Stella: 556 verificações. `test-sound.py`: 34 verificações. Margens: VBLANK 13,8%, overscan 7,8%. O som não foi julgado de ouvido por quem implementou.

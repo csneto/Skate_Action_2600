@@ -18,6 +18,7 @@ Aprovado pelo proprietário em 19/12/2026, com o título "SKATE ACTION" (nome do
 | D09-10 | Ajuste do proprietário no PR 3: no GAME OVER (vidas ou tempo) aparece VOCE PERDEU!. |
 | D09-11 | Ajuste do proprietário no PR 3: melodia rápida e original no primeiro segundo da partida (15 notas, segundo canal). Revoga o "sem música" de D09-05 só para essa abertura. |
 | D09-12 | O crédito CARLOS 2011 sai para abrir espaço (escolha do proprietário). Revoga D09-02. |
+| D09-13 | Ajuste do proprietário no PR 3: a melodia rápida passa para a chegada em casa (substitui o efeito de chegada) e o início ganha outra, original, mais lenta e alegre (8 notas). |
 
 Nenhum elemento do jogo é cortado sem perguntar ao proprietário.
 

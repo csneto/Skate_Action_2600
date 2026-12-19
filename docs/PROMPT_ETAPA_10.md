@@ -4,7 +4,7 @@ This is a planning prompt, not authorization to implement.
 
 Continue Skate Action 2600 from https://github.com/csneto/Skate_Action_2600. Read AGENTS.md, PROJECT_STATE.md, docs/ROADMAP.md, docs/ETAPA_09_PLANO.md, docs/ETAPA_09_MATRIZ.md, docs/TEST_REPORT_ETAPA_09.md, docs/original/etapa_01/, docs/TEST_WORKFLOW.md, the source and the scripts. Confirm latest main and CI before planning.
 
-Baseline: ROM step09 SHA-256 76620eaaf970493f4f12ab68ce106a0cc0147dc39deb32057bd9f8c045381291, 4096 bytes, 39 bytes free, RAM 112/128. Margins: VBLANK 13.8%, overscan 6.6% (static worst path).
+Baseline: ROM step09 SHA-256 e6c5065b0c45703f719c9c7fa44c130328f252646ddd901aff1ae7458335aec7, 4096 bytes, 29 bytes free, RAM 112/128. Margins: VBLANK 13.8%, overscan 7.8% (static worst path).
 
 ## Plan for review
 1. Check CA-MVP-01..48, TC01..18 and RNF01..20 against evidence; list gaps.

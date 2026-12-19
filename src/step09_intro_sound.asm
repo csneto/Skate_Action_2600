@@ -44,9 +44,8 @@ JumpSound = 1*32+12
 CoinSound = 2*32+14             ; 40 points
 SpecialSound = 3*32+20          ; 100 points
 LifeSound = 4*32+31
-ArriveSound = 5*32+31
-CrashSound = 6*32+20            ; this one and above also mute the alert
-OverSound = 7*32+31
+CrashSound = 5*32+20            ; this one and above also mute the alert
+OverSound = 6*32+31
 SoundVolume = 8
 AlertFrames = 8                 ; one beep a second, last 5 seconds (D01-59)
 StartLives = 3               ; D01-35
@@ -775,18 +774,28 @@ SoundOn:
 SoundVol:
         sta AUDV0
         sta WSYNC               ; end of line 99
-        ldx #0                  ; channel 1: start tune and time alert
+        ldx #0                  ; channel 1: the two tunes and the time alert
         lda GameState
-        bne AlertVol
+        beq InPlay
+        lsr
+        bcs AlertVol            ; 1: GAME OVER and 3: title are silent
+        lda SecFrames           ; arrived: fast tune in the 1 s FIRE lock
+        lsr
+        lsr                     ; 0..15, the last entry is silence
+        bpl Note                ; always
+InPlay:
         lda TimeLeft
-        beq AlertVol
         cmp #$60                ; only the first second of day 1 has 60 s
         bne AlertTime
         lda SecFrames
         lsr
-        lsr                     ; 15 notes, 4 frames each
-        tax
-        lda Tune,x
+        lsr
+        lsr                     ; 8 notes, 8 frames each
+        ora #16                 ; StartTune follows Tune
+Note:
+        tay                     ; X stays 0: the silent entry mutes
+        lda Tune,y
+        beq AlertVol
         bne PlayTone            ; always
 AlertTime:
         cmp #6                  ; BCD 1..5: a beep as each of them starts
@@ -1850,9 +1859,11 @@ CheckTime:
         lda #1                   ; nightfall: GAME OVER (D01-43)
 EndRun:
         sta GameState
-        tax
-        lda EndSounds-1,x
-        jsr PlaySound
+        lsr                      ; 1: GAME OVER (carry); 2: arrived, tune only
+        bcc Arrival
+        lda #OverSound
+        sta Sound
+Arrival:
         lda #0
         sta Protection           ; never freeze on a blinked-out frame
 EndDone:
@@ -1941,8 +1952,6 @@ PlaySound:                      ; A = effect*32 + frames; keeps X and Y
         sta Sound
 KeepSound:
         rts
-EndSounds:                      ; by GameState: 1 GAME OVER, 2 arrived
-        .byte OverSound,ArriveSound
 CoinSounds:
         .byte CoinSound,SpecialSound
 Heights:
@@ -2028,13 +2037,6 @@ LowBits:
 HighBits:
         .byte $00,$80,$c0,$e0,$f0,$f8,$fc,$fe,$ff
 ; Score font: 10 digits x 8 bytes, row 0 = bottom, row 7 unused (06.5).
-NewGameValues:                  ; in RAM order, from Day
-        .byte 1                  ; Day
-        .byte StartLives
-        .byte 0,0,0              ; Score
-        .byte 0,LifeStep         ; NextLife: first extra life at 2000 points
-        .byte $a7                ; Seed
-        .byte CoinSeedStart
 ; 09: the three texts fill the space before the font, in its page.
         IF . > $fc02
           ERR                   ; code grew into the texts: move tables after the poses
@@ -2208,16 +2210,25 @@ Divide:
         IF >Divide != >(Divide+4)
           ERR                   ; a crossing would move the score by 9 pixels
         ENDIF
-; By effect: jump, coin, special coin, extra life, arrival, crash, GAME OVER.
+; By effect: jump, coin, special coin, extra life, crash, GAME OVER.
 ; AUDF = (frames left & mask) ^ pitch (a larger AUDF is a lower note).
 SoundTone:
-        .byte 12,4,4,4,4,8,6
+        .byte 12,4,4,4,8,6
 SoundMask:
-        .byte $0f,$08,$04,$06,$18,$00,$18
+        .byte $0f,$08,$04,$06,$00,$18
 SoundPitch:
-        .byte $10,$04,$02,$06,$03,$08,$1f
-Tune:                           ; original arpeggios (AUDF, smaller is higher)
-        .byte 29,23,19,23, 22,17,14,17, 19,15,12,15, 14,14,14
+        .byte $10,$04,$02,$06,$08,$1f
+Tune:                           ; arrival: original arpeggios (AUDF, smaller is higher)
+        .byte 29,23,19,23, 22,17,14,17, 19,15,12,15, 14,14,14, 0
+StartTune:                      ; 09: slower, cheerful, original
+        .byte 19,23,19,14, 17,22,19,19
+NewGameValues:                  ; in RAM order, from Day
+        .byte 1                  ; Day
+        .byte StartLives
+        .byte 0,0,0              ; Score
+        .byte 0,LifeStep         ; NextLife: first extra life at 2000 points
+        .byte $a7                ; Seed
+        .byte CoinSeedStart
 ; 08: small tables kept here so Font stays on its earlier boundary.
 ; Skater head, bottom row first: neck, face, nose, face, brim, hat.
 HeadShape:
