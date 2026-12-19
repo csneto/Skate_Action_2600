@@ -72,8 +72,8 @@ PoseGap = 86                 ; zero rows 24..109 after a pose
 PoseLead = 83                ; zero rows -83..-1 before a pose
 BlankGap = 97                ; with Fall's 14 empty rows: 111 zeros (Blank)
 ; Scenery (D07-10..13, layout revised by D07-18 to follow the original screen)
-SunX = 96                    ; between the two clouds
-SunHm = $00                  ; SetHorizPos arithmetic for X=96: remainder -9
+SunX = 127                   ; centre at 80% of the screen (D08-11)
+SunHm = $F0                  ; SetHorizPos arithmetic for X=127: remainder -8
 SunHeight = 10
 SkyFirstLine = 29            ; first line of the sky kernel
 CloudTop = 35                ; first cloud line; the sun starts here

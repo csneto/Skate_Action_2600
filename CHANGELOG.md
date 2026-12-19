@@ -7,6 +7,7 @@
 - Fixed scenery shake from the cloud drift; difficulty now only from the shorter day (D08-06, replaces the gap/fence ramp); puffier five-row clouds (D08-07).
 - Clouds 6 lines lower; black, filled, flatter hole with the same collision box (D08-08/09).
 - The sun starts at cloud height and sets; object preparation moved to VBLANK (D08-10).
+- Sun moved to 80% of the screen width (D08-11).
 - `-Short` test build (200 units per day). Step08 suite: 517 checks on the first version.
 
 ## Etapa 07 — fechamento

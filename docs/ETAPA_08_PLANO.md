@@ -25,6 +25,7 @@ Aprovado pelo proprietário em 18/12/2026 ("faça o recomendado"), com as quatro
 | D08-08 | Nuvens 6 linhas abaixo (linhas 35 a 49); o sol passa a ir da linha 81 à 93 (pedido do proprietário, 19/12/2026). |
 | D08-09 | Buraco preto, preenchido e achatado: elipse de 8 linhas dentro da caixa de colisão de 12, que não mudou (pedido do proprietário, 19/12/2026). |
 | D08-10 | O sol começa na altura das nuvens (linha 35) e desce 4 linhas por posição até sumir no horizonte (pedido do proprietário, 19/12/2026). O preparo dos objetos passou para o VBLANK. A regra de um obstáculo e uma moeda juntos, alternando no P1, fica como está. |
+| D08-11 | O sol fica com o centro a 20% da borda direita (X=127; pedido do proprietário, 19/12/2026). |
 
 ## PRs
 

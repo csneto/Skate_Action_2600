@@ -37,3 +37,5 @@ ROM `e818a2573298c2c673b385784578f3e76b51ba1e65c994e61de981a5108b51d3`. Testes r
 As linhas 29 a 93 viraram um kernel contínuo. O preparo da pose, do obstáculo e do cenário passou para o VBLANK, e o recorte nas bordas entra numa cadeia de deslocamentos para caber no tempo.
 
 ROM `a5854e13e49d71139e4a28c5a519544e43d507fcbd52550c5d4067708f9a5d49`, `RomEnd=$FEB9` (321 bytes livres no fim e 121 antes da fonte, 442). Testes rápidos: auditoria (VBLANK 18,0%, overscan 13,7% de margem); linhas do obstáculo conferidas em 334 posições; rua idêntica ao `step07` em 8 quadros; 262 linhas; sol, casos de dia e de contato; capturas. `audit-vblank.py` passou a tratar `jmp (ptr)` e, no step08, a moeda e o obstáculo como alternativos. A bateria completa não foi repetida.
+
+**Sol mais à direita (D08-11).** ROM `1adabdfd458827b8dfa866cbaa45bb8e4db43883090768e4d8f1464d0c08eb49`. Build, auditoria, 262 linhas e captura.
