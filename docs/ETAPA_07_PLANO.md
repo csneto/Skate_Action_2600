@@ -31,6 +31,7 @@ Aprovado pelo proprietário em 07/12/2026 ("ok pode continuar"), com as recomend
 | D07-23 | Ao fim da distância, o aviso "UFA CHEGUEI!" ocupa o lugar da barra e das vidas até FIRE ou RESET. Provisório, até a casa da Etapa 08. | Pedido do proprietário (08/12/2026) |
 | D07-24 | O HUD sobe 12 linhas e o céu cresce 12; calçadas e rua não mudam de posição. VBLANK passa a `TIM64T=29`, e a preparação do skatista e do obstáculo vai para um bloco de 31 linhas de céu liso (`PrepareSky`). O sol vai das linhas 63 a 93. | Pedido do proprietário (08/12/2026) |
 | D07-25 | A rua passa de preta para cinza claro (`StreetColor=$0a`). Calçadas, faixa amarela, cerca, buraco e moeda não mudam. Revisa a cor da rua da D07-18. | Pedido do proprietário (18/12/2026) |
+| D07-26 | A moeda vira um "$" de 8×8 desenhado com o P1 (dourado 40, ciano 100), com a mesma caixa de coleta. Com um obstáculo na tela, os dois se alternam a cada quadro (30 Hz). A Ball deixa de ser usada. Resolve a P06-01 e revisa a D06-04; a alternância está sujeita ao teste visual. | Escolha do proprietário pelo formato "$" (08/12/2026) |
 
 ## PRs
 

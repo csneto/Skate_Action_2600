@@ -164,8 +164,7 @@ Digit ds 12                  ; six font pointers, most significant digit first
 Temp ds 1
 LoopCount ds 1
 HmP1 ds 1                    ; HMP1 for the obstacle, written in HUD line 8
-HmBL ds 1                    ; HMBL for the coin, written in HUD line 8
-CoinPtr ds 2                 ; Ball enable rows, biased like PosePtr
+P1Kind ds 1                  ; 07: what P1 shows: ObstacleType, or 2+CoinType
 SunTop ds 1                  ; 07: first line of the sun in this frame
 RoadPos ds 1                 ; 07: world pixels scrolled, modulo RoadPeriod
 CloudPF ds 9                 ; 07: PF0..PF2 of: empty row, narrow row, wide row
@@ -249,8 +248,6 @@ VBlankTail:
         lda #1
         sta VDELP0
         sta VDELP1
-        lda #0
-        sta ENABL
 WaitVBlank:
         lda INTIM
         bne WaitVBlank
@@ -396,24 +393,8 @@ HudSprites:
         sta GRP1
         lda #SunHm              ; P1 draws the sun first (D07-12)
         sta HMP1
-        lda HmBL
-        sta HMBL
         sta WSYNC               ; end of line 23
-        lda CoinX               ; line 24: coin (Ball), same cycles as SetHorizPos
-        sec
-HudDivideB:
-        sbc #15
-        bcs HudDivideB
-        eor #7
-        asl
-        asl
-        asl
-        asl
-        sta.w RESBL             ; at most cycle 73 (CoinX = 155)
         sta WSYNC               ; end of line 24
-        IF >HudDivideB != >(HudDivideB+4)
-          ERR
-        ENDIF
         lda PlayerX             ; line 25: same cycles as SetHorizPos (bit $00)
         sec
 HudDivide0:
@@ -602,7 +583,7 @@ ObsDivide:
         sta HMCLR               ; line 54: only P1 may move
         lda HmP1
         sta HMP1
-        ldx ObstacleType
+        ldx P1Kind
         lda P1Colors,x
         sta COLUP1
         sta WSYNC               ; end of line 54
@@ -652,7 +633,7 @@ NextLine:
         bne PrepareLine         ; always (sky lines 17..64)
         ALIGN 64
 StreetLine:
-        tya                     ; same as PrepareLine, plus the Ball (coin) per line
+        tya                     ; same as PrepareLine, plus the coin or obstacle on P1
         sec
         sbc P1Top
         cmp #12
@@ -673,8 +654,6 @@ StreetP1Ready:
         stx COLUP0              ; 6
         sty GRP1                ; 9
         ldy Line                ; 12
-        lda (CoinPtr),y         ; 18 at most
-        sta ENABL               ; 21 at most, still in HBLANK (22.7)
 StreetNext:
         iny
         sty Line
@@ -697,7 +676,7 @@ DashOn:
         sta WSYNC
         sta GRP0                ; 3
         lda #LaneColor
-        sta COLUPF              ; 8 (the Ball shares it while the dashes show)
+        sta COLUPF              ; 8 (middle dashes)
         lda DashPF0,x
         sta PF0                 ; 15
         lda DashPF1,x
@@ -717,9 +696,6 @@ DashOff:
         sta PF0                 ; 8
         sta PF1
         sta PF2
-        ldx CoinType
-        lda CoinColors,x
-        sta COLUPF
         lda #RoadLowLine
         sta Temp
         iny
@@ -734,7 +710,6 @@ LowerWalk:
         sta COLUBK
         sta COLUPF
         lda #0
-        sta ENABL
         sta GRP0
         sta GRP1
         ldx LoopCount           ; same joint phase as the upper sidewalk
@@ -812,9 +787,6 @@ WalkSame:
         jsr SkaterLine          ; line 90: street
         lda #StreetColor
         sta COLUBK              ; before cycle 22
-        ldx CoinType            ; coin colour by value from here down
-        lda CoinColors,x
-        sta COLUPF
         lda #DashTop
         sta Temp                ; end of the first street segment
         iny
@@ -922,41 +894,6 @@ HmDivide:
 Prepare:                        ; VBLANK: score digits and coin
         ldx #Score              ; 06.5: score digit pointers (Font aligned to 128)
         jsr BuildDigits
-        ; 06.6: coin. Bottom row at CoinY+23, like the skater's wheels.
-        ldx CoinType
-        lda CoinSizes,x
-        sta CTRLPF              ; Ball 4 or 8 px (D06-04)
-        lda CoinActive
-        bne ShowCoin
-        lda #<Blank
-        sta CoinPtr
-        lda #>Blank
-        sta CoinPtr+1
-        bne CoinHm
-ShowCoin:
-        lda CoinY
-        clc
-        adc CoinTopOffsets,x
-        sta Temp                ; first coin line
-        lda CoinRowsLow,x
-        sec
-        sbc Temp
-        sta CoinPtr
-        lda CoinRowsHigh,x
-        sbc #0
-        sta CoinPtr+1
-CoinHm:
-        lda CoinX
-        sec
-HmDivideB:
-        sbc #15
-        bcs HmDivideB
-        eor #7
-        asl
-        asl
-        asl
-        asl
-        sta HmBL
         rts
 
 PrepareGame:
@@ -1001,11 +938,40 @@ ClearRows:
         sta Rows,x
         dex
         bpl ClearRows
+        ldx ObstacleType
+        stx P1Kind
+        ; D07-26: the coin is a "$" on P1. With an obstacle on screen they take
+        ; turns, one frame each (30 Hz flicker).
+        lda CoinActive
+        beq CoinNotShown
+        lda Active
+        beq ShowCoin
+        lda CloudTick           ; counts every frame
+        lsr
+        bcs ShowCoin
+CoinNotShown:
         lda Active
         bne PrepareObstacle
         rts
+ShowCoin:
+        lda CoinType
+        clc
+        adc #2
+        sta P1Kind
+        lda CoinY
+        clc
+        adc #16                  ; 8 rows, bottom at CoinY+23 like the wheels
+        sta P1Top
+        lda CoinX                ; 1..151: never clipped
+        sta ScreenX
+        ldy #7
+CopyCoin:
+        lda CoinShape,y
+        sta Rows,y
+        dey
+        bpl CopyCoin
+        rts
 PrepareObstacle:
-        ldx ObstacleType
         lda ObstacleY
         clc
         adc TopOffsets,x
@@ -1109,9 +1075,13 @@ TopOffsets:
         .byte 22,10
 P1Colors:
         .byte $46,$0e            ; red hole, white fence
+        .byte $1e,$ae            ; gold 40, cyan 100 coin
 RampBitmap:                     ; low white fence: two posts, two slanted rails (D07-20)
         .byte %11000000,%11000000,%11110000,%11111100,%11001111,%11000011
         .byte %11000011,%11110011,%11111111,%11001111,%11000011,%00000011
+CoinShape:                      ; "$", top row first (D07-26)
+        .byte %00011000,%01111110,%11011000,%01111100
+        .byte %00011110,%00011011,%01111110,%00011000
 PoseLow:
         .byte <Normal,<Impulse,<Jump,<Fall
 PosePages:
@@ -1670,19 +1640,6 @@ CoinPointsLow:
         .byte $40,$00            ; BCD: 40 and 100 points (D01-25)
 CoinPointsHigh:
         .byte $00,$01
-; Owner decision 07/12/2026: both coins 8 px x 8 lines, value by colour
-; (revises D01-68 size rule for now; round coins deferred to Stage 07, P06-01).
-CoinSizes:
-        .byte $30,$30            ; CTRLPF Ball width 8 px
-CoinTopOffsets:
-        .byte 16,16              ; 8 lines, bottom at CoinY+23
-CoinRowsLow:
-        .byte <CoinRows8,<CoinRows8
-CoinRowsHigh:
-        .byte >CoinRows8,>CoinRows8
-CoinColors:
-        .byte $1e,$ae            ; gold 40, cyan 100 (COLUPF, shared with the lives in the HUD)
-
 ReadFire:
         lda INPT4
         and #$80
@@ -1916,11 +1873,6 @@ Fall:
         .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,60,60,126,126,120,120,239,239,66,66
 Blank:
         ds 172,0                ; read directly on lines 61..171
-; 06.6: Ball rows. Coin lines are 92..159 and the street reads lines 65..171,
-; so the block needs 87 zero bytes before it (Blank) and 72 after it.
-CoinRows8:
-        .byte 2,2,2,2,2,2,2,2
-        ds 72,0
 ; "UFA CHEGUEI!" (D07-23) with the 48-pixel kernel: two 3x7 letters per sprite.
 ; Called on line 8 of the HUD; returns after the end of line 22.
 Arrived:
