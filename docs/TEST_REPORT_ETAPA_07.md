@@ -91,3 +91,12 @@ A suíte do step06 também passou no Stella 7.0c (194 verificações), depois da
 ## Fechamento do PR 2 (08/12/2026)
 
 `python scripts/test-step07-stella.py` (Stella 7.0c, sem janela) na ROM `64a71bb2c725…`: **348 verificações aprovadas**, 188 delas herdadas na variante `FORCE_SLOW`. A primeira execução parou no caso herdado que compara o desenho do cavalete antigo; o teste passou a receber o desenho da cerca (D07-20). Nenhuma mudança de ROM.
+
+## Rua cinza e moeda "$" (D07-25 e D07-26) e fechamento
+
+**Rua (PR 16).** Só a constante de cor mudou. Build, auditoria e capturas; o proprietário aprovou a cor.
+
+**Moeda (PR 17).** "$" 8×8 no P1, alternando com o obstáculo; a Ball e seus dados saíram. ROM `30fa0e67e1bc34b8d6499aa92e6a5dcbad39a9c5cccff343dcd2f34ea0c5b076`, `RomEnd=$FEA8`. Stella 7.0c sem janela: **348 verificações aprovadas** (188 herdadas). Auditoria: céu 17,6% e overscan 20,7% de margem. Capturas inspecionadas; o proprietário aprovou o visual.
+
+Critérios em [ETAPA_07_MATRIZ.md](ETAPA_07_MATRIZ.md). Sem teste em hardware real.
+

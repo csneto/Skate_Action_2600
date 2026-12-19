@@ -1,5 +1,8 @@
 # Changelog
 
+## Etapa 07 — fechamento
+- C07 acceptance matrix, final report and Stage 08 prompt.
+
 ## Etapa 07 — moeda "$"
 - Coin drawn as a "$" with P1, alternating with the obstacle every frame; Ball code removed, about 354 ROM bytes free (D07-26).
 - Full step07 suite: 348 checks.
