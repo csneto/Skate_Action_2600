@@ -27,3 +27,6 @@ Confirm precise obstacle score policy (historical hole 10, barricade 20; avoid a
 
 ## Stage 07 accepted behavior (2026-12-18, supersedes earlier plans where different)
 Decisions D07-01–26 in [ETAPA_07_PLANO.md](ETAPA_07_PLANO.md); later rows revise earlier ones. Skater starts at X=16, limit X=112; three X zones move the world at 1.0/1.25/1.5 px per frame. Distance 1000 units, 60 s clock, time out is GAME OVER, distance zero stops the world with "UFA CHEGUEI!" (provisional until the house). Scenery: turquoise sky with drifting clouds and setting sun, grass, sidewalk, light gray street with a yellow dashed lane, lower sidewalk. HUD: score, shrinking distance bar, one head per life. Red ring hole, white fence, "$" coin (gold 40, cyan 100) on P1 alternating with the obstacle.
+
+## Stage 09 behaviour (2026-12-19)
+Decisions D09-01–09 in [ETAPA_09_PLANO.md](ETAPA_09_PLANO.md). Title screen (SKATE ACTION / CARLOS 2011) at power on and after GAME OVER; FIRE starts. RESET during play restarts at day 1. Sound on jump, coins, extra life, arrival, crash, GAME OVER and a beep for each of the last five seconds; no music.

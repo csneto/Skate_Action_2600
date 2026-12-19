@@ -163,7 +163,7 @@ Rows ds 12
 Line ds 1
 NextP1 ds 1
 P0Top ds 1
-GameState ds 1               ; 0 playing, 1 GAME OVER, 2 arrived (07, D07-15)
+GameState ds 1               ; 0 playing, 1 GAME OVER, 2 arrived, 3 title (09)
 ResetHeld ds 1               ; 06.3: RESET switch level of the previous update
 Facing ds 1                  ; 06.5: skater REFP0 value (P0 is shared with the score)
 CoinActive ds 1              ; 06.6: one coin at a time (D06-05)
@@ -374,7 +374,7 @@ InitClouds:
         sta CloudPF,x
         dex
         bpl InitClouds
-        jsr InitGame            ; 06.3: same initial state as RESET and FIRE restart
+        jsr ToTitle             ; 09: title screen over the first scene (D09-01)
         jsr Update              ; 06.2: logic for the first frame before its render
 Frame:
         lda #2
@@ -436,7 +436,7 @@ WaitVBlank:
         jsr DigitLoop           ; returns at the start of line 8
         lda GameState           ; line 8
         cmp #2
-        bne BarStart
+        bcc BarStart
         jsr Arrived             ; lines 8..22: message instead of bar and heads
         jmp HudSprites
 BarStart:
@@ -1354,6 +1354,14 @@ Restart:
         lda GameState
         cmp #2
         beq NextDay
+        cmp #1
+        bne NewGame
+ToTitle:                         ; after GAME OVER and at power on
+        jsr InitGame             ; FIRE stays "held": only a new press starts
+        lda #3
+        sta GameState
+        rts
+NewGame:                         ; from the title
         jsr InitGame             ; clears FireEdge; FIRE stays held
         jmp FreshStep
 NextDay:
@@ -1936,14 +1944,6 @@ EndSounds:                      ; by GameState: 1 GAME OVER, 2 arrived
         .byte OverSound,ArriveSound
 CoinSounds:
         .byte CoinSound,SpecialSound
-; By effect: jump, coin, special coin, extra life, arrival, crash, GAME OVER.
-; AUDF = (frames left & mask) ^ pitch (a larger AUDF is a lower note).
-SoundTone:
-        .byte 12,4,4,4,4,8,6
-SoundMask:
-        .byte $0f,$08,$04,$06,$18,$00,$18
-SoundPitch:
-        .byte $10,$04,$02,$06,$03,$08,$1f
 Heights:
         .byte 0,0,0,3,3,3,8,8,8,9,9,9,10,10,10
         .byte 10,10,10,10,10,10,10,9,9,9,8,8,8,3,3,3,1,1,1,0
@@ -2027,6 +2027,32 @@ LowBits:
 HighBits:
         .byte $00,$80,$c0,$e0,$f0,$f8,$fc,$fe,$ff
 ; Score font: 10 digits x 8 bytes, row 0 = bottom, row 7 unused (06.5).
+; 09: the three texts fill the space before the font, in its page.
+        IF . > $fc02
+          ERR                   ; code grew into the texts: move tables after the poses
+        ENDIF
+        ORG $fc02,0
+Message:                        ; bottom row first, 7 bytes per sprite
+        .byte %11101000,%10101000,%10101000,%10101100,%10101000,%10101000,%10101110   ; UF
+        .byte %10100000,%10100000,%10100000,%11100000,%10100000,%10100000,%01000000   ; A 
+        .byte %01101010,%10001010,%10001010,%10001110,%10001010,%10001010,%01101010   ; CH
+        .byte %11100110,%10001010,%10001010,%11001010,%10001000,%10001000,%11100110   ; EG
+        .byte %11101110,%10101000,%10101000,%10101100,%10101000,%10101000,%10101110   ; UE
+        .byte %11100100,%01000000,%01000100,%01000100,%01000100,%01000100,%11100100   ; I!
+Title:                          ; D09-01
+        .byte %11001010,%00101010,%00101100,%01001000,%10001100,%10001010,%01101010   ; SK
+        .byte %10100100,%10100100,%10100100,%11100100,%10100100,%10100100,%01001110   ; AT
+        .byte %11100000,%10000000,%10000000,%11000000,%10000000,%10000000,%11100000   ; E 
+        .byte %10100110,%10101000,%10101000,%11101000,%10101000,%10101000,%01000110   ; AC
+        .byte %01001110,%01000100,%01000100,%01000100,%01000100,%01000100,%11101110   ; TI
+        .byte %01001010,%10101010,%10101110,%10101110,%10101110,%10101110,%01001010   ; ON
+Credit:                         ; D09-02
+        .byte %01101010,%10001010,%10001010,%10001110,%10001010,%10001010,%01100100   ; CA
+        .byte %10101110,%10101000,%11001000,%11001000,%10101000,%10101000,%11001000   ; RL
+        .byte %01001100,%10100010,%10100010,%10100100,%10101000,%10101000,%01000110   ; OS
+        .byte %00000000,%00000000,%00000000,%00000000,%00000000,%00000000,%00000000   ;   
+        .byte %11100100,%10001010,%10001010,%01001010,%00101010,%00101010,%11000100   ; 20
+        .byte %11101110,%01000100,%01000100,%01000100,%01000100,%11001100,%01000100   ; 11
         ALIGN 128
 Font:
         .byte %00111000,%01000100,%01100100,%01010100,%01001100,%01000100,%00111000,%00000000   ; 0
@@ -2041,6 +2067,9 @@ Font:
         .byte %00110000,%00001000,%00000100,%00111100,%01000100,%01000100,%00111000,%00000000   ; 9
         IF >Font != >(Font+79)
           ERR
+        ENDIF
+        IF >Message != >Font
+          ERR                   ; ShowMessage keeps the font's high byte
         ENDIF
 
 GlyphD:                         ; same page as Font, bottom row first
@@ -2082,16 +2111,28 @@ Fall:
         .byte 0,0,0,0,0,0,0,0,0,0,0,0,0,0,60,60,126,126,120,120,239,239,66,66
         ds PoseGap,0
 Blank = JumpEnd-61              ; blink: rows 61..171 read 111 zeros
-; "UFA CHEGUEI!" (D07-23) with the 48-pixel kernel: two 3x7 letters per sprite.
+; "UFA CHEGUEI!" (D07-23), and since 09 the title and the credit, with the
+; 48-pixel kernel: two 3x7 letters per sprite, 7 bytes each. The three texts sit
+; in the font page, so only the low bytes of the digit pointers change.
 ; Called on line 8 of the HUD; returns after the end of line 22.
 Arrived:
-        lda SecFrames           ; line 8: the message alone during the FIRE lock
+        lda GameState
+        cmp #2
+        beq ArrivedScreen
+        ldx #<Title              ; D09-01/02: title and credit, 128 frames each
+        lda CloudTick
+        bpl ShowMessage
+        ldx #<Credit
+        bne ShowMessage          ; always
+ArrivedScreen:
+        ldx #<Message
+        lda SecFrames            ; line 8: the message alone during the FIRE lock
         cmp #SecondFrames
         bcc ShowMessage
-        lda CloudTick           ; then 64 frames each
+        lda CloudTick            ; then 64 frames each
         and #64
         beq ShowMessage
-        sta WSYNC               ; end of line 8
+        sta WSYNC                ; end of line 8
         lda #<GlyphD
         sta Digit
         lda #<GlyphI
@@ -2113,20 +2154,20 @@ Arrived:
         ora #<Font
         sta Digit+10
         jmp MessageLine
-ShowMessage:
-        lda #>Message
-        jsr MessagePage
-        lda #<Message
+ShowMessage:                     ; X = low byte of the first of six letter pairs
+        sta WSYNC                ; end of line 8
+        txa
+        clc
         sta Digit
-        lda #<Message+8
+        adc #7
         sta Digit+2
-        lda #<Message+16
+        adc #7
         sta Digit+4
-        lda #<Message+24
+        adc #7
         sta Digit+6
-        lda #<Message+32
+        adc #7
         sta Digit+8
-        lda #<Message+40
+        adc #7
         sta Digit+10
 MessageLine:
         sta WSYNC               ; end of line 9
@@ -2136,21 +2177,11 @@ MessageLine:
         ldy #6
         sty LoopCount
         jsr DigitLoop           ; text on lines 11..17, returns on line 18
-        lda #>Font              ; the other HUD digits use the font page
-        jsr MessagePage         ; spills into line 19
-        ldy #4
+        ldy #5
 MessageWait:
-        sta WSYNC               ; ends lines 19..22
+        sta WSYNC               ; ends lines 18..22
         dey
         bne MessageWait
-        rts
-MessagePage:                    ; high bytes of the six digit pointers
-        ldx #10
-MessagePageLoop:
-        sta Digit+1,x
-        dex
-        dex
-        bpl MessagePageLoop
         rts
 SetHorizPos:
         sta WSYNC
@@ -2170,16 +2201,14 @@ Divide:
         IF >Divide != >(Divide+4)
           ERR                   ; a crossing would move the score by 9 pixels
         ENDIF
-Message:                        ; bottom row first, 8 bytes per sprite
-        .byte %11101000,%10101000,%10101000,%10101100,%10101000,%10101000,%10101110,0   ; UF
-        .byte %10100000,%10100000,%10100000,%11100000,%10100000,%10100000,%01000000,0   ; A 
-        .byte %01101010,%10001010,%10001010,%10001110,%10001010,%10001010,%01101010,0   ; CH
-        .byte %11100110,%10001010,%10001010,%11001010,%10001000,%10001000,%11100110,0   ; EG
-        .byte %11101110,%10101000,%10101000,%10101100,%10101000,%10101000,%10101110,0   ; UE
-        .byte %11100100,%01000000,%01000100,%01000100,%01000100,%01000100,%11100100,0   ; I!
-        IF >Message != >(Message+47)
-          ERR
-        ENDIF
+; By effect: jump, coin, special coin, extra life, arrival, crash, GAME OVER.
+; AUDF = (frames left & mask) ^ pitch (a larger AUDF is a lower note).
+SoundTone:
+        .byte 12,4,4,4,4,8,6
+SoundMask:
+        .byte $0f,$08,$04,$06,$18,$00,$18
+SoundPitch:
+        .byte $10,$04,$02,$06,$03,$08,$1f
 ; 08: small tables kept here so Font stays on its earlier boundary.
 ; Skater head, bottom row first: neck, face, nose, face, brim, hat.
 HeadShape:

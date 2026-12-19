@@ -38,8 +38,8 @@ def run(frames, pokes, fire=(), reset=(), pokes_at=3):
         if frame:
             r = console.audio
             out.append((r.get(0x15, 0), r.get(0x17, 0), r.get(0x19, 0), r.get(0x1A, 0)))
-        if frame == pokes_at:
-            for name, value in pokes.items():
+        if frame == pokes_at:                    # past the title screen
+            for name, value in {"GameState": 0, **pokes}.items():
                 base, _, offset = name.partition('+')
                 console.ram[SYM[base] - 0x80 + int(offset or 0)] = value
         console.inputs[('tia', 0x0C)] = 0x00 if frame in fire else 0x80

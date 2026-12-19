@@ -13,7 +13,7 @@ Aprovado pelo proprietário em 19/12/2026, com o título "SKATE ACTION" (nome do
 | D09-05 | Efeitos: salto, moeda comum, moeda especial, colisão, vida extra, chegada, GAME OVER e alerta por segundo nos últimos 5 s. Sem música. |
 | D09-06 | O salto válido (+10) não tem som próprio. |
 | D09-07 | Prioridade: colisão e GAME OVER, chegada, vida extra, moeda, salto; alerta no segundo canal. RESET e nova partida silenciam. |
-| D09-08 | O motor de som roda numa linha vazia do placar. |
+| D09-08 | O motor de som roda numa linha vazia do placar. No PR 2 passou para as linhas vazias 99 e 100 do céu, porque o PR 1 usou a linha do placar. |
 | D09-09 | Exceção a D01-81: reserva de ROM abaixo de 10%, com no mínimo 32 bytes livres. |
 
 Nenhum elemento do jogo é cortado sem perguntar ao proprietário.

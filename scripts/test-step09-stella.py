@@ -38,12 +38,71 @@ h = s6.h
 h.SCRATCH = 0xF0               # 09: variables end at $EF
 h.RAMP_PATTERNS = [0xc0, 0xc0, 0xf0, 0xfc, 0xcf, 0xc3, 0xc3, 0xf3, 0xff, 0xcf, 0xc3, 0x03]  # D07-20
 
+# 09: the ROM powers on at the title; the cases start from a game in progress.
+TITLE_START = list(h.START)
+h.START = s6.START = TITLE_START + [f"ram ${h.SYM['GameState']:02x} #0", f"ram ${h.SYM['WorldStep']:02x} #1"]
 START, session, fixture, check, at = h.START, h.session, h.fixture, h.check, h.at
 FIRE, RELEASE = "joy0Fire #0", "joy0Fire #1"
 bytes_at = s6.bytes_at
 
 
+def lives_cases():
+    """06.3 cases with the 09 flow: GAME OVER, FIRE to the title, FIRE to play."""
+    session("lives-start", START + check(1, Lives=3, GameState=0, FireHeld=0))
+    session("lives-impact", fixture() + check(14, Lives=3, FallLeft=0) +
+            check(15, Lives=2, FallLeft=15) + check(29, Lives=2, FallLeft=1) +
+            check(30, Lives=2, FallLeft=0, Protection=90, GameState=0))
+    inject = h.poke(Active=1, ObstacleX=105, ObstacleY=96, PassState=0)
+    session("lives-protected", fixture() + check(15, Lives=2, FallLeft=15) +
+            [at(29)] + inject + check(30, Lives=2, Protection=90) +
+            check(31, Lives=2, FallLeft=0) + [at(118)] + inject +
+            check(119, Lives=2, Protection=1) + check(120, Lives=1, FallLeft=15))
+    session("game-over", fixture(Lives=1) + check(15, Lives=0, FallLeft=15, GameState=0) +
+            check(29, FallLeft=1, GameState=0, ObstacleX=91) +
+            check(30, FallLeft=0, GameState=1, CurrentPose=3, ObstacleX=91, Protection=0) +
+            ["joy0Right #0", "joy0Down #0"] +
+            check(40, GameState=1, PlayerX=100, PlayerY=96, ObstacleX=91, Lives=0, CurrentPose=3) +
+            ["joy0Right #1", "joy0Down #1", FIRE] +
+            check(41, GameState=3, Lives=3, PlayerX=112, PlayerY=96, Active=0, Seed=0xA7, FireHeld=0x80) +
+            check(60, GameState=3, PlayerX=112) + [RELEASE, at(61), FIRE] +
+            check(62, GameState=0, JumpAge=34, WorldGap=1) + [RELEASE, at(63), FIRE] +
+            check(64, JumpAge=0))
+    session("game-over-held-fire", fixture(Lives=1) + check(15, FallLeft=15) + [at(16), FIRE] +
+            check(30, GameState=1) + check(35, GameState=1, Lives=0) + [RELEASE, at(36), FIRE] +
+            check(37, GameState=3, Lives=3) + check(50, GameState=3))
+
+
+def random_start_cases():
+    """C06-19 for 09: random RAM, CPU and TIA at power on still reach the title."""
+    extra = ("-dev.settings", "1", "-dev.ramrandom", "1", "-dev.cpurandom", "1", "-dev.tiarandom", "1")
+    for run in range(3):
+        session(f"random-start-{run}", ["frame #5", f"runToPc {h.PC}", "frame #3", f"runToPc {h.PC}",
+                dict(Lives=3, GameState=3, CoinActive=0, PlayerX=112, PlayerY=96, Seed=0xA7, CoinSeed=0x5B,
+                     Sound=0, lines=262), "frame #200", f"runToPc {h.PC}", dict(lines=262)], extra=extra)
+
+
+def title_cases():
+    """09: power on at the title (C09-03/04). Uses the start without the poke."""
+    boot = s6.START = TITLE_START
+    session("title-idle", boot + check(120, GameState=3, PlayerX=16, Active=0, RoadPos=0,
+                                       TimeLeft=0x60, SunPos=15, JumpAge=34, Sound=0))
+    session("title-start", boot + check(3, GameState=3) + [FIRE] +
+            check(4, GameState=0, JumpAge=34) + check(30, GameState=0, JumpAge=34) +
+            [RELEASE, at(31), FIRE] + check(32, JumpAge=0))
+    session("title-held-fire", [FIRE] + boot + check(40, GameState=3) + [RELEASE, at(41), FIRE] +
+            check(42, GameState=0))
+    pc = h.SYM["FrameMeasured"]
+    session("title-timing", boot + [dict(frame=6, pc=pc, lines=262)] +
+            [at(150), dict(frame=156, pc=pc, lines=262, GameState=3),   # title, then credit
+             at(306), dict(frame=312, pc=pc, lines=262, GameState=3)])
+    for name, state, frames in (("lock", 2, 0), ("day", 2, 70)):
+        session(f"message-timing-{name}", START + h.poke(GameState=state, SecFrames=frames, CloudTick=64) +
+                [at(8), dict(frame=14, pc=pc, lines=262), at(40), dict(frame=46, pc=pc, lines=262)])
+
+
 def inherited():
+    s6.lives_cases = lives_cases
+    s6.random_start_cases = random_start_cases
     h.jump_cases()
     h.contact_cases()
     h.ramp_cases()
@@ -138,7 +197,7 @@ def end_cases():
     session("time-up", clocks(10, time=0x01) + check(59, GameState=0) +
             check(60, GameState=1, Protection=0) + ["joy0Right #0"] +
             check(130, GameState=1, PlayerX=10) + ["joy0Right #1", FIRE] +
-            check(131, GameState=0, Lives=3, PlayerX=16))
+            check(131, GameState=3, Lives=3, PlayerX=16))
     expect("time-up", 1, "TimeLeft", 0x00)
     expect("time-up", 2, "TimeLeft", 0x00)
     expect("time-up", 3, "TimeLeft", 0x60)
@@ -238,7 +297,7 @@ def day_cases():
     # After GAME OVER, FIRE starts a new game on day 1.
     session("over-new-game", clocks(10, time=0x01, Day=0x07, Lives=2) + bytes_at("Score", 1, 2, 3) +
             check(60, GameState=1) + [FIRE] +
-            check(61, GameState=0, Day=1, Lives=3, Tier=0, TimeLeft=0x60))
+            check(61, GameState=3, Day=1, Lives=3, Tier=0, TimeLeft=0x60))
     expect("over-new-game", 1, "Score", 0x00, 0x00, 0x00)
     # Obstacle spacing is the same every day: only the clock gets shorter.
     session("gap-day10", clocks(10, Day=0x10, Tier=4, Active=0, WorldGap=0) +
@@ -277,7 +336,7 @@ def day_cases():
         return (h.SYM[symbol] + offset) & 0xFF
 
     day = (low("GlyphD"), low("GlyphI"), low("GlyphA"), low("GlyphSpace"), low("Font", 8), low("Font", 16))
-    message = tuple(low("Message", 8 * i) for i in range(6))
+    message = tuple(low("Message", 7 * i) for i in range(6))
     for name, frames, tick, want in (("screen-lock", 0, 64, message), ("screen-day", 60, 64, day),
                                      ("screen-message", 60, 0, message)):
         session(name, clocks(10, GameState=2, Day=0x12) + h.poke(SecFrames=frames) +
@@ -287,6 +346,18 @@ def day_cases():
         got = tuple(data[h.SYM["Digit"] - 128 + 2 * i] for i in range(6))
         if got != want:
             raise AssertionError((name, got, want, font))
+        h.RESULTS.append(dict(session=name, digits=got))
+
+
+def title_screen_cases():
+    for name, symbol, tick in (("screen-title", "Title", 0), ("screen-credit", "Credit", 128)):
+        session(name, clocks(10, GameState=3) + h.poke(CloudTick=tick) +
+                [f"stepWhile {{pc != ${h.SYM['MessageLine'] + 2:04x}}}", {}])
+        data = h.ram_of((h.BASE / name / "state" / f"{h.ROM.stem}.st0").read_bytes())
+        got = tuple(data[h.SYM["Digit"] - 128 + 2 * i] for i in range(6))
+        want = tuple((h.SYM[symbol] + 7 * i) & 0xFF for i in range(6))
+        if got != want:
+            raise AssertionError((name, got, want))
         h.RESULTS.append(dict(session=name, digits=got))
 
 
@@ -344,5 +415,7 @@ if __name__ == "__main__":
     scenery_cases()
     day_cases()
     house_cases()
+    title_cases()
+    title_screen_cases()
     timing_cases()
     print(f"PASS: {len(h.RESULTS)} checks", flush=True)
