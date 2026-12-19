@@ -11,3 +11,9 @@
 **Auditoria.** VBLANK 76,6%, céu 29,4% e overscan 13,8% de margem. `audit-vblank.py` passou a interpretar também `InitDay`.
 
 **Não verificado.** Tecla RESET, hardware real e equilíbrio dos dias de 40 s (teste jogando).
+
+## Nuvens mais altas e com mais detalhe (19/12/2026, D08-05)
+
+Pedido do proprietário no teste do PR 19. Nuvens de quatro linhas de blocos logo abaixo do placar (linhas 29 a 44); o bloco de preparação desce, o sol passa a ir da linha 75 à 93. ROM `80e420b850ca4adc1440341b0665d5b2c11029b80ca692db680bb9c1e7a69bb1`, RAM até `$EB` (108 de 128 bytes).
+
+Testes rápidos, a pedido do proprietário: build, auditoria (céu 12,2%, overscan 13,8% de margem), 262 linhas em amostras ao longo de 300 quadros, posição do sol e capturas inspecionadas. A bateria completa e o controle negativo não foram repetidos nesta ROM.

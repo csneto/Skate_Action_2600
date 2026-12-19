@@ -19,6 +19,7 @@ Aprovado pelo proprietário em 18/12/2026 ("faça o recomendado"), com as quatro
 | D08-02 | A dificuldade sobe reduzindo o intervalo entre obstáculos (32 px no dia 1 até 0 no dia 10) e aumentando a proporção de cercas. Um obstáculo por vez continua (D01-19), então a densidade máxima é cerca de 119%, não os 190% da tabela inicial. |
 | D08-03 | Proporção de cercas: 25% no dia 1, mais 5 pontos por dia, 70% no dia 10. |
 | D08-04 | Na chegada o FIRE só vale depois de 1 s, e a tela mostra o próximo dia junto do aviso "UFA CHEGUEI!" (alternando "DIA nn" depois de 1 s). |
+| D08-05 | As nuvens sobem para junto do placar e ganham quatro linhas de blocos; o sol passa a descer da linha 75 à 93 (pedido do proprietário, 19/12/2026). |
 
 ## PRs
 
