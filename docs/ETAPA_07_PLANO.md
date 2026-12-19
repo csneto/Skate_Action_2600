@@ -30,6 +30,7 @@ Aprovado pelo proprietário em 07/12/2026 ("ok pode continuar"), com as recomend
 | D07-22 | Rua e calçada de cima descem mais 14 linhas e o céu cresce; a calçada de baixo tem metade da altura. A rua termina na linha de tela 199, e o `Update` roda nas 21 linhas estáticas restantes (`TIM64T=25`). O primeiro quadro de uma partida nova usa um caminho curto com o mesmo resultado. Revisa D07-14 e D07-21. | Pedido do proprietário (08/12/2026) |
 | D07-23 | Ao fim da distância, o aviso "UFA CHEGUEI!" ocupa o lugar da barra e das vidas até FIRE ou RESET. Provisório, até a casa da Etapa 08. | Pedido do proprietário (08/12/2026) |
 | D07-24 | O HUD sobe 12 linhas e o céu cresce 12; calçadas e rua não mudam de posição. VBLANK passa a `TIM64T=29`, e a preparação do skatista e do obstáculo vai para um bloco de 31 linhas de céu liso (`PrepareSky`). O sol vai das linhas 63 a 93. | Pedido do proprietário (08/12/2026) |
+| D07-25 | A rua passa de preta para cinza claro (`StreetColor=$0a`). Calçadas, faixa amarela, cerca, buraco e moeda não mudam. Revisa a cor da rua da D07-18. | Pedido do proprietário (18/12/2026) |
 
 ## PRs
 

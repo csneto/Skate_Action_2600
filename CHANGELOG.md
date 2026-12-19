@@ -1,5 +1,8 @@
 # Changelog
 
+## Etapa 07 — rua cinza claro
+- Street in light gray instead of black (D07-25); one colour constant, same size and timing.
+
 ## Etapa 07 (PR 2) — cenário
 - Full step07 suite on the final ROM: 348 checks.
 - HUD 12 lines higher and a taller sky; pose/obstacle preparation moved from VBLANK to plain sky lines (D07-24).

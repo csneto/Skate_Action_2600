@@ -98,3 +98,7 @@ Pendências da Etapa 07, na ordem sugerida:
 3. Fechamento (PR 3): matriz C07, relatório final, atualização de `GAME_DESIGN.md`/matriz de requisitos com D07-18 a D07-24 e prompt da Etapa 08.
 
 Limitações registradas: imagem além das 192 linhas tradicionais (placar e parte de baixo podem ser cortados em TV de tubo); objetos sobre a faixa central repetem até duas linhas; calçada de baixo com juntas verticais; tecla RESET e hardware real não verificados.
+
+## Rua cinza claro (18/12/2026, D07-25)
+
+Pedido do proprietário: a rua deixa de ser preta. ROM `step07` SHA-256 `4a29929e3702ec65d8b05b18d898aec3cfa9daf8918af6a4ab4762c42d8b3361`, na branch `claude/project-thread-6ykql0`, aguardando o teste visual e a autorização de merge. Só a constante de cor mudou; a bateria completa do Stella não foi repetida. As pendências da retomada de 08/12/2026 continuam.
