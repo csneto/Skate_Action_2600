@@ -12,6 +12,7 @@
 
 ## Etapa 08 (PR 2) — casa e montanhas
 - House that approaches on the last 100 units with no new obstacles or coins (D01-55..57, D08-12).
+- The day ends when the skater reaches the middle of the house (D08-14).
 - Mountains on the horizon; the sun sets behind them (D08-13).
 
 ## Etapa 07 — fechamento

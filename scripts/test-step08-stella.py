@@ -163,8 +163,8 @@ def end_cases():
             check(40, GameState=2) + check(80, GameState=2) + [RELEASE, at(81), FIRE] +
             check(82, GameState=0, Day=2))
     # Fatal fall wins over arrival and nightfall (D01-47, TC08).
-    session("fatal-vs-arrival", clocks(30, distance=(0x00, 0x04), time=0x01, Lives=1, Active=1,
-                                       ObstacleX=50, ObstacleY=96, ObstacleType=1, PlayerY=96,
+    session("fatal-vs-arrival", clocks(10, distance=(0x00, 0x04), time=0x01, Lives=1, Active=1,
+                                       ObstacleX=30, ObstacleY=96, ObstacleType=1, PlayerY=96,
                                        Protection=0) + h.poke(UnitAcc=0, SecFrames=45) +
             check(15, Lives=0, FallLeft=15, GameState=0) + check(30, GameState=1))
     expect("fatal-vs-arrival", 1, "Distance", 0x00, 0x00)
@@ -292,8 +292,8 @@ def day_cases():
 
 def house_cases():
     """Stage 08: the house appears with 100 units left and nothing new is generated."""
-    for hi, lo, shown, x in ((0x01, 0x01, 0, 27), (0x01, 0x00, 0xff, 127), (0x00, 0x99, 0xff, 126),
-                             (0x00, 0x50, 0xff, 77), (0x00, 0x00, 0xff, 27)):
+    for hi, lo, shown, x in ((0x01, 0x01, 0, 4), (0x01, 0x00, 0xff, 127), (0x00, 0x99, 0xff, 127),
+                             (0x00, 0x50, 0xff, 66), (0x00, 0x00, 0xff, 4)):
         name = f"house-{hi:02x}{lo:02x}"
         session(name, clocks(10, distance=(hi, lo), GameState=1) + check(3))
         data = h.ram_of((h.BASE / name / "state" / f"{h.ROM.stem}.st0").read_bytes())
@@ -301,6 +301,10 @@ def house_cases():
         if got != (shown, x):
             raise AssertionError((name, got, (shown, x)))
         h.RESULTS.append(dict(session=name, house=got))
+    # Arrival when the skater reaches the middle of the house (D08-14): X = house + 12.
+    for name, x, distance, state in (("door-reached", 70, (0x00, 0x40), 2), ("door-before", 50, (0x00, 0x40), 0),
+                                     ("door-leftmost", 16, (0x00, 0x00), 2)):
+        session(name, clocks(x, distance=distance) + check(3, GameState=state))
     session("near-no-obstacle", clocks(10, distance=(0x01, 0x00), Active=0, WorldGap=31) +
             check(40, Active=0))
     session("far-obstacle", clocks(10, distance=(0x02, 0x00), Active=0, WorldGap=31) +

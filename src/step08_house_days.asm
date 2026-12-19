@@ -82,7 +82,9 @@ MountTop = 76                ; 08: mountains and house, lines 76..93 (D08-12/13)
 MountBands = 6               ; 3 lines each
 SunClip = 88                 ; mountain crest at the sun's column: it sets behind
 MountColor = $c4             ; darker than the grass
-HouseLeft = 27               ; house X = 27 + remaining units (100..0)
+HouseLeft = 4                ; house X = 4 + 1.25 * remaining units, at most 127
+HouseRight = 127
+HouseDoor = 12               ; skater and house centres meet (D08-14)
 HouseSize = 7                ; NUSIZ0: quad width, 32 pixels
 CloudColor = $0e
 GrassColor = $c8
@@ -181,6 +183,7 @@ SunTop ds 1                  ; 07: first line of the sun in this frame
 RoadPos ds 1                 ; 07: world pixels scrolled, modulo RoadPeriod
 CloudPF ds 15                ; 08: PF0..PF2 of the five cloud rows, top first
 CloudTick ds 1               ; 07: frame counter of the cloud drift
+DoorX ds 1                   ; 08: skater X that ends the day ($ff: no house)
 
         SEG Code
         ORG $f000
@@ -920,7 +923,9 @@ HmDivide:
         sta HmP1
         ; 08: the house (D01-55/56): P0 quad, from the right edge to HouseLeft.
         ; XStart/XFinish are collision scratch, free until Update.
-        ldx #0                  ; hidden
+        ldx #$ff
+        stx DoorX               ; no house, no door
+        inx                     ; X = 0: hidden
         lda #HouseLeft
         sta XStart
         jsr NearHouse
@@ -928,7 +933,7 @@ HmDivide:
         dex                     ; X = $ff: shown
         lda #100
         ldy Distance
-        bne HouseAt
+        bne HouseUnits
         lda Distance+1          ; BCD 00..99 to binary: subtract 6 per ten
         lsr
         lsr
@@ -942,10 +947,21 @@ HmDivide:
         lda Distance+1
         sec
         sbc XStart
-HouseAt:
-        clc
-        adc #HouseLeft
+HouseUnits:
         sta XStart
+        lsr
+        lsr
+        clc
+        adc XStart
+        adc #HouseLeft          ; at most 129, carry clear
+        cmp #HouseRight
+        bcc HouseInside
+        lda #HouseRight
+HouseInside:
+        sta XStart
+        clc
+        adc #HouseDoor
+        sta DoorX
 HouseReady:
         stx XFinish
         lda SunPos              ; 15 (top of the clouds) .. 0 (set)
@@ -1262,6 +1278,9 @@ LevelDay:
         ldx #4
 TierReady:
         stx Tier
+        ldx #$ff
+        stx DoorX
+        ldx Tier
         lda DayTime,x            ; max(40, 60 - 5*(day-1)) s (D01-41)
         sta TimeLeft
         lda #15
@@ -1746,10 +1765,15 @@ ClockDone:
 CheckEnd:
         lda Lives
         beq EndDone
-        lda Distance
+        lda PlayerX              ; 08: at the middle of the house (D08-14)...
+        cmp DoorX                ; column computed with the picture, this frame
+        bcs AtHome
+        lda Distance             ; ...or at distance zero (D01-58)
         ora Distance+1
         bne CheckTime
-        sta SecFrames            ; A = 0: lock FIRE for 1 s
+AtHome:
+        lda #0
+        sta SecFrames            ; lock FIRE for 1 s
         sed
         lda Day
         clc
@@ -1951,12 +1975,6 @@ SunShape:
         .byte $18,$3c,$7e,$ff,$ff,$ff,$ff,$7e,$3c,$18
 ; Clouds: two (repeated Playfield), puffy with a flat base, five 3-line rows,
 ; drifting.
-CloudInit:                      ; PF0..PF2 per row, top first
-        .byte $00,$06,$00
-        .byte $00,$0f,$0c
-        .byte $00,$0f,$0f
-        .byte $00,$1f,$1f
-        .byte $00,$0e,$0f
 ; Street dashes: 8 px on, 12 off. Phase p+1 is 4 px to the left of phase p.
 DashPF0:
         .byte $30,$10,$80,$c0,$60
@@ -1976,15 +1994,6 @@ LowBits:
         .byte $00,$01,$03,$07,$0f,$1f,$3f,$7f,$ff
 HighBits:
         .byte $00,$80,$c0,$e0,$f0,$f8,$fc,$fe,$ff
-; Skater head, bottom row first: neck, face, nose, face, brim, hat.
-HeadShape:
-        .byte $18,$3c,$3e,$3c,$7e,$3c
-HeadColors:
-        .byte $2e,$2e,$2e,$2e,$46,$46
-HeadCopies0:                    ; NUSIZ by lives 0..5: P0 draws heads 1, 3, 5
-        .byte 0,0,0,1,1,3
-HeadCopies1:                    ; P1 draws heads 2, 4
-        .byte 0,0,0,0,1,1
 ; Score font: 10 digits x 8 bytes, row 0 = bottom, row 7 unused (06.5).
         ALIGN 128
 Font:
@@ -2139,6 +2148,22 @@ Message:                        ; bottom row first, 8 bytes per sprite
         IF >Message != >(Message+47)
           ERR
         ENDIF
+; 08: small tables kept here so Font stays on its earlier boundary.
+; Skater head, bottom row first: neck, face, nose, face, brim, hat.
+HeadShape:
+        .byte $18,$3c,$3e,$3c,$7e,$3c
+HeadColors:
+        .byte $2e,$2e,$2e,$2e,$46,$46
+HeadCopies0:                    ; NUSIZ by lives 0..5: P0 draws heads 1, 3, 5
+        .byte 0,0,0,1,1,3
+HeadCopies1:                    ; P1 draws heads 2, 4
+        .byte 0,0,0,0,1,1
+CloudInit:                      ; PF0..PF2 per row, top first
+        .byte $00,$06,$00
+        .byte $00,$0f,$0c
+        .byte $00,$0f,$0f
+        .byte $00,$1f,$1f
+        .byte $00,$0e,$0f
 RomEnd:
         ORG $fffa
         .word Reset,Reset,Reset

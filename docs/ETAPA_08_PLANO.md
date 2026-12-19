@@ -26,8 +26,9 @@ Aprovado pelo proprietário em 18/12/2026 ("faça o recomendado"), com as quatro
 | D08-09 | Buraco preto, preenchido e achatado: elipse de 8 linhas dentro da caixa de colisão de 12, que não mudou (pedido do proprietário, 19/12/2026). |
 | D08-10 | O sol começa na altura das nuvens (linha 35) e desce 4 linhas por posição até sumir no horizonte (pedido do proprietário, 19/12/2026). O preparo dos objetos passou para o VBLANK. A regra de um obstáculo e uma moeda juntos, alternando no P1, fica como está. |
 | D08-11 | O sol fica com o centro a 20% da borda direita (X=127; pedido do proprietário, 19/12/2026). |
-| D08-12 | Casa de 32x18 pixels com o P0 em largura quádrupla (revisa D08-01: o P1 é o sol), sobre o horizonte, das 100 unidades (borda direita) à chegada (esquerda), X = 27 + unidades. O P0 volta ao skatista na faixa de grama. |
+| D08-12 | Casa de 32x18 pixels com o P0 em largura quádrupla (revisa D08-01: o P1 é o sol), sobre o horizonte, das 100 unidades (borda direita) à chegada (esquerda), X = 4 + 1,25 x unidades, no máximo 127. O P0 volta ao skatista na faixa de grama. |
 | D08-13 | Montanhas verdes de Playfield nas linhas 76 a 93, fixas e repetidas nas duas metades; o sol se põe atrás delas (linha 88) (pedido do proprietário, 19/12/2026). |
+| D08-14 | O dia termina quando o skatista alcança o meio da casa (X do skatista >= X da casa + 12), com a distância zero como limite (revisa D01-58; pedido do proprietário, 19/12/2026). |
 
 ## PRs
 

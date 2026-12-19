@@ -43,3 +43,7 @@ ROM `a5854e13e49d71139e4a28c5a519544e43d507fcbd52550c5d4067708f9a5d49`, `RomEnd=
 ## Casa e montanhas (19/12/2026, D08-12 e D08-13)
 
 ROM `995cdc89a1e524a181981e19f57e2e26c4795349004cc1b97b8b24535e17beba`, `RomEnd=$FF39`: cerca de 200 bytes livres, abaixo da reserva de 410 (10%). Testes rápidos: auditoria (VBLANK e overscan com 13,8% de margem); 262 linhas com e sem casa; casa em 101, 100, 99, 50 e 0 unidades; sem obstáculo nem moeda nova na aproximação; casos de dia, contato e tempo com controle negativo; rua idêntica ao `step07`; capturas. A bateria completa não foi repetida. Matriz C08 e prompt da Etapa 09 ficam para depois do aceite visual.
+
+## Chegada no meio da casa (19/12/2026, D08-14)
+
+ROM `7205e72abbaf74f534d5818d3f903805b07d93b1eb0eecff6c74059364cfb666`, `RomEnd=$FF60` (154 bytes livres). Testes rápidos: auditoria (VBLANK 13,8% e overscan 13,1% de margem); chegada antes e depois da porta e no extremo esquerdo; casos de fim de dia, dia, casa e tempo com controle negativo; contato; rua idêntica; capturas. No caso `fatal-vs-arrival` o skatista passou a ficar à esquerda da porta.
