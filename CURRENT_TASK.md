@@ -105,4 +105,4 @@ Vale esta seção. PRs #16 (rua cinza) e #17 (moeda "$") integrados com autoriza
 
 ## Etapa 09 — fechamento (19/12/2026)
 
-PR 3 (título, crédito e fechamento) aguardando teste visual e autorização de merge. Etapa 10 não iniciada.
+PRs #21, #22 e #23 integrados com autorização do proprietário (19/12/2026). Etapa 10 não iniciada.

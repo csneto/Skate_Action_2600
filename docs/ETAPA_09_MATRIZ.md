@@ -1,6 +1,6 @@
 # Matriz de aceite — Etapa 09
 
-ROM final: `step09`, 4096 bytes, SHA-256 `21b7136c20f1d5f37f97b80b042cc251184973ee3eacb6e7edeedfecd47772b7`, 32 bytes livres (24 no fim e 8 antes dos textos). PRs #21 e #22 integrados com autorização do proprietário; o PR 3 (título e fechamento) aguarda o teste visual. Decisões no [plano](ETAPA_09_PLANO.md), evidências no [relatório](TEST_REPORT_ETAPA_09.md). "Stella" é o Stella 7.0c com `scripts/test-step09-stella.py`; "interpretador" é `scripts/test-sound.py` e `scripts/compare-roms.py`.
+ROM final: `step09`, 4096 bytes, SHA-256 `21b7136c20f1d5f37f97b80b042cc251184973ee3eacb6e7edeedfecd47772b7`, 32 bytes livres (24 no fim e 8 antes dos textos). PRs #21, #22 e #23 integrados com autorização do proprietário. Decisões no [plano](ETAPA_09_PLANO.md), evidências no [relatório](TEST_REPORT_ETAPA_09.md). "Stella" é o Stella 7.0c com `scripts/test-step09-stella.py`; "interpretador" é `scripts/test-sound.py` e `scripts/compare-roms.py`.
 
 | Critério | Estado | Evidência |
 |---|---|---|
