@@ -17,3 +17,11 @@
 Pedido do proprietário no teste do PR 19. Nuvens de quatro linhas de blocos logo abaixo do placar (linhas 29 a 44); o bloco de preparação desce, o sol passa a ir da linha 75 à 93. ROM `80e420b850ca4adc1440341b0665d5b2c11029b80ca692db680bb9c1e7a69bb1`, RAM até `$EB` (108 de 128 bytes).
 
 Testes rápidos, a pedido do proprietário: build, auditoria (céu 12,2%, overscan 13,8% de margem), 262 linhas em amostras ao longo de 300 quadros, posição do sol e capturas inspecionadas. A bateria completa e o controle negativo não foram repetidos nesta ROM.
+
+## Trepidação, dificuldade e nuvens (19/12/2026, D08-06 e D08-07)
+
+**Defeito corrigido.** O ajuste anterior das nuvens sobrescrevia a fase da calçada (`Temp`) em 4 de cada 32 quadros, e o cenário trepidava. A rotação agora usa outra variável.
+
+**Dificuldade.** Removidos o intervalo decrescente e a proporção crescente de cercas. A velocidade continua dependendo só da posição horizontal.
+
+ROM `0584ba6e377ac6749bcc492e255d5e8bc95ca31e284ed41b9b1b4c38785924b6`, `RomEnd=$FE39`, RAM até `$ED` (110 de 128 bytes). Testes rápidos: build, auditoria, casos de dia, fase da rua e sol, comparação da rua com o `step07` em 8 quadros (idêntica, feita antes do último retoque no desenho das nuvens) e capturas. A bateria completa não foi repetida.

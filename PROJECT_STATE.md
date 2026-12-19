@@ -114,3 +114,5 @@ Vale esta seção. PRs #16 (rua cinza) e #17 (moeda "$") integrados com autoriza
 ## Etapa 08 — IN PROGRESS
 
 [Plano aprovado em 18/12/2026](docs/ETAPA_08_PLANO.md). PR 1 (alvo `step08`: recuperação de ROM, dias, bônus, dificuldade) aguardando teste visual e autorização de merge; ver [relatório](docs/TEST_REPORT_ETAPA_08.md). Falta o PR 2 (casa e fechamento). Pedido do proprietário (18/12/2026): só testes rápidos nos PRs intermediários; bateria completa na versão final.
+
+19/12/2026: feedback do PR 19 aplicado (trepidação corrigida, dificuldade só pelo tempo do dia, nuvens refeitas); aguardando novo teste visual e autorização de merge.

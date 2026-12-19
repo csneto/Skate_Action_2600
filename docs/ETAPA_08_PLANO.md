@@ -20,6 +20,8 @@ Aprovado pelo proprietário em 18/12/2026 ("faça o recomendado"), com as quatro
 | D08-03 | Proporção de cercas: 25% no dia 1, mais 5 pontos por dia, 70% no dia 10. |
 | D08-04 | Na chegada o FIRE só vale depois de 1 s, e a tela mostra o próximo dia junto do aviso "UFA CHEGUEI!" (alternando "DIA nn" depois de 1 s). |
 | D08-05 | As nuvens sobem para junto do placar e ganham quatro linhas de blocos; o sol passa a descer da linha 75 à 93 (pedido do proprietário, 19/12/2026). |
+| D08-06 | Velocidade só pela posição horizontal; dificuldade só pelo tempo mais curto de cada dia. Revoga D08-02 e D08-03: intervalo de 32 px e metade cercas em todos os dias, como na Etapa 07 (pedido do proprietário, 19/12/2026). |
+| D08-07 | Nuvens fofas de cinco linhas de blocos com base recortada, inspiradas no desenho do original (revisa D08-05). |
 
 ## PRs
 
@@ -37,7 +39,7 @@ Aprovado pelo proprietário em 18/12/2026 ("faça o recomendado"), com as quatro
 | C08-05 | Chegada junto com tempo zero vence | Tempo zero a 1 unidade é GAME OVER |
 | C08-06 | FIRE avança o dia e preserva pontos e vidas | FIRE segurado ou antes de 1 s não avança; sem salto involuntário |
 | C08-07 | Tempos 60, 55, 50, 45, 40 | Nunca abaixo de 40; dia 99 não volta a zero |
-| C08-08 | Intervalo e proporção de cercas por dia | Dia 11 igual ao dia 10 |
+| C08-08 | Mesmo intervalo de obstáculos em todos os dias (D08-06) | Dia 10 não fica mais denso |
 | C08-09 | Céu e sol proporcionais ao tempo do dia | Dia de 40 s não começa à tarde |
 | C08-10 | RESET volta ao dia 1 (visual) | Nenhum estado residual |
 | C08-11 | 262 linhas em janelas de 300 quadros | Controle negativo dispara |

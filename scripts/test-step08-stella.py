@@ -213,23 +213,23 @@ def one_second(n):
     return [c for i in range(n) for c in (h.poke(SecFrames=59)[0], at(i + 1))]
 
 
-def next_day(name, day, time, level, tier, **keep):
+def next_day(name, day, time, tier, **keep):
     """Arrive with `day` in progress and start the following one with FIRE."""
     session(name, clocks(10, distance=(0x00, 0x01), Day=day, Lives=4, Seed=0x33, CoinSeed=0x44) +
             check(70, GameState=2, Lives=4) + [FIRE] +
-            check(71, GameState=0, Lives=4, Level=level, Tier=tier, TimeLeft=time, SunPos=15,
+            check(71, GameState=0, Lives=4, Tier=tier, TimeLeft=time, SunPos=15,
                   Seed=0x33, CoinSeed=0x44, PlayerX=16, PlayerY=96, Active=0, CoinActive=0, **keep))
     expect(name, 1, "Distance", 0x10, 0x00)
     expect(name, 1, "Score", 0x00, 0x08, 0x00)
 
 
 def day_cases():
-    for day, after, time, level, tier in ((0x01, 0x02, 0x55, 1, 1), (0x02, 0x03, 0x50, 2, 2),
-                                          (0x03, 0x04, 0x45, 3, 3), (0x04, 0x05, 0x40, 4, 4),
-                                          (0x05, 0x06, 0x40, 5, 4), (0x09, 0x10, 0x40, 9, 4),
-                                          (0x10, 0x11, 0x40, 9, 4), (0x98, 0x99, 0x40, 9, 4),
-                                          (0x99, 0x99, 0x40, 9, 4)):
-        next_day(f"day-{day:02x}", day, time, level, tier, Day=after)
+    for day, after, time, tier in ((0x01, 0x02, 0x55, 1), (0x02, 0x03, 0x50, 2),
+                                          (0x03, 0x04, 0x45, 3), (0x04, 0x05, 0x40, 4),
+                                          (0x05, 0x06, 0x40, 4), (0x09, 0x10, 0x40, 4),
+                                          (0x10, 0x11, 0x40, 4), (0x98, 0x99, 0x40, 4),
+                                          (0x99, 0x99, 0x40, 4)):
+        next_day(f"day-{day:02x}", day, time, tier, Day=after)
     # Time bonus in BCD and the extra life it can cross.
     session("bonus", clocks(10, distance=(0x00, 0x01), time=0x45, Lives=3) +
             bytes_at("Score", 0x00, 0x19, 0x00) + bytes_at("NextLife", 0x00, 0x20) +
@@ -238,17 +238,20 @@ def day_cases():
     # After GAME OVER, FIRE starts a new game on day 1.
     session("over-new-game", clocks(10, time=0x01, Day=0x07, Lives=2) + bytes_at("Score", 1, 2, 3) +
             check(60, GameState=1) + [FIRE] +
-            check(61, GameState=0, Day=1, Lives=3, Level=0, Tier=0, TimeLeft=0x60))
+            check(61, GameState=0, Day=1, Lives=3, Tier=0, TimeLeft=0x60))
     expect("over-new-game", 1, "Score", 0x00, 0x00, 0x00)
-    # Gap between obstacles per level (world pixels, 1 px steps at X<38 alternate frames).
-    for level, gap in ((0, 32), (1, 28), (4, 18), (8, 4), (9, 0)):
-        session(f"gap-{level}", clocks(10, Level=level, Active=0, WorldGap=0) +
-                (check(gap - 1, Active=0) if gap else []) +
-                check(max(gap, 1), Active=1, ObstacleX=159, WorldGap=0))
-    # Share of fences per level: seed below the limit = fence, at the limit = hole.
-    for level, seed, fence in ((0, 128, 1), (0, 130, 0), (9, 23, 1), (9, 25, 0)):
-        session(f"fence-{level}-{seed}", clocks(10, Level=level, Active=0, WorldGap=31, Seed=seed) +
-                check(1, Active=1, ObstacleType=fence))
+    # Obstacle spacing is the same every day: only the clock gets shorter.
+    session("gap-day10", clocks(10, Day=0x10, Tier=4, Active=0, WorldGap=0) +
+            check(31, Active=0) + check(32, Active=1, ObstacleX=159))
+    # The cloud drift (one row per frame) must not disturb the road phase.
+    for tick in (31, 0, 1, 2, 3):
+        name = f"road-phase-{tick}"
+        session(name, clocks(10, RoadPos=13, GameState=1) + check(2) + h.poke(CloudTick=tick) +
+                [f"stepWhile {{pc != ${h.SYM['SunLine']:04x}}}", {}])
+        data = h.ram_of((h.BASE / name / "state" / f"{h.ROM.stem}.st1").read_bytes())
+        if data[h.SYM["Temp"] - 128] != 3:
+            raise AssertionError((name, data[h.SYM["Temp"] - 128]))
+        h.RESULTS.append(dict(session=name, road=3))
     # The sun follows the share of the day left (15 positions per day).
     for tier, seconds, day_time in ((0, 1, 60), (0, 30, 60), (4, 1, 40), (4, 8, 40), (4, 40, 40)):
         bcd = day_time // 10 * 16
@@ -295,7 +298,7 @@ def timing_cases():
             ("timing-fast", clocks(120, CoinActive=1, CoinX=151, CoinY=136, CoinType=1, PlayerY=76), {}),
             ("timing-nightfall", clocks(50, time=0x02, distance=(0x09, 0x99)), dict(GameState=1)),
             ("timing-arrival", clocks(100, distance=(0x00, 0x20)), dict(GameState=2)),
-            ("timing-day10", clocks(120, time=0x40, Day=0x10, Level=9, Tier=4, CoinActive=1,
+            ("timing-day10", clocks(120, time=0x40, Day=0x10, Tier=4, CoinActive=1,
                                     CoinX=151, CoinY=136, PlayerY=76), {})):
         session(name, commands + [dict(frame=6, pc=pc, lines=262)] + positive +
                 [dict(frame=306, pc=pc, lines=262, **final), "loadState 0"] + negative +

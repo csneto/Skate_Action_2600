@@ -23,6 +23,8 @@ Precedence: explicit subsequent owner decisions > accepted current stage reports
 
 - Test scope (owner request, 2026-12-18): during intermediate work and PRs run only a few quick, basic checks (build, hashes, audit and a few directed cases); leave the complete battery for the final version. This overrides the per-PR full runs described above.
 
+- Speed and difficulty (owner rule, 19/12/2026): the scenery speed depends only on the skater's horizontal position (three zones). Difficulty comes only from each day's shorter clock, which forces the player to ride faster (further right). Do not raise obstacle density, barricade share or scroll speed per day without the owner asking.
+
 ## Reproducible commands (Windows PowerShell from repository root)
 ```powershell
 git status --short

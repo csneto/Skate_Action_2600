@@ -156,7 +156,6 @@ UnitAcc ds 1                 ; 07: distance remainder (kept across speed changes
 SecFrames ds 1               ; 07: frames of the current second
 Distance ds 2                ; 07: remaining units, 4 BCD digits
 TimeLeft ds 1                ; 07: seconds, BCD
-Level ds 1                   ; 08: difficulty of the day, 0..9 (day 10 and later = 9)
 Tier ds 1                    ; 08: day length class 0..4 = min(Level, 4)
 SunPos ds 1                  ; 08: 15 (high) .. 0, proportional to the time left
 SunRem ds 1
@@ -176,7 +175,7 @@ HmP1 ds 1                    ; HMP1 for the obstacle, written in HUD line 8
 P1Kind ds 1                  ; 07: what P1 shows: ObstacleType, or 2+CoinType
 SunTop ds 1                  ; 07: first line of the sun in this frame
 RoadPos ds 1                 ; 07: world pixels scrolled, modulo RoadPeriod
-CloudPF ds 12                ; 08: PF0..PF2 of the four cloud rows, top first
+CloudPF ds 15                ; 08: PF0..PF2 of the five cloud rows, top first
 CloudTick ds 1               ; 07: frame counter of the cloud drift
 
         SEG Code
@@ -204,7 +203,7 @@ FontHigh:
         dex
         dex
         bpl FontHigh
-        ldx #11
+        ldx #14
 InitClouds:
         lda CloudInit,x
         sta CloudPF,x
@@ -466,7 +465,7 @@ SkyState:
         sta COLUBK
         lda SunColors,x
         sta COLUP1
-        ldx #0                  ; 08: clouds on lines 29..44, 4 lines per row
+        ldx #0                  ; 08: clouds on lines 29..43, 3 lines per row
 CloudRow:
         sta WSYNC
         lda CloudPF,x
@@ -477,12 +476,12 @@ CloudRow:
         sta PF2
         sta WSYNC
         sta WSYNC
-        sta WSYNC
         inx
         inx
         inx
-        cpx #12
+        cpx #15
         bne CloudRow
+        sta WSYNC
         sta WSYNC               ; line 45: plain sky again
         lda #0
         sta PF0
@@ -528,11 +527,11 @@ RoadPhase:
         inc CloudTick           ; line 61: clouds drift left, 4 px at a time;
         lda CloudTick           ; one row per frame keeps this inside one line
         and #CloudFrames
-        cmp #4
+        cmp #5
         bcs CloudStill
-        sta Temp
+        sta LoopCount           ; not Temp: it holds the road phase
         asl
-        adc Temp                ; row*3 (carry clear)
+        adc LoopCount           ; row*3 (carry clear)
         tax
 CloudMove:                      ; rotate the 20-block ring one block to the left
         lda CloudPF,x
@@ -651,10 +650,6 @@ NextLine:
         iny
         sty Line
         bne PrepareLine         ; always (sky lines 17..64)
-; 08: per difficulty level (day 1..10+). Gap between obstacles in world pixels
-; (D08-02) and the seed limit for a fence: 25 % to 70 % (D08-03).
-DayGap:
-        .byte 32,28,25,21,18,14,11,7,4,0
         ALIGN 64
 StreetLine:
         tya                     ; same as PrepareLine, plus the coin or obstacle on P1
@@ -1123,8 +1118,7 @@ ClearGame:
         lda #$0a
 LevelDay:
         tax
-        dex
-        stx Level
+        dex                      ; day - 1, capped
         cpx #4
         bcc TierReady
         ldx #4
@@ -1231,8 +1225,7 @@ World:
         clc
         adc WorldStep
         sta WorldGap
-        ldx Level
-        cmp DayGap,x
+        cmp #32
         bcc SelectPose
         lda #0
         sta WorldGap
@@ -1247,10 +1240,7 @@ World:
         eor #$b8
 NextSeed:
         sta Seed
-        cmp DayFence,x           ; X = Level; below the limit = fence
-        lda #0
-        rol
-        eor #1
+        and #1
         sta ObstacleType
         lda Seed
         lsr
@@ -1810,8 +1800,6 @@ MoveExit:
         RTS
 
 
-DayFence:
-        .byte 65,78,90,103,116,129,141,154,167,180
 ; Sky and sun colours for day, afternoon, dusk and twilight (D07-11).
 SkyColors:
         .byte SkyColor,$98,$36,$64
@@ -1819,12 +1807,14 @@ SunColors:
         .byte $1e,$1c,$2a,$34
 SunShape:
         .byte $18,$3c,$7e,$ff,$ff,$ff,$ff,$7e,$3c,$18
-; Clouds: two (repeated Playfield), four 4-line rows, drifting.
+; Clouds: two (repeated Playfield), puffy with a flat base, five 3-line rows,
+; drifting.
 CloudInit:                      ; PF0..PF2 per row, top first
-        .byte $00,$00,$03
-        .byte $00,$03,$17
-        .byte $00,$07,$3f
-        .byte $00,$03,$1f
+        .byte $00,$06,$00
+        .byte $00,$0f,$0c
+        .byte $00,$0f,$0f
+        .byte $00,$1f,$1f
+        .byte $00,$0e,$0f
 ; Street dashes: 8 px on, 12 off. Phase p+1 is 4 px to the left of phase p.
 DashPF0:
         .byte $30,$10,$80,$c0,$60
