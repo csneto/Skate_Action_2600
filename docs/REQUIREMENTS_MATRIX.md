@@ -20,7 +20,7 @@ Historical RF01–RF20 are recovered verbatim in [original baseline](original/BA
 | 12 | 5 s less/day, min 40; retain score/lives | Pending 08 |
 | 13 | Four sky states | Done 07 |
 | 14 | Solar position table | Done 07 |
-| 15 | House at 100 units, stop generation, enter | Pending 08 |
+| 15 | House at 100 units, stop generation, enter | Done 08 (D08-12/14: day ends at the middle of the house) |
 | 16 | Dusk/lives zero -> game over/restart | Pending 06/08/09 |
 | 17 | HUD score/distance/lives | Done 06/07 (D07-21); floating points not confirmed mandatory |
 | 18 | Introduction/title/credits | Pending 09 |

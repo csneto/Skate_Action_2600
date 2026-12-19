@@ -51,3 +51,7 @@ ROM `7205e72abbaf74f534d5818d3f903805b07d93b1eb0eecff6c74059364cfb666`, `RomEnd=
 ## Tremor das nuvens (19/12/2026)
 
 Causa: as cinco linhas da nuvem eram deslocadas em quadros diferentes (uma por quadro, a cada 32), deformando o desenho por cinco quadros. Agora deslocam todas no mesmo quadro, adiado enquanto o obstáculo está recortado na borda (o VBLANK mais longo). ROM `f125b7e4eececed437c633af10a9a10a1de437c9facfe410fb59c553d071bfde`. Testes rápidos: cinco linhas mudam no mesmo quadro; adiamento conferido; 262 linhas; auditoria com o quadro das nuvens (VBLANK 13,8% de margem); casos de dia, casa, tempo e contato.
+
+## Fechamento (19/12/2026)
+
+O proprietário aceitou a chegada e as nuvens e autorizou o merge do PR #20 e o fechamento. Bateria completa no Stella 7.0c na ROM `f125b7e4eececed437c633af10a9a10a1de437c9facfe410fb59c553d071bfde`: 538 verificações aprovadas. Ver a [matriz C08](ETAPA_08_MATRIZ.md). RESET e hardware real não verificados.

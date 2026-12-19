@@ -186,10 +186,15 @@ def ramp_cases():
             check(34, PlayerZ=1) + check(35, JumpAge=34, PlayerZ=0, CurrentPose=0) +
             check(36, JumpAge=34))
     patterns = RAMP_PATTERNS
-    for name, start, shift in (("center", 121, 0), ("right", 160, -7), ("left", 252, 5)):
-        # With the logic in the overscan (step06), Prepare runs before the next
-        # Update, so the rows for the poked state are read one frame later.
-        late = 1 if "WaitOverscan" in SYM else 0
+    cases = (("center", 121, 0), ("right", 160, -7), ("left", 252, 5))
+    # With the logic in the overscan (step06), Prepare runs before the next
+    # Update, so the rows for the poked state are read one frame later.
+    late = 1 if "WaitOverscan" in SYM else 0
+    if "LsrChain" in SYM:
+        # step08 clips through a shift chain for reachable columns only (at most
+        # 159): poke positions the game can hold and read that frame's rows.
+        cases, late = (("center", 121, 0), ("right", 159, -7), ("left", 251, 5)), 0
+    for name, start, shift in cases:
         session(f"ramp-clip-{name}", fixture(o=start) + check(1 + late, Active=1, P1Top=106))
         data = (BASE / f"ramp-clip-{name}" / "state" / f"{ROM.stem}.st0").read_bytes()
         ram = ram_of(data)
