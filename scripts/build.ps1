@@ -1,10 +1,11 @@
 [CmdletBinding()]
 param(
     [string]$DasmPath = $env:DASM_PATH,
-    [ValidateSet('diagnostic','step03','step04','step05','step06','step07')]
+    [ValidateSet('diagnostic','step03','step04','step05','step06','step07','step08')]
     [string]$Target = 'diagnostic',
     [string]$Source,
-    [string]$OutDir
+    [string]$OutDir,
+    [switch]$Short      # step08 visual test build: 200 units per day
 )
 
 $ErrorActionPreference = 'Stop'
@@ -29,6 +30,7 @@ if ([string]::IsNullOrWhiteSpace($Source)) {
         'step05' { 'src\step05_jump_obstacles.asm' }
         'step06' { 'src\step06_coins_score_hud.asm' }
         'step07' { 'src\step07_world_motion.asm' }
+        'step08' { 'src\step08_house_days.asm' }
         'step04' { 'src\step04_character_movement.asm' }
         default { 'src\diagnostic.asm' }
     }
@@ -39,6 +41,7 @@ if ([string]::IsNullOrWhiteSpace($OutDir)) {
         'step05' { 'build\step05' }
         'step06' { 'build\step06' }
         'step07' { 'build\step07' }
+        'step08' { if ($Short) { 'build\step08\short' } else { 'build\step08' } }
         'step04' { 'build\step04' }
         default { 'build' }
     }
@@ -48,6 +51,7 @@ $artifact = switch ($Target) {
     'step05' { 'step05' }
     'step06' { 'step06' }
     'step07' { 'step07' }
+    'step08' { 'step08' }
     'step04' { 'step04' }
     default { 'diagnostic' }
 }
@@ -61,6 +65,7 @@ foreach ($name in @("$artifact.bin","$artifact.lst","$artifact.sym",'build-repor
 }
 
 $args = @($sourcePath, '-f3', "-o$(Join-Path $outPath "$artifact.bin")", "-l$(Join-Path $outPath "$artifact.lst")", "-s$(Join-Path $outPath "$artifact.sym")")
+if ($Short) { $args += '-DSHORT_DAY=1' }
 $dasmOutput = (& $DasmPath @args 2>&1 | Out-String)
 $dasmOutput.TrimEnd() | Write-Output
 $exitCode = $LASTEXITCODE

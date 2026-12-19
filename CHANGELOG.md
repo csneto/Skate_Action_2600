@@ -1,5 +1,10 @@
 # Changelog
 
+## Etapa 08 (PR 1) — dias e dificuldade
+- New target `step08`: FIRE starts the next day after arrival (1 s lock, "DIA nn"), bonus 200 + 10 per second left, 60/55/50/45/40 s days, proportional sky and sun, shorter obstacle gap and more fences per day (D08-02..04).
+- ROM recovery with identical screenshots; 449 bytes free after the new features.
+- `-Short` test build (200 units per day). Step08 suite: 517 checks.
+
 ## Etapa 07 — fechamento
 - C07 acceptance matrix, final report and Stage 08 prompt.
 

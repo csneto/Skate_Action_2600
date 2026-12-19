@@ -1,0 +1,13 @@
+# Relatório de testes — Etapa 08
+
+## PR 1 — dias e dificuldade
+
+**ROM.** `step08`, 4096 bytes, SHA-256 `9a47d68f40b8d3bf3ef766a1f2c91ee4312cda4c42096975f47f733eaa039bf9`, `RomEnd=$FE39` (449 bytes livres no fim, acima da reserva de 410). RAM até `$E8` (105 de 128 bytes).
+
+**Recuperação de ROM.** Vãos de zeros das poses reorganizados, `Blank` sobreposto a um vão, tabela de cores fora das poses, caixas de colisão como constantes e laços únicos para os dígitos e para o recorte dos obstáculos. Comparação pontual no Stella entre `step07` e `step08` em 15 estados (poses, piscar, bordas, moeda, chegada, vidas): capturas idênticas.
+
+**Stella 7.0c sem janela.** `python scripts/test-step08-stella.py`: **517 verificações aprovadas**, 188 delas herdadas na variante `FORCE_SLOW`. Inclui virada de dia (1 a 99), bônus, bloqueio do FIRE, intervalo e cercas por dia, sol e céu proporcionais, tela "DIA nn" e janelas de 300 quadros com 262 linhas e controle negativo.
+
+**Auditoria.** VBLANK 76,6%, céu 29,4% e overscan 13,8% de margem. `audit-vblank.py` passou a interpretar também `InitDay`.
+
+**Não verificado.** Tecla RESET, hardware real e equilíbrio dos dias de 40 s (teste jogando).

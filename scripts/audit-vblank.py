@@ -312,7 +312,7 @@ def main():
     cache = {}
     # Input-independent routines with a fixed loop (step06 InitGame clears the game
     # RAM) are timed exactly on the interpreter instead of by the loop-free analysis.
-    for name in ('InitGame',):
+    for name in ('InitGame', 'InitDay'):
         if name in sym:
             cache[sym[name]] = call(rom, sym[name], bytearray(128))[0]
             print(f"{name} (fixed loop, interpreted): {cache[sym[name]]} cycles")

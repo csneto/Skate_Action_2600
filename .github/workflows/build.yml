@@ -45,6 +45,13 @@ jobs:
           python scripts/audit-vblank.py build/step07/step07.bin build/step07/step07.sym | Tee-Object -FilePath build/step07/audit-vblank.txt
           if ($LASTEXITCODE -ne 0) { throw 'audit-vblank falhou' }
           if (-not (Select-String -Path build/step07/audit-vblank.txt -Pattern '^RESULT: PASS' -Quiet)) { throw 'VBLANK excede o limite' }
+      - name: Audit step08 VBLANK worst case
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python scripts/audit-vblank.py build/step08/step08.bin build/step08/step08.sym | Tee-Object -FilePath build/step08/audit-vblank.txt
+          if ($LASTEXITCODE -ne 0) { throw 'audit-vblank falhou' }
+          if (-not (Select-String -Path build/step08/audit-vblank.txt -Pattern '^RESULT: PASS' -Quiet)) { throw 'VBLANK excede o limite' }
       - name: Upload build evidence
         uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
         with:
