@@ -77,7 +77,15 @@ SunHm = $F0                  ; SetHorizPos arithmetic for X=127: remainder -8
 SunHeight = 10
 SkyFirstLine = 29            ; first line of the sky kernel
 CloudTop = 35                ; first cloud line; the sun starts here
-HorizonTop = 94              ; sun is clipped here; grass starts (D07-24)
+HorizonTop = 94              ; grass starts (D07-24)
+MountTop = 76                ; 08: mountains and house, lines 76..93 (D08-12/13)
+MountBands = 6               ; 3 lines each
+SunClip = 88                 ; mountain crest at the sun's column: it sets behind
+MountColor = $c4             ; darker than the grass
+HouseLeft = 4                ; house X = 4 + 1.25 * remaining units, at most 127
+HouseRight = 127
+HouseDoor = 12               ; skater and house centres meet (D08-14)
+HouseSize = 7                ; NUSIZ0: quad width, 32 pixels
 CloudColor = $0e
 GrassColor = $c8
 GrassDark = $00              ; line 55: thin dark line that hides the HMOVE bar
@@ -175,6 +183,7 @@ SunTop ds 1                  ; 07: first line of the sun in this frame
 RoadPos ds 1                 ; 07: world pixels scrolled, modulo RoadPeriod
 CloudPF ds 15                ; 08: PF0..PF2 of the five cloud rows, top first
 CloudTick ds 1               ; 07: frame counter of the cloud drift
+DoorX ds 1                   ; 08: skater X that ends the day ($ff: no house)
 
         SEG Code
         ORG $f000
@@ -401,7 +410,7 @@ HudSprites:
         sta HMP1
         sta WSYNC               ; end of line 23
         sta WSYNC               ; end of line 24
-        lda PlayerX             ; line 25: same cycles as SetHorizPos (bit $00)
+        lda XStart              ; line 25: P0 draws the house first (D08-12)
         sec
 HudDivide0:
         sbc #15
@@ -436,9 +445,10 @@ HudDivide1:
         lda #0
         sta VDELP0
         sta VDELP1
-        sta NUSIZ0
         sta NUSIZ1
-        lda Facing
+        lda #HouseSize
+        sta NUSIZ0
+        lda #0
         sta REFP0
         lda #CloudColor
         sta COLUPF
@@ -507,21 +517,73 @@ CloudRow:                       ; lines 35..49, 3 lines per row
         sta PF0
         sta PF1
         sta PF2
+        lda #MountColor
+        sta COLUPF
+        lda #1                  ; GRP0 waits for the GRP1 write of the next line
+        sta VDELP0
         iny
 SunLine:
         jsr SunStep
-        cpy #HorizonTop
+        cpy #MountTop
         bne SunLine
-        sta WSYNC               ; end of line 51
-        lda #GrassColor         ; line 52: grass
+        lda HouseGfx            ; first house row
+        and XFinish
+        sta GRP0
+        lda #0
+        sta LoopCount           ; mountain band
+MountRow:                       ; lines 76..93: mountains (PF), house (P0), sun (P1)
+        jsr SunByte
+        ldx LoopCount
+        sta WSYNC
+        sta GRP1                ; 3, also shows the house row
+        lda HouseColors,x
+        sta COLUP0              ; 10
+        lda MountPF0,x
+        sta PF0                 ; 17, before cycle 22
+        lda MountPF1,x
+        sta PF1                 ; 24, before 28
+        lda MountPF2,x
+        sta PF2                 ; 31, before 38
+        iny
+        jsr SunByte
+        sta WSYNC
+        sta GRP1
+        iny
+        jsr SunByte
+        sta WSYNC
+        sta GRP1                ; 3
+        iny
+        ldx LoopCount
+        inx
+        stx LoopCount
+        lda HouseGfx,x
+        and XFinish
+        sta GRP0                ; delayed: seen from the next band on
+        cpx #MountBands
+        bne MountRow
+        sta WSYNC               ; end of line 93
+        lda #GrassColor         ; line 94: grass
         sta COLUBK
         lda #0
+        sta PF0
+        sta PF1
+        sta PF2                 ; 16
         sta GRP1
-        nop                     ; keep ObsDivide inside one page
-        nop
-        nop
-        sta WSYNC               ; end of line 52
-        lda ScreenX             ; line 53: obstacle position, same cycles as SetHorizPos
+        sta VDELP0
+        sta GRP0
+        sta NUSIZ0
+        lda #LineColor
+        sta COLUPF
+        sta HMCLR               ; only P0 and P1 may move now
+        lda HmP1
+        sta HMP1
+        lda Facing
+        sta REFP0
+        ldx P1Kind
+        lda P1Colors,x
+        sta COLUP1
+        sta WSYNC               ; end of line 94
+        lda ScreenX             ; line 95: obstacle position, same cycles as SetHorizPos
         sec
 ObsDivide:
         sbc #15
@@ -532,27 +594,36 @@ ObsDivide:
         asl
         asl
         sta.w RESP1             ; at most cycle 73 (ScreenX = 152)
-        sta WSYNC               ; end of line 53
+        sta WSYNC               ; end of line 95
+        lda PlayerX             ; line 96: P0 back to the skater, same timing
+        sec
+SkaterDivide:
+        sbc #15
+        bcs SkaterDivide
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta.w RESP0
+        sta HMP0
+        sta WSYNC               ; end of line 96
         IF >ObsDivide != >(ObsDivide+4)
           ERR
         ENDIF
-        sta HMCLR               ; line 54: only P1 may move
-        lda HmP1
-        sta HMP1
-        ldx P1Kind
-        lda P1Colors,x
-        sta COLUP1
-        sta WSYNC               ; end of line 54
-        sta HMOVE               ; line 55
+        IF >SkaterDivide != >(SkaterDivide+4)
+          ERR
+        ENDIF
+        sta HMOVE               ; line 97
         lda #GrassDark
         sta COLUBK
-        sta WSYNC               ; end of line 55
-        lda #GrassColor         ; line 56
+        sta WSYNC               ; end of line 97
+        lda #GrassColor         ; line 98
         sta COLUBK
         sta WSYNC
         sta WSYNC
         sta WSYNC
-        sta WSYNC               ; end of line 59
+        sta WSYNC               ; end of line 101
         ldy #SkyKernelStart
         jmp NextLine
 ; 08: per day length (Tier 0..4): clock, seconds and sky thresholds.
@@ -850,6 +921,49 @@ HmDivide:
         asl
         asl
         sta HmP1
+        ; 08: the house (D01-55/56): P0 quad, from the right edge to HouseLeft.
+        ; XStart/XFinish are collision scratch, free until Update.
+        ldx #$ff
+        stx DoorX               ; no house, no door
+        inx                     ; X = 0: hidden
+        lda #HouseLeft
+        sta XStart
+        jsr NearHouse
+        bcc HouseReady
+        dex                     ; X = $ff: shown
+        lda #100
+        ldy Distance
+        bne HouseUnits
+        lda Distance+1          ; BCD 00..99 to binary: subtract 6 per ten
+        lsr
+        lsr
+        lsr
+        lsr
+        sta XStart
+        asl
+        adc XStart              ; carry clear: tens*3
+        asl
+        sta XStart
+        lda Distance+1
+        sec
+        sbc XStart
+HouseUnits:
+        sta XStart
+        lsr
+        lsr
+        clc
+        adc XStart
+        adc #HouseLeft          ; at most 129, carry clear
+        cmp #HouseRight
+        bcc HouseInside
+        lda #HouseRight
+HouseInside:
+        sta XStart
+        clc
+        adc #HouseDoor
+        sta DoorX
+HouseReady:
+        stx XFinish
         lda SunPos              ; 15 (top of the clouds) .. 0 (set)
         asl
         asl
@@ -868,15 +982,19 @@ HmDivide:
 RoadKeep:
         sta RoadPos
 RoadStill:
-        inc CloudTick           ; clouds drift left, 4 px at a time;
-        lda CloudTick           ; one row per frame keeps VBLANK short
-        and #CloudFrames
-        cmp #5
-        bcs CloudStill
-        sta LoopCount           ; not Temp: it holds the road phase
-        asl
-        adc LoopCount           ; row*3 (carry clear)
-        tax
+        inc CloudTick           ; clouds drift left, 4 px at a time, all rows
+        lda CloudTick           ; in the same frame (one row per frame made them
+        and #CloudFrames        ; wobble for five frames)
+        bne CloudStill
+        lda Active              ; not while the obstacle is clipped at an edge,
+        beq CloudNow            ; the longest VBLANK: try again next frame
+        lda ObstacleX
+        cmp #153
+        bcc CloudNow
+        dec CloudTick
+        bcs CloudStill          ; always
+CloudNow:
+        ldx #12                 ; five rows of three bytes
 CloudMove:                      ; rotate the 20-block ring one block to the left
         lda CloudPF,x
         and #$10                ; block 0 (PF0 bit 4) goes to block 19
@@ -884,8 +1002,35 @@ CloudMove:                      ; rotate the 20-block ring one block to the left
         ror CloudPF+2,x
         rol CloudPF+1,x
         ror CloudPF,x
+        dex
+        dex
+        dex
+        bpl CloudMove
 CloudStill:
         rts
+NearHouse:                      ; carry set when 100 units or less remain
+        lda Distance
+        beq NearYes
+        cmp #1
+        bne NearNo
+        lda Distance+1
+        bne NearNo
+NearYes:
+        sec
+        rts
+NearNo:
+        clc
+        rts
+MountPF0:                       ; top band first; two copies of one range
+        .byte $00,$00,$80,$c0,$e0,$f0
+MountPF1:
+        .byte $40,$e0,$f0,$f8,$ff,$ff
+MountPF2:
+        .byte $00,$10,$3c,$7e,$ff,$ff
+HouseGfx:                       ; roof, eaves, walls, windows, door (+ a blank row)
+        .byte %00011000,%01111110,%11111111,%01111110,%01011010,%01100110,0
+HouseColors:
+        .byte $44,$46,$42,$1c,$1c,$1c
 SunStep:                        ; shows line Y of the sun, returns early in it
         jsr SunByte
         sta WSYNC
@@ -893,6 +1038,8 @@ SunStep:                        ; shows line Y of the sun, returns early in it
         iny
         rts
 SunByte:                        ; sun row of line Y (clobbers X)
+        cpy #SunClip
+        bcs SunBlank
         tya
         sec
         sbc SunTop
@@ -1139,6 +1286,9 @@ LevelDay:
         ldx #4
 TierReady:
         stx Tier
+        ldx #$ff
+        stx DoorX
+        ldx Tier
         lda DayTime,x            ; max(40, 60 - 5*(day-1)) s (D01-41)
         sta TimeLeft
         lda #15
@@ -1242,6 +1392,8 @@ World:
         sta WorldGap
         cmp #32
         bcc SelectPose
+        jsr NearHouse
+        bcs SelectPose          ; 08: no new obstacle near the house (D01-57)
         lda #0
         sta WorldGap
         sta PassState
@@ -1471,6 +1623,8 @@ UpdateCoin:
         bne MoveCoin
         lda Active
         beq CoinDone
+        jsr NearHouse
+        bcs CoinDone            ; and no new coin
         lda CoinTrigger          ; crossed in this update: O <= trigger < O+step
         sec
         sbc ObstacleX
@@ -1619,10 +1773,15 @@ ClockDone:
 CheckEnd:
         lda Lives
         beq EndDone
-        lda Distance
+        lda PlayerX              ; 08: at the middle of the house (D08-14)...
+        cmp DoorX                ; column computed with the picture, this frame
+        bcs AtHome
+        lda Distance             ; ...or at distance zero (D01-58)
         ora Distance+1
         bne CheckTime
-        sta SecFrames            ; A = 0: lock FIRE for 1 s
+AtHome:
+        lda #0
+        sta SecFrames            ; lock FIRE for 1 s
         sed
         lda Day
         clc
@@ -1824,12 +1983,6 @@ SunShape:
         .byte $18,$3c,$7e,$ff,$ff,$ff,$ff,$7e,$3c,$18
 ; Clouds: two (repeated Playfield), puffy with a flat base, five 3-line rows,
 ; drifting.
-CloudInit:                      ; PF0..PF2 per row, top first
-        .byte $00,$06,$00
-        .byte $00,$0f,$0c
-        .byte $00,$0f,$0f
-        .byte $00,$1f,$1f
-        .byte $00,$0e,$0f
 ; Street dashes: 8 px on, 12 off. Phase p+1 is 4 px to the left of phase p.
 DashPF0:
         .byte $30,$10,$80,$c0,$60
@@ -1849,15 +2002,6 @@ LowBits:
         .byte $00,$01,$03,$07,$0f,$1f,$3f,$7f,$ff
 HighBits:
         .byte $00,$80,$c0,$e0,$f0,$f8,$fc,$fe,$ff
-; Skater head, bottom row first: neck, face, nose, face, brim, hat.
-HeadShape:
-        .byte $18,$3c,$3e,$3c,$7e,$3c
-HeadColors:
-        .byte $2e,$2e,$2e,$2e,$46,$46
-HeadCopies0:                    ; NUSIZ by lives 0..5: P0 draws heads 1, 3, 5
-        .byte 0,0,0,1,1,3
-HeadCopies1:                    ; P1 draws heads 2, 4
-        .byte 0,0,0,0,1,1
 ; Score font: 10 digits x 8 bytes, row 0 = bottom, row 7 unused (06.5).
         ALIGN 128
 Font:
@@ -2012,6 +2156,22 @@ Message:                        ; bottom row first, 8 bytes per sprite
         IF >Message != >(Message+47)
           ERR
         ENDIF
+; 08: small tables kept here so Font stays on its earlier boundary.
+; Skater head, bottom row first: neck, face, nose, face, brim, hat.
+HeadShape:
+        .byte $18,$3c,$3e,$3c,$7e,$3c
+HeadColors:
+        .byte $2e,$2e,$2e,$2e,$46,$46
+HeadCopies0:                    ; NUSIZ by lives 0..5: P0 draws heads 1, 3, 5
+        .byte 0,0,0,1,1,3
+HeadCopies1:                    ; P1 draws heads 2, 4
+        .byte 0,0,0,0,1,1
+CloudInit:                      ; PF0..PF2 per row, top first
+        .byte $00,$06,$00
+        .byte $00,$0f,$0c
+        .byte $00,$0f,$0f
+        .byte $00,$1f,$1f
+        .byte $00,$0e,$0f
 RomEnd:
         ORG $fffa
         .word Reset,Reset,Reset

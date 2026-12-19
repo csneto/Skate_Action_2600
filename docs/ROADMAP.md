@@ -13,7 +13,7 @@ Updated 2026-12-07 for agent transfer. Current stage numbering follows actual Gi
 | 05.1 | DOCUMENTATION HANDOFF (partial archive recovery) | AGENTS, baseline, sprite catalog, working spec, roadmap, Stage 06 prompt, open archive recovery documented |
 | 06 | DONE pending closure PR merge (06.0–06.6 merged; see ETAPA_06_MATRIZ) | Coins/collection, points, BCD score, lives, HUD; integrate without breaking timing |
 | 07 | COMPLETED (PRs #14–#17 plus closure; see ETAPA_07_MATRIZ, ROM reserve pending) | World speed, distance, scrolling road/PF, solar cycle and time, original-like scenery, "$" coin |
-| 08 | PENDING | House/arrival, day transitions, difficulty progression, game-over conditions |
+| 08 | COMPLETED (PRs #19–#20; see ETAPA_08_MATRIZ, ROM reserve pending) | House/arrival, mountains, day transitions, shorter days, game-over conditions |
 | 09 | PENDING | Title/intro, reset/start flow, audio; retain gameplay performance |
 | 10 | PENDING | Integration, optimization, MVP criteria, long-run emulation tests |
 | 11 | PENDING (proposed split of final validation) | Playtesting, balance, usability, edge cases; owner approves changes |

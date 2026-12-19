@@ -8,7 +8,14 @@
 - Clouds 6 lines lower; black, filled, flatter hole with the same collision box (D08-08/09).
 - The sun starts at cloud height and sets; object preparation moved to VBLANK (D08-10).
 - Sun moved to 80% of the screen width (D08-11).
-- `-Short` test build (200 units per day). Step08 suite: 517 checks on the first version.
+- `-Short` test build (200 units per day). Step08 suite: 517 checks on the first version, 538 at closure.
+
+## Etapa 08 (PR 2) — casa e montanhas
+- House that approaches on the last 100 units with no new obstacles or coins (D01-55..57, D08-12).
+- The day ends when the skater reaches the middle of the house (D08-14).
+- Fixed cloud shimmer: all five rows now move in the same frame.
+- Stage 08 closed: C08 matrix, final report and Stage 09 prompt.
+- Mountains on the horizon; the sun sets behind them (D08-13).
 
 ## Etapa 07 — fechamento
 - C07 acceptance matrix, final report and Stage 08 prompt.
