@@ -197,7 +197,7 @@ def hud_cases():
 
 def scenery_cases():
     """Sun position per time left (D07-12) and road scroll (D07-10)."""
-    for pos, top in ((15, 81), (11, 84), (7, 87), (3, 90), (0, 93)):
+    for pos, top in ((15, 35), (11, 51), (7, 67), (3, 83), (0, 95)):
         session(f"sun-{pos}", clocks(10, SunPos=pos, GameState=1) + check(3, SunTop=top))
     session("road", clocks(10, RoadPos=0, Active=0) + check(10, RoadPos=10) +
             h.poke(PlayerX=100, PixAcc=0) + check(18, RoadPos=21) +

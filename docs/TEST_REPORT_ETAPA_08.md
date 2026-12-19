@@ -31,3 +31,9 @@ ROM `0584ba6e377ac6749bcc492e255d5e8bc95ca31e284ed41b9b1b4c38785924b6`, `RomEnd=
 **Tonalidade que muda.** Causa confirmada: a moeda e o obstáculo dividem o P1 e, quando os dois estão na tela, se alternam a cada quadro (D07-26). Cada um fica visível só metade do tempo e parece mais claro. Dois quadros seguidos no Stella mostram um só de cada vez; a cerca sozinha tem a mesma cor em três posições. Nenhuma correção aplicada: depende de decisão do proprietário.
 
 ROM `e818a2573298c2c673b385784578f3e76b51ba1e65c994e61de981a5108b51d3`. Testes rápidos: build, auditoria (céu 12,4%, overscan 13,8% de margem), 262 linhas, sol, casos de dia e de contato (variante de 1 pixel) e capturas. A bateria completa não foi repetida.
+
+## Sol descendo da altura das nuvens (19/12/2026, D08-10)
+
+As linhas 29 a 93 viraram um kernel contínuo. O preparo da pose, do obstáculo e do cenário passou para o VBLANK, e o recorte nas bordas entra numa cadeia de deslocamentos para caber no tempo.
+
+ROM `a5854e13e49d71139e4a28c5a519544e43d507fcbd52550c5d4067708f9a5d49`, `RomEnd=$FEB9` (321 bytes livres no fim e 121 antes da fonte, 442). Testes rápidos: auditoria (VBLANK 18,0%, overscan 13,7% de margem); linhas do obstáculo conferidas em 334 posições; rua idêntica ao `step07` em 8 quadros; 262 linhas; sol, casos de dia e de contato; capturas. `audit-vblank.py` passou a tratar `jmp (ptr)` e, no step08, a moeda e o obstáculo como alternativos. A bateria completa não foi repetida.

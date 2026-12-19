@@ -75,7 +75,8 @@ BlankGap = 97                ; with Fall's 14 empty rows: 111 zeros (Blank)
 SunX = 96                    ; between the two clouds
 SunHm = $00                  ; SetHorizPos arithmetic for X=96: remainder -9
 SunHeight = 10
-SunFirstLine = 80           ; below the cloud band and the preparation block
+SkyFirstLine = 29            ; first line of the sky kernel
+CloudTop = 35                ; first cloud line; the sun starts here
 HorizonTop = 94              ; sun is clipped here; grass starts (D07-24)
 CloudColor = $0e
 GrassColor = $c8
@@ -100,9 +101,6 @@ MessageColor = $1e
 ; D07-24: the picture starts 12 lines earlier. VBLANK is shorter, so the obstacle
 ; and pose preparation moved to a block of 31 plain sky lines (28..58).
 VBlankTime = 29              ; was 43
-SkyTime = 30
-SkyLines = 25                ; read by scripts/audit-vblank.py
-SkyWrite = 24                ; latest cycle of the TIM64T write, same use
 
         SEG.U Vars
         ORG $80
@@ -465,60 +463,6 @@ SkyState:
         sta COLUBK
         lda SunColors,x
         sta COLUP1
-        ldx #6                  ; 08: a little plain sky above the clouds (D08-08)
-CloudSkip:
-        sta WSYNC
-        dex
-        bne CloudSkip           ; leaves X = 0
-                                ; clouds on lines 35..49, 3 lines per row
-CloudRow:
-        sta WSYNC
-        lda CloudPF,x
-        sta PF0                 ; before cycle 22
-        lda CloudPF+1,x
-        sta PF1
-        lda CloudPF+2,x
-        sta PF2
-        sta WSYNC
-        sta WSYNC
-        inx
-        inx
-        inx
-        cpx #15
-        bne CloudRow
-        sta WSYNC
-        sta WSYNC               ; line 51: plain sky again
-        lda #0
-        sta PF0
-        sta PF1
-        sta PF2
-        lda #SkyTime
-        sta TIM64T
-        jsr PrepareSky          ; lines 51..75 are plain sky
-WaitSky:
-        lda INTIM
-        bne WaitSky
-        sta WSYNC               ; end of line 58
-        lda SunPos              ; line 76
-        lsr
-        lsr
-        sec
-        sbc SunPos              ; -(position - position/4)
-        clc
-        adc #93                 ; 81 (high sun) .. 93
-        sta SunTop
-        sta WSYNC               ; end of line 59
-        lda GameState           ; line 60; the road stops with the world
-        bne RoadStill
-        lda RoadPos
-        clc
-        adc WorldStep
-        cmp #RoadPeriod
-        bcc RoadKeep
-        sbc #RoadPeriod
-RoadKeep:
-        sta RoadPos
-RoadStill:
         lda RoadPos             ; one of 5 phases, 4 pixels apart
         lsr
         lsr
@@ -527,41 +471,45 @@ RoadStill:
         sbc #5
 RoadPhase:
         sta Temp                ; sidewalk joint phase of the first band
-        sta WSYNC               ; end of line 60
-        inc CloudTick           ; line 61: clouds drift left, 4 px at a time;
-        lda CloudTick           ; one row per frame keeps this inside one line
-        and #CloudFrames
-        cmp #5
-        bcs CloudStill
-        sta LoopCount           ; not Temp: it holds the road phase
-        asl
-        adc LoopCount           ; row*3 (carry clear)
-        tax
-CloudMove:                      ; rotate the 20-block ring one block to the left
-        lda CloudPF,x
-        and #$10                ; block 0 (PF0 bit 4) goes to block 19
-        cmp #$10
-        ror CloudPF+2,x
-        rol CloudPF+1,x
-        ror CloudPF,x
-CloudStill:
-        sta WSYNC               ; end of line 61
-        ldy #SunFirstLine
-SunLine:                        ; prepares line Y, shows it after WSYNC
-        tya
-        sec
-        sbc SunTop
-        cmp #SunHeight
-        bcs SunBlank
-        tax
-        lda SunShape,x
-        bne SunShow             ; always (no empty row)
-SunBlank:
+        ldy #SkyFirstLine
+; 08 (D08-10): lines 29..93 are one continuous kernel, so the sun (P1) can come
+; down from the height of the clouds to the horizon.
+AboveClouds:
+        jsr SunStep
+        cpy #CloudTop
+        bne AboveClouds
         lda #0
-SunShow:
+        sta LoopCount           ; cloud row*3
+CloudRow:                       ; lines 35..49, 3 lines per row
+        jsr SunByte
+        ldx LoopCount
         sta WSYNC
         sta GRP1                ; 3
+        lda CloudPF,x
+        sta PF0                 ; 10, before cycle 22
+        lda CloudPF+1,x
+        sta PF1                 ; 17, before 28
+        lda CloudPF+2,x
+        sta PF2                 ; 24, before 38
         iny
+        jsr SunStep
+        jsr SunStep
+        lda LoopCount
+        clc
+        adc #3
+        sta LoopCount
+        cmp #15
+        bne CloudRow
+        jsr SunByte             ; line 50: plain sky again
+        sta WSYNC
+        sta GRP1
+        lda #0
+        sta PF0
+        sta PF1
+        sta PF2
+        iny
+SunLine:
+        jsr SunStep
         cpy #HorizonTop
         bne SunLine
         sta WSYNC               ; end of line 51
@@ -862,6 +810,7 @@ HudLoop:
 ; VBLANK: score digit pointers. BuildDigits: X = zero page address of 3 BCD
 ; bytes, six font pointers (font stride 8).
 Prepare:
+        jsr PrepareScene
         ldx #Score
 BuildDigits:
         ldy #0
@@ -887,7 +836,7 @@ DigitByte:
         bne DigitByte
         rts
 
-PrepareSky:                     ; sky block (D07-24): pose, obstacle rows, HMP1
+PrepareScene:                   ; VBLANK: pose, P1 rows, HMP1 and scenery state
         jsr PrepareGame
         ; HMP1 of the obstacle: same arithmetic as SetHorizPos
         lda ScreenX
@@ -901,6 +850,59 @@ HmDivide:
         asl
         asl
         sta HmP1
+        lda SunPos              ; 15 (top of the clouds) .. 0 (set)
+        asl
+        asl
+        eor #$ff
+        clc
+        adc #96                 ; 95 - 4*position: 35 .. 95 (hidden)
+        sta SunTop
+        lda GameState           ; the road stops with the world
+        bne RoadStill
+        lda RoadPos
+        clc
+        adc WorldStep
+        cmp #RoadPeriod
+        bcc RoadKeep
+        sbc #RoadPeriod
+RoadKeep:
+        sta RoadPos
+RoadStill:
+        inc CloudTick           ; clouds drift left, 4 px at a time;
+        lda CloudTick           ; one row per frame keeps VBLANK short
+        and #CloudFrames
+        cmp #5
+        bcs CloudStill
+        sta LoopCount           ; not Temp: it holds the road phase
+        asl
+        adc LoopCount           ; row*3 (carry clear)
+        tax
+CloudMove:                      ; rotate the 20-block ring one block to the left
+        lda CloudPF,x
+        and #$10                ; block 0 (PF0 bit 4) goes to block 19
+        cmp #$10
+        ror CloudPF+2,x
+        rol CloudPF+1,x
+        ror CloudPF,x
+CloudStill:
+        rts
+SunStep:                        ; shows line Y of the sun, returns early in it
+        jsr SunByte
+        sta WSYNC
+        sta GRP1                ; 3
+        iny
+        rts
+SunByte:                        ; sun row of line Y (clobbers X)
+        tya
+        sec
+        sbc SunTop
+        cmp #SunHeight
+        bcs SunBlank
+        tax
+        lda SunShape,x
+        rts
+SunBlank:
+        lda #0
         rts
 PrepareGame:
         ; Each 24-row table has blank neighbours throughout the visible range.
@@ -1017,28 +1019,50 @@ CopyHole:
         dey
         bpl CopyHole
 Copied:
-        lda #11
-ShiftRows:                      ; A = last row, X = columns outside the screen
+ShiftRows:                      ; X = columns outside the screen (0..7), 12 rows
         cpx #0
         beq Shifted
-        stx LoopCount
-        tax
-ShiftRow:
-        ldy LoopCount
+        stx XStart              ; collision scratch, free during VBLANK
+        ldx #>LsrChain
+        stx XStart+1
         lda ScreenX
         beq ShiftLeft
-ShiftRight:
-        lsr Rows,x
-        dey
-        bne ShiftRight
-        beq ShiftNext           ; always
+        lda #<(LsrChain+7)
+        bne ShiftEntry          ; always
 ShiftLeft:
-        asl Rows,x
-        dey
-        bne ShiftLeft
-ShiftNext:
+        lda #<(AslChain+7)
+ShiftEntry:
+        sec
+        sbc XStart              ; enter the chain so that X shifts run
+        sta XStart
+        ldx #11
+ShiftRow:
+        lda Rows,x
+        jmp (XStart)
+LsrChain:
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        jmp ShiftStore
+AslChain:
+        asl
+        asl
+        asl
+        asl
+        asl
+        asl
+        asl
+ShiftStore:
+        sta Rows,x
         dex
         bpl ShiftRow
+        IF >LsrChain != >(AslChain+7)
+          ERR
+        ENDIF
 Shifted:
 GraphicsReady:
         rts
