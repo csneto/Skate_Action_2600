@@ -102,7 +102,6 @@ HouseDoor = 12               ; skater and house centres meet (D08-14)
 HouseSize = 7                ; NUSIZ0: quad width, 32 pixels
 CloudColor = $0e
 GrassColor = $c8
-GrassDark = $00              ; line 55: thin dark line that hides the HMOVE bar
 LineColor = $0e              ; sidewalk edges and joints
 WalkColor = $06
 StreetColor = $0a             ; light gray asphalt (D07-25)
@@ -711,20 +710,19 @@ MountRow:                       ; lines 76..93: mountains (PF), house (P0), sun 
         lda P1Colors,x
         sta COLUP1
         sta WSYNC               ; end of line 94
-        lda ScreenX             ; line 95: obstacle position, same cycles as SetHorizPos
+        lda ScreenX             ; line 95: obstacle position, X+8 (late HMOVE)
         sec
+        adc #8
 ObsDivide:
         sbc #15
         bcs ObsDivide
-        eor #7
-        asl
-        asl
-        asl
-        asl
+        cmp ($80,x)             ; 8 cycles in 3 bytes (reads only): RESP1 as
+        nop                     ; late as SetHorizPos minus 2
         sta.w RESP1             ; at most cycle 73 (ScreenX = 152)
         sta WSYNC               ; end of line 95
         lda PlayerX             ; line 96: P0 back to the skater, same timing
         sec
+        adc #5                  ; 09: X+5, and RESP0 one cycle later than before
 SkaterDivide:
         sbc #15
         bcs SkaterDivide
@@ -733,7 +731,7 @@ SkaterDivide:
         asl
         asl
         asl
-        sta.w RESP0
+        sta RESP0
         sta HMP0
         sta WSYNC               ; end of line 96
         IF >ObsDivide != >(ObsDivide+4)
@@ -742,13 +740,15 @@ SkaterDivide:
         IF >SkaterDivide != >(SkaterDivide+4)
           ERR
         ENDIF
-        sta HMOVE               ; line 97
-        lda #GrassDark
-        sta COLUBK
-        sta WSYNC               ; end of line 97
-        lda #GrassColor         ; line 98
-        sta COLUBK
+        ldx #14                 ; line 97: HMOVE on cycle 74, so no black comb
+LateHmove:                      ; appears and lines 97/98 stay grass
+        dex
+        bne LateHmove           ; 71 cycles
+        sta HMOVE               ; write on cycle 74
         sta WSYNC               ; end of line 98
+        IF >LateHmove != >*
+          ERR
+        ENDIF
 ; 09: sound, one channel per line (99 and 100); each half is under 70 cycles.
         lda Sound
         and #$1f                ; frames left
@@ -969,6 +969,7 @@ PrepareScene:                   ; VBLANK: pose, P1 rows, HMP1 and scenery state
         ; HMP1 of the obstacle: same arithmetic as SetHorizPos
         lda ScreenX
         sec
+        adc #8                  ; 09: A = X+9, carry clear: divides X+8 (late HMOVE)
 HmDivide:
         sbc #15
         bcs HmDivide

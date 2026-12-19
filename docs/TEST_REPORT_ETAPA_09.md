@@ -45,3 +45,7 @@ VOCE PERDEU! no GAME OVER, melodia de início no primeiro segundo e retirada do 
 ## Duas melodias (D09-13)
 
 A melodia rápida passou para a chegada em casa e o início ganhou outra, mais lenta. ROM `e6c5065b0c45703f719c9c7fa44c130328f252646ddd901aff1ae7458335aec7`, 29 bytes livres (24 no fim e 5 antes dos textos), 3 abaixo do mínimo de 32 da D09-09. Stella: 556 verificações. `test-sound.py`: 34 verificações. Margens: VBLANK 13,8%, overscan 7,8%. O som não foi julgado de ouvido por quem implementou.
+
+## Grama sem a faixa preta (D09-14)
+
+HMOVE no ciclo 74 da linha 97 (sem a barra preta), com compensação de 8 pixels no skatista e no P1. ROM `21b7136c20f1d5f37f97b80b042cc251184973ee3eacb6e7edeedfecd47772b7`, 32 bytes livres. Comparação de capturas no Stella 7.0c com a ROM anterior em 167 posições (obstáculo e skatista): a única diferença é a linha retirada. Stella: 556 verificações; `test-sound.py`: 34. O HMOVE atrasado não foi verificado em hardware real.
