@@ -290,6 +290,26 @@ def day_cases():
         h.RESULTS.append(dict(session=name, digits=got))
 
 
+def house_cases():
+    """Stage 08: the house appears with 100 units left and nothing new is generated."""
+    for hi, lo, shown, x in ((0x01, 0x01, 0, 27), (0x01, 0x00, 0xff, 127), (0x00, 0x99, 0xff, 126),
+                             (0x00, 0x50, 0xff, 77), (0x00, 0x00, 0xff, 27)):
+        name = f"house-{hi:02x}{lo:02x}"
+        session(name, clocks(10, distance=(hi, lo), GameState=1) + check(3))
+        data = h.ram_of((h.BASE / name / "state" / f"{h.ROM.stem}.st0").read_bytes())
+        got = (data[h.SYM["XFinish"] - 128], data[h.SYM["XStart"] - 128])
+        if got != (shown, x):
+            raise AssertionError((name, got, (shown, x)))
+        h.RESULTS.append(dict(session=name, house=got))
+    session("near-no-obstacle", clocks(10, distance=(0x01, 0x00), Active=0, WorldGap=31) +
+            check(40, Active=0))
+    session("far-obstacle", clocks(10, distance=(0x02, 0x00), Active=0, WorldGap=31) +
+            check(2, Active=1))
+    for name, distance, coin in (("near-no-coin", (0x00, 0x90), 0), ("far-coin", (0x02, 0x00), 1)):
+        session(name, clocks(10, distance=distance, Active=1, ObstacleX=120, 
+                             CoinActive=0) + h.poke(CoinTrigger=119) + check(3, Active=1, CoinActive=coin))
+
+
 def timing_cases():
     pc = h.SYM["FrameMeasured"]
     positive = (ROOT / "scripts/stella-step05-control.script").read_text().replace("$f033", h.PC).splitlines()
@@ -319,5 +339,6 @@ if __name__ == "__main__":
     hud_cases()
     scenery_cases()
     day_cases()
+    house_cases()
     timing_cases()
     print(f"PASS: {len(h.RESULTS)} checks", flush=True)

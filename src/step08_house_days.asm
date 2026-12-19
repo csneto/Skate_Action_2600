@@ -77,7 +77,13 @@ SunHm = $F0                  ; SetHorizPos arithmetic for X=127: remainder -8
 SunHeight = 10
 SkyFirstLine = 29            ; first line of the sky kernel
 CloudTop = 35                ; first cloud line; the sun starts here
-HorizonTop = 94              ; sun is clipped here; grass starts (D07-24)
+HorizonTop = 94              ; grass starts (D07-24)
+MountTop = 76                ; 08: mountains and house, lines 76..93 (D08-12/13)
+MountBands = 6               ; 3 lines each
+SunClip = 88                 ; mountain crest at the sun's column: it sets behind
+MountColor = $c4             ; darker than the grass
+HouseLeft = 27               ; house X = 27 + remaining units (100..0)
+HouseSize = 7                ; NUSIZ0: quad width, 32 pixels
 CloudColor = $0e
 GrassColor = $c8
 GrassDark = $00              ; line 55: thin dark line that hides the HMOVE bar
@@ -401,7 +407,7 @@ HudSprites:
         sta HMP1
         sta WSYNC               ; end of line 23
         sta WSYNC               ; end of line 24
-        lda PlayerX             ; line 25: same cycles as SetHorizPos (bit $00)
+        lda XStart              ; line 25: P0 draws the house first (D08-12)
         sec
 HudDivide0:
         sbc #15
@@ -436,9 +442,10 @@ HudDivide1:
         lda #0
         sta VDELP0
         sta VDELP1
-        sta NUSIZ0
         sta NUSIZ1
-        lda Facing
+        lda #HouseSize
+        sta NUSIZ0
+        lda #0
         sta REFP0
         lda #CloudColor
         sta COLUPF
@@ -507,21 +514,73 @@ CloudRow:                       ; lines 35..49, 3 lines per row
         sta PF0
         sta PF1
         sta PF2
+        lda #MountColor
+        sta COLUPF
+        lda #1                  ; GRP0 waits for the GRP1 write of the next line
+        sta VDELP0
         iny
 SunLine:
         jsr SunStep
-        cpy #HorizonTop
+        cpy #MountTop
         bne SunLine
-        sta WSYNC               ; end of line 51
-        lda #GrassColor         ; line 52: grass
+        lda HouseGfx            ; first house row
+        and XFinish
+        sta GRP0
+        lda #0
+        sta LoopCount           ; mountain band
+MountRow:                       ; lines 76..93: mountains (PF), house (P0), sun (P1)
+        jsr SunByte
+        ldx LoopCount
+        sta WSYNC
+        sta GRP1                ; 3, also shows the house row
+        lda HouseColors,x
+        sta COLUP0              ; 10
+        lda MountPF0,x
+        sta PF0                 ; 17, before cycle 22
+        lda MountPF1,x
+        sta PF1                 ; 24, before 28
+        lda MountPF2,x
+        sta PF2                 ; 31, before 38
+        iny
+        jsr SunByte
+        sta WSYNC
+        sta GRP1
+        iny
+        jsr SunByte
+        sta WSYNC
+        sta GRP1                ; 3
+        iny
+        ldx LoopCount
+        inx
+        stx LoopCount
+        lda HouseGfx,x
+        and XFinish
+        sta GRP0                ; delayed: seen from the next band on
+        cpx #MountBands
+        bne MountRow
+        sta WSYNC               ; end of line 93
+        lda #GrassColor         ; line 94: grass
         sta COLUBK
         lda #0
+        sta PF0
+        sta PF1
+        sta PF2                 ; 16
         sta GRP1
-        nop                     ; keep ObsDivide inside one page
-        nop
-        nop
-        sta WSYNC               ; end of line 52
-        lda ScreenX             ; line 53: obstacle position, same cycles as SetHorizPos
+        sta VDELP0
+        sta GRP0
+        sta NUSIZ0
+        lda #LineColor
+        sta COLUPF
+        sta HMCLR               ; only P0 and P1 may move now
+        lda HmP1
+        sta HMP1
+        lda Facing
+        sta REFP0
+        ldx P1Kind
+        lda P1Colors,x
+        sta COLUP1
+        sta WSYNC               ; end of line 94
+        lda ScreenX             ; line 95: obstacle position, same cycles as SetHorizPos
         sec
 ObsDivide:
         sbc #15
@@ -532,27 +591,36 @@ ObsDivide:
         asl
         asl
         sta.w RESP1             ; at most cycle 73 (ScreenX = 152)
-        sta WSYNC               ; end of line 53
+        sta WSYNC               ; end of line 95
+        lda PlayerX             ; line 96: P0 back to the skater, same timing
+        sec
+SkaterDivide:
+        sbc #15
+        bcs SkaterDivide
+        eor #7
+        asl
+        asl
+        asl
+        asl
+        sta.w RESP0
+        sta HMP0
+        sta WSYNC               ; end of line 96
         IF >ObsDivide != >(ObsDivide+4)
           ERR
         ENDIF
-        sta HMCLR               ; line 54: only P1 may move
-        lda HmP1
-        sta HMP1
-        ldx P1Kind
-        lda P1Colors,x
-        sta COLUP1
-        sta WSYNC               ; end of line 54
-        sta HMOVE               ; line 55
+        IF >SkaterDivide != >(SkaterDivide+4)
+          ERR
+        ENDIF
+        sta HMOVE               ; line 97
         lda #GrassDark
         sta COLUBK
-        sta WSYNC               ; end of line 55
-        lda #GrassColor         ; line 56
+        sta WSYNC               ; end of line 97
+        lda #GrassColor         ; line 98
         sta COLUBK
         sta WSYNC
         sta WSYNC
         sta WSYNC
-        sta WSYNC               ; end of line 59
+        sta WSYNC               ; end of line 101
         ldy #SkyKernelStart
         jmp NextLine
 ; 08: per day length (Tier 0..4): clock, seconds and sky thresholds.
@@ -850,6 +918,36 @@ HmDivide:
         asl
         asl
         sta HmP1
+        ; 08: the house (D01-55/56): P0 quad, from the right edge to HouseLeft.
+        ; XStart/XFinish are collision scratch, free until Update.
+        ldx #0                  ; hidden
+        lda #HouseLeft
+        sta XStart
+        jsr NearHouse
+        bcc HouseReady
+        dex                     ; X = $ff: shown
+        lda #100
+        ldy Distance
+        bne HouseAt
+        lda Distance+1          ; BCD 00..99 to binary: subtract 6 per ten
+        lsr
+        lsr
+        lsr
+        lsr
+        sta XStart
+        asl
+        adc XStart              ; carry clear: tens*3
+        asl
+        sta XStart
+        lda Distance+1
+        sec
+        sbc XStart
+HouseAt:
+        clc
+        adc #HouseLeft
+        sta XStart
+HouseReady:
+        stx XFinish
         lda SunPos              ; 15 (top of the clouds) .. 0 (set)
         asl
         asl
@@ -886,6 +984,29 @@ CloudMove:                      ; rotate the 20-block ring one block to the left
         ror CloudPF,x
 CloudStill:
         rts
+NearHouse:                      ; carry set when 100 units or less remain
+        lda Distance
+        beq NearYes
+        cmp #1
+        bne NearNo
+        lda Distance+1
+        bne NearNo
+NearYes:
+        sec
+        rts
+NearNo:
+        clc
+        rts
+MountPF0:                       ; top band first; two copies of one range
+        .byte $00,$00,$80,$c0,$e0,$f0
+MountPF1:
+        .byte $40,$e0,$f0,$f8,$ff,$ff
+MountPF2:
+        .byte $00,$10,$3c,$7e,$ff,$ff
+HouseGfx:                       ; roof, eaves, walls, windows, door (+ a blank row)
+        .byte %00011000,%01111110,%11111111,%01111110,%01011010,%01100110,0
+HouseColors:
+        .byte $44,$46,$42,$1c,$1c,$1c
 SunStep:                        ; shows line Y of the sun, returns early in it
         jsr SunByte
         sta WSYNC
@@ -893,6 +1014,8 @@ SunStep:                        ; shows line Y of the sun, returns early in it
         iny
         rts
 SunByte:                        ; sun row of line Y (clobbers X)
+        cpy #SunClip
+        bcs SunBlank
         tya
         sec
         sbc SunTop
@@ -1242,6 +1365,8 @@ World:
         sta WorldGap
         cmp #32
         bcc SelectPose
+        jsr NearHouse
+        bcs SelectPose          ; 08: no new obstacle near the house (D01-57)
         lda #0
         sta WorldGap
         sta PassState
@@ -1471,6 +1596,8 @@ UpdateCoin:
         bne MoveCoin
         lda Active
         beq CoinDone
+        jsr NearHouse
+        bcs CoinDone            ; and no new coin
         lda CoinTrigger          ; crossed in this update: O <= trigger < O+step
         sec
         sbc ObstacleX

@@ -10,6 +10,10 @@
 - Sun moved to 80% of the screen width (D08-11).
 - `-Short` test build (200 units per day). Step08 suite: 517 checks on the first version.
 
+## Etapa 08 (PR 2) — casa e montanhas
+- House that approaches on the last 100 units with no new obstacles or coins (D01-55..57, D08-12).
+- Mountains on the horizon; the sun sets behind them (D08-13).
+
 ## Etapa 07 — fechamento
 - C07 acceptance matrix, final report and Stage 08 prompt.
 
