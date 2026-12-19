@@ -102,3 +102,7 @@ Limitações registradas: imagem além das 192 linhas tradicionais (placar e par
 ## Rua cinza claro (18/12/2026, D07-25)
 
 Pedido do proprietário: a rua deixa de ser preta. ROM `step07` SHA-256 `4a29929e3702ec65d8b05b18d898aec3cfa9daf8918af6a4ab4762c42d8b3361`, na branch `claude/project-thread-6ykql0`, aguardando o teste visual e a autorização de merge. Só a constante de cor mudou; a bateria completa do Stella não foi repetida. As pendências da retomada de 08/12/2026 continuam.
+
+## Moeda "$" (18/12/2026, D07-26)
+
+PR 16 (rua cinza) integrado à `main` com autorização do proprietário. Moeda "$" no P1, alternando com o obstáculo: ROM `step07` SHA-256 `30fa0e67e1bc34b8d6499aa92e6a5dcbad39a9c5cccff343dcd2f34ea0c5b076`, 348 verificações aprovadas, cerca de 354 bytes livres (reserva de 410). Aguarda o teste visual da alternância. Falta o fechamento da Etapa 07.
