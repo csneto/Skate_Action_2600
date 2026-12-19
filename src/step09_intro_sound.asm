@@ -1,4 +1,10 @@
         PROCESSOR 6502
+AUDC0   = $15
+AUDC1   = $16
+AUDF0   = $17
+AUDF1   = $18
+AUDV0   = $19
+AUDV1   = $1a
 VSYNC   = $00
 VBLANK  = $01
 WSYNC   = $02
@@ -33,6 +39,16 @@ SWCHB   = $0282
 INTIM   = $0284
 TIM64T  = $0296
 JumpDuration = 34
+; 09 sound (D09-05/07): Sound = effect*32 + frames left; a higher effect wins.
+JumpSound = 1*32+12
+CoinSound = 2*32+14             ; 40 points
+SpecialSound = 3*32+20          ; 100 points
+LifeSound = 4*32+31
+ArriveSound = 5*32+31
+CrashSound = 6*32+20            ; this one and above also mute the alert
+OverSound = 7*32+31
+SoundVolume = 8
+AlertFrames = 8                 ; one beep a second, last 5 seconds (D01-59)
 StartLives = 3               ; D01-35
 MaxLives = 5                 ; D01-37
 JumpPoints = $10             ; D01-33: +10 per valid jump (BCD)
@@ -183,6 +199,7 @@ RoadPos ds 1                 ; 07: world pixels scrolled, modulo RoadPeriod
 CloudPF ds 15                ; 08: PF0..PF2 of the five cloud rows, top first
 CloudTick ds 1               ; 07: frame counter of the cloud drift
 DoorX ds 1                   ; 08: skater X that ends the day ($ff: no house)
+Sound ds 1                   ; 09: effect on channel 0
 
         SEG Code
         ORG $f000
@@ -341,6 +358,9 @@ ClearAll:                       ; TIA and RAM; ends with SP=$ff
         txs
         pha
         bne ClearAll
+        lda #4                  ; 09: the alert channel always plays this tone
+        sta AUDC1
+        sta AUDF1
         lda #>Font
         ldx #10
 FontHigh:
@@ -731,9 +751,49 @@ SkaterDivide:
         sta WSYNC               ; end of line 97
         lda #GrassColor         ; line 98
         sta COLUBK
-        sta WSYNC
-        sta WSYNC
-        sta WSYNC
+        sta WSYNC               ; end of line 98
+; 09: sound, one channel per line (99 and 100); each half is under 70 cycles.
+        lda Sound
+        and #$1f                ; frames left
+        bne SoundOn
+        sta Sound               ; finished: any effect may start again
+        beq SoundVol            ; always, A = 0
+SoundOn:
+        dec Sound
+        lda Sound
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        tax                     ; effect 1..7
+        lda Sound
+        and SoundMask-1,x
+        eor SoundPitch-1,x      ; pitch follows the frames left
+        sta AUDF0
+        lda SoundTone-1,x
+        sta AUDC0
+        lda #SoundVolume
+SoundVol:
+        sta AUDV0
+        sta WSYNC               ; end of line 99
+        ldx #0                  ; alert: a beep as each of the last 5 s starts
+        lda GameState
+        bne AlertVol
+        lda TimeLeft
+        beq AlertVol
+        cmp #6                  ; BCD 1..5
+        bcs AlertVol
+        lda SecFrames
+        cmp #AlertFrames
+        bcs AlertVol
+        lda Sound
+        cmp #CrashSound-20      ; crash and GAME OVER silence the alert
+        bcs AlertVol
+        ldx #SoundVolume
+AlertVol:
+        stx AUDV1
+        sta WSYNC               ; end of line 100
         sta WSYNC               ; end of line 101
         ldy #SkyKernelStart
         jmp NextLine
@@ -1232,6 +1292,7 @@ ClearGame:
         sta PlayerX,x
         dex
         bpl ClearGame
+        sta Sound
         lda #StartX     ; D07-17
         sta PlayerX
         lda #96         ; PlayerY = 96
@@ -1272,7 +1333,8 @@ Update:
         jsr ReadFire             ; single InitGame per frame on every path
         jmp FreshStep
 ResetUp:
-        sta ResetHeld            ; A = 0
+        lda #0                   ; 09: was 1 here, so RESET never restarted
+        sta ResetHeld
 CheckState:
         jsr ReadFire
         lda GameState
@@ -1321,8 +1383,8 @@ Playing:
         bne World
         lda Lives
         bne Recover
-        inc GameState            ; last life lost: GAME OVER after the fall
-        rts
+        lda #1                   ; last life lost: GAME OVER after the fall
+        jmp EndRun
 Recover:
         lda #90
         sta Protection
@@ -1338,6 +1400,8 @@ Control:
         bcc AdvanceJump
         lda FireEdge
         beq World
+        lda #JumpSound
+        jsr PlaySound
         ldx #0
         beq SetAge
 AdvanceJump:
@@ -1573,6 +1637,8 @@ Impact:
         sta PosePhase
         lda #2
         sta PassState
+        lda #CrashSound          ; only GAME OVER outranks it, and the world is
+        sta Sound                ; frozen then
         rts
 
 ; 06.6: one coin at a time (D06-05). It spawns when the obstacle reaches
@@ -1646,6 +1712,8 @@ MoveCoin:
         adc #7
         cmp #15                  ; 7 + coin width
         bcs CoinDone
+        lda CoinSounds,x
+        jsr PlaySound            ; keeps X
         lda CoinPointsLow,x
         ldy CoinPointsHigh,x
         jsr AddScore
@@ -1773,6 +1841,9 @@ CheckTime:
         lda #1                   ; nightfall: GAME OVER (D01-43)
 EndRun:
         sta GameState
+        tax
+        lda EndSounds-1,x
+        jsr PlaySound
         lda #0
         sta Protection           ; never freeze on a blinked-out frame
 EndDone:
@@ -1836,6 +1907,8 @@ CheckLife:
         cmp #MaxLives
         bcs ConsumeLife
         inc Lives
+        lda #LifeSound           ; only scoring play gets here; an arrival or
+        sta Sound                ; crash sound of the same frame is set later
 ConsumeLife:
         sed
         clc
@@ -1853,6 +1926,24 @@ ConsumeLife:
 ScoreDone:
         rts
 
+PlaySound:                      ; A = effect*32 + frames; keeps X and Y
+        cmp Sound
+        bcc KeepSound
+        sta Sound
+KeepSound:
+        rts
+EndSounds:                      ; by GameState: 1 GAME OVER, 2 arrived
+        .byte OverSound,ArriveSound
+CoinSounds:
+        .byte CoinSound,SpecialSound
+; By effect: jump, coin, special coin, extra life, arrival, crash, GAME OVER.
+; AUDF = (frames left & mask) ^ pitch (a larger AUDF is a lower note).
+SoundTone:
+        .byte 12,4,4,4,4,8,6
+SoundMask:
+        .byte $0f,$08,$04,$06,$18,$00,$18
+SoundPitch:
+        .byte $10,$04,$02,$06,$03,$08,$1f
 Heights:
         .byte 0,0,0,3,3,3,8,8,8,9,9,9,10,10,10
         .byte 10,10,10,10,10,10,10,9,9,9,8,8,8,3,3,3,1,1,1,0

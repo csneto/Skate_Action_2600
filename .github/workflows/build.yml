@@ -63,8 +63,10 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          python scripts/compare-roms.py build/step08/step08.bin build/step09/step09.bin build/step09/step09.sym
+          python scripts/compare-roms.py build/step08/step08.bin build/step09/step09.bin build/step09/step09.sym --no-reset
           if ($LASTEXITCODE -ne 0) { throw 'compare-roms falhou' }
+          python scripts/test-sound.py
+          if ($LASTEXITCODE -ne 0) { throw 'test-sound falhou' }
       - name: Upload build evidence
         uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
         with:
