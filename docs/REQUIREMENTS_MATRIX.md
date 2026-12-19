@@ -12,19 +12,19 @@ Historical RF01–RF20 are recovered verbatim in [original baseline](original/BA
 | 04 | FIRE edge, virtual Z and aerial control | Validated 05 (34 frames) |
 | 05 | Hole collision/crossing; score historically 10 | Validated collision 05; score policy pending 06 |
 | 06 | Barricade collision/crossing; score historically 20 | Validated collision 05; score policy pending 06 |
-| 07 | Green coin 40 | Pending 06 |
-| 08 | Yellow coin 100, adapted 20% chance | Pending 06 |
-| 09 | 3 lives, impact reduces one, continues | Recovery validated 05; lives pending 06 |
-| 10 | Distance 1000, adapted speed 15/20/30 | Pending 07 |
-| 11 | Initial day 60 s | Pending 07 |
+| 07 | Green coin 40 | Done 06; "$" shape 07 (D07-26) |
+| 08 | Yellow coin 100, adapted 20% chance | Done 06 (cyan in the port) |
+| 09 | 3 lives, impact reduces one, continues | Done 05/06 |
+| 10 | Distance 1000, adapted speed 15/20/30 | Done 07 |
+| 11 | Initial day 60 s | Done 07 |
 | 12 | 5 s less/day, min 40; retain score/lives | Pending 08 |
-| 13 | Four sky states | Pending 07 |
-| 14 | Solar position table | Pending 07 |
+| 13 | Four sky states | Done 07 |
+| 14 | Solar position table | Done 07 |
 | 15 | House at 100 units, stop generation, enter | Pending 08 |
 | 16 | Dusk/lives zero -> game over/restart | Pending 06/08/09 |
-| 17 | HUD score/distance/lives | Pending 06/07; floating points not confirmed mandatory |
+| 17 | HUD score/distance/lives | Done 06/07 (D07-21); floating points not confirmed mandatory |
 | 18 | Introduction/title/credits | Pending 09 |
-| 19 | Original debug speed controls; Atari adapted X-speed | Pending 07; not literal keyboard port |
+| 19 | Original debug speed controls; Atari adapted X-speed | Done 07; not literal keyboard port |
 | 20 | Impact/animated recovery | Validated 05, 15/90 frames |
 
 Stage acceptance evidence: ETAPA_02_MATRIZ.md, TEST_REPORT_ETAPA_03.md, ETAPA_04_MATRIZ.md, ETAPA_05_MATRIZ.md. Stage 05 C05-01–12 validated, with two separately documented outstanding checks (historical practical regression and worst-case VBLANK). Final requirements cannot be certified using this matrix alone. Record new decisions with stable IDs and cross-reference source/report/test rather than assigning invented D01 identifiers.

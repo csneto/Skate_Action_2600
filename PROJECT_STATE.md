@@ -106,3 +106,7 @@ Pedido do proprietário: a rua deixa de ser preta. ROM `step07` SHA-256 `4a29929
 ## Moeda "$" (18/12/2026, D07-26)
 
 PR 16 (rua cinza) integrado à `main` com autorização do proprietário. Moeda "$" no P1, alternando com o obstáculo: ROM `step07` SHA-256 `30fa0e67e1bc34b8d6499aa92e6a5dcbad39a9c5cccff343dcd2f34ea0c5b076`, 348 verificações aprovadas, cerca de 354 bytes livres (reserva de 410). Aguarda o teste visual da alternância. Falta o fechamento da Etapa 07.
+
+## Etapa 07 — COMPLETED (18/12/2026)
+
+Vale esta seção. PRs #16 (rua cinza) e #17 (moeda "$") integrados com autorização do proprietário. [Matriz C07](docs/ETAPA_07_MATRIZ.md), relatório e [prompt da Etapa 08](docs/PROMPT_ETAPA_08.md) no PR de fechamento. ROM `step07` `30fa0e67e1bc…`, RAM 107/128, cerca de 354 bytes de ROM livres (abaixo da reserva de 410, levado para a Etapa 08). Etapa 08 não iniciada.
