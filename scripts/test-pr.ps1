@@ -2,8 +2,8 @@
 param(
     [Parameter(Mandatory = $true)]
     [int]$Pr,
-    [ValidateSet('diagnostic','step03','step04','step05','step06','step07','step08')]
-    [string]$Step = 'step08',
+    [ValidateSet('diagnostic','step03','step04','step05','step06','step07','step08','step09')]
+    [string]$Step = 'step09',
     [switch]$Debugger,
     [switch]$SkipVerify,
     [switch]$Short
@@ -54,7 +54,7 @@ Write-Host "ROM: $bin"
 Write-Host "SHA-256: $hash"
 
 $run = @{}
-if ($Short -and $Step -eq 'step08') { $run['Short'] = $true }
+if ($Short -and $Step -in 'step08','step09') { $run['Short'] = $true }
 if ($Step -ne 'diagnostic') { $run[('Step' + $Step.Substring(4))] = $true }
 if ($Debugger) { $run['Debugger'] = $true }
 Write-Host 'Abrindo no Stella. Siga o roteiro de teste visual da descrição do PR.'

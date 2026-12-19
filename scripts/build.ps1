@@ -1,11 +1,11 @@
 [CmdletBinding()]
 param(
     [string]$DasmPath = $env:DASM_PATH,
-    [ValidateSet('diagnostic','step03','step04','step05','step06','step07','step08')]
+    [ValidateSet('diagnostic','step03','step04','step05','step06','step07','step08','step09')]
     [string]$Target = 'diagnostic',
     [string]$Source,
     [string]$OutDir,
-    [switch]$Short      # step08 visual test build: 200 units per day
+    [switch]$Short      # step08/09 visual test build: 200 units per day
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,6 +31,7 @@ if ([string]::IsNullOrWhiteSpace($Source)) {
         'step06' { 'src\step06_coins_score_hud.asm' }
         'step07' { 'src\step07_world_motion.asm' }
         'step08' { 'src\step08_house_days.asm' }
+        'step09' { 'src\step09_intro_sound.asm' }
         'step04' { 'src\step04_character_movement.asm' }
         default { 'src\diagnostic.asm' }
     }
@@ -42,6 +43,7 @@ if ([string]::IsNullOrWhiteSpace($OutDir)) {
         'step06' { 'build\step06' }
         'step07' { 'build\step07' }
         'step08' { if ($Short) { 'build\step08\short' } else { 'build\step08' } }
+        'step09' { if ($Short) { 'build\step09\short' } else { 'build\step09' } }
         'step04' { 'build\step04' }
         default { 'build' }
     }
@@ -52,6 +54,7 @@ $artifact = switch ($Target) {
     'step06' { 'step06' }
     'step07' { 'step07' }
     'step08' { 'step08' }
+    'step09' { 'step09' }
     'step04' { 'step04' }
     default { 'diagnostic' }
 }

@@ -226,8 +226,21 @@ class Cpu:
                 s = src()
                 self.a = self.nz(self.a & s if m == 'AND' else self.a | s if m == 'ORA' else self.a ^ s)
             elif m in ('ADC', 'SBC'):
-                if self.d:
-                    raise SystemExit('decimal mode not modelled')
+                if self.d:                      # BCD, valid digits only
+                    s = src()
+                    if m == 'ADC':
+                        lo = (self.a & 15) + (s & 15) + self.c
+                        hi = (self.a >> 4) + (s >> 4) + (lo > 9)
+                        lo, self.c = (lo - 10 if lo > 9 else lo), int(hi > 9)
+                        hi = hi - 10 if hi > 9 else hi
+                    else:
+                        lo = (self.a & 15) - (s & 15) - (1 - self.c)
+                        hi = (self.a >> 4) - (s >> 4) - (lo < 0)
+                        lo, self.c = (lo + 10 if lo < 0 else lo), int(hi >= 0)
+                        hi = hi + 10 if hi < 0 else hi
+                    self.a = self.nz(hi << 4 | lo)
+                    pc = nxt
+                    continue
                 s = src() if m == 'ADC' else src() ^ 0xFF
                 r = self.a + s + self.c
                 self.v = int(((self.a ^ r) & (s ^ r) & 0x80) != 0)
@@ -258,6 +271,8 @@ class Cpu:
             elif m in ('TAX', 'TAY', 'TXA', 'TYA'):
                 v = getattr(self, m[1].lower())
                 setattr(self, m[2].lower(), self.nz(v))
+            elif m == 'PHA':
+                self.wr(0x100 | self.sp, self.a); self.sp = (self.sp - 1) & 0xFF
             elif m == 'TSX': self.x = self.nz(self.sp)
             elif m == 'TXS': self.sp = self.x
             elif m in ('CLC', 'SEC'): self.c = int(m == 'SEC')
