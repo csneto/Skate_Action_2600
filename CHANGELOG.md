@@ -1,5 +1,11 @@
 # Changelog
 
+## Balanceamento (owner request 20/12/2026), step09 in place
+- D10-01: the gap before the next obstacle shrinks 8 px per day class (32, 24, 16, 8, 0 for days 1..5 and later).
+- D10-03: the sun now sets over 27 two-line steps and is out of sight only at time 0 (before: hidden about 8-10 s early).
+- D10-04: the time alert starts with 10 s left (was 5).
+- D10-02: sidewalk height unchanged: the changes cost 8 ROM bytes and 24 remain free. ROM `b02edf97e52c…`.
+
 ## Etapa 09 — abertura e som
 - New target `step09`. ROM space recovered with identical behaviour (PR 1).
 - Sound effects and a beep for each of the last five seconds; fixed the RESET switch, ignored since Stage 06 (PR 2).

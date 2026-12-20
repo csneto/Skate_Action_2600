@@ -85,7 +85,7 @@ def title_cases():
     """09: power on at the title (C09-03/04). Uses the start without the poke."""
     boot = s6.START = TITLE_START
     session("title-idle", boot + check(120, GameState=3, PlayerX=16, Active=0, RoadPos=0,
-                                       TimeLeft=0x60, SunPos=15, JumpAge=34, Sound=0))
+                                       TimeLeft=0x60, SunPos=27, JumpAge=34, Sound=0))
     session("title-start", boot + check(3, GameState=3) + [FIRE] +
             check(4, GameState=0, JumpAge=34) + check(30, GameState=0, JumpAge=34) +
             [RELEASE, at(31), FIRE] + check(32, JumpAge=0))
@@ -254,7 +254,7 @@ def hud_cases():
 
 def scenery_cases():
     """Sun position per time left (D07-12) and road scroll (D07-10)."""
-    for pos, top in ((15, 35), (11, 51), (7, 67), (3, 83), (0, 95)):
+    for pos, top in ((27, 35), (20, 49), (13, 63), (6, 77), (1, 87), (0, 89)):
         session(f"sun-{pos}", clocks(10, SunPos=pos, GameState=1) + check(3, SunTop=top))
     session("road", clocks(10, RoadPos=0, Active=0) + check(10, RoadPos=10) +
             h.poke(PlayerX=100, PixAcc=0) + check(18, RoadPos=21) +
@@ -274,7 +274,7 @@ def next_day(name, day, time, tier, **keep):
     """Arrive with `day` in progress and start the following one with FIRE."""
     session(name, clocks(10, distance=(0x00, 0x01), Day=day, Lives=4, Seed=0x33, CoinSeed=0x44) +
             check(70, GameState=2, Lives=4) + [FIRE] +
-            check(71, GameState=0, Lives=4, Tier=tier, TimeLeft=time, SunPos=15,
+            check(71, GameState=0, Lives=4, Tier=tier, TimeLeft=time, SunPos=27,
                   Seed=0x33, CoinSeed=0x44, PlayerX=16, PlayerY=96, Active=0, CoinActive=0, **keep))
     expect(name, 1, "Distance", 0x10, 0x00)
     expect(name, 1, "Score", 0x00, 0x08, 0x00)
@@ -297,9 +297,12 @@ def day_cases():
             check(60, GameState=1) + [FIRE] +
             check(61, GameState=3, Day=1, Lives=3, Tier=0, TimeLeft=0x60))
     expect("over-new-game", 1, "Score", 0x00, 0x00, 0x00)
-    # Obstacle spacing is the same every day: only the clock gets shorter.
-    session("gap-day10", clocks(10, Day=0x10, Tier=4, Active=0, WorldGap=0) +
-            check(31, Active=0) + check(32, Active=1, ObstacleX=159))
+    # D10-01: the spawn gap shrinks 8 px per day class (1 px a frame in the slow zone).
+    for tier, frames in ((1, 24), (2, 16), (3, 8)):
+        session(f"gap-tier{tier}", clocks(10, Tier=tier, Active=0, WorldGap=0) +
+                check(frames - 1, Active=0) + check(frames, Active=1, ObstacleX=159))
+    session("gap-tier4", clocks(10, Day=0x10, Tier=4, Active=0, WorldGap=0) +
+            check(1, Active=1, ObstacleX=159))
     # The cloud drift (one row per frame) must not disturb the road phase.
     for tick in (31, 0, 1, 2, 3):
         name = f"road-phase-{tick}"
@@ -309,11 +312,11 @@ def day_cases():
         if data[h.SYM["Temp"] - 128] != 3:
             raise AssertionError((name, data[h.SYM["Temp"] - 128]))
         h.RESULTS.append(dict(session=name, road=3))
-    # The sun follows the share of the day left (15 positions per day).
+    # The sun follows the share of the day left (27 positions per day).
     for tier, seconds, day_time in ((0, 1, 60), (0, 30, 60), (4, 1, 40), (4, 8, 40), (4, 40, 40)):
         bcd = day_time // 10 * 16
-        session(f"sun-day-{day_time}-{seconds}", clocks(10, time=bcd, Tier=tier, SunPos=15, SunRem=0) +
-                one_second(seconds) + [dict(SunPos=(day_time - seconds) * 15 // day_time)])
+        session(f"sun-day-{day_time}-{seconds}", clocks(10, time=bcd, Tier=tier, SunPos=27, SunRem=0) +
+                one_second(seconds) + [dict(SunPos=(day_time - seconds) * 27 // day_time)])
     # Sky phase (X at SkyState): more than 75, 50 and 25 percent of the day.
     for tier, limits in ((0, (0x46, 0x31, 0x16)), (1, (0x42, 0x28, 0x14)), (2, (0x38, 0x26, 0x13)),
                          (3, (0x34, 0x23, 0x12)), (4, (0x31, 0x21, 0x11))):

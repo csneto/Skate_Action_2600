@@ -47,7 +47,8 @@ LifeSound = 4*32+31
 CrashSound = 5*32+20            ; this one and above also mute the alert
 OverSound = 6*32+31
 SoundVolume = 8
-AlertFrames = 8                 ; one beep a second, last 5 seconds (D01-59)
+AlertSeconds = $10              ; BCD: the alert starts with 10 s left (owner, 20/12/2026)
+AlertFrames = 8                 ; one beep a second, last 10 seconds (D10-04)
 StartLives = 3               ; D01-35
 MaxLives = 5                 ; D01-37
 JumpPoints = $10             ; D01-33: +10 per valid jump (BCD)
@@ -89,6 +90,7 @@ BlankGap = 97                ; with Fall's 14 empty rows: 111 zeros (Blank)
 ; Scenery (D07-10..13, layout revised by D07-18 to follow the original screen)
 SunX = 127                   ; centre at 80% of the screen (D08-11)
 SunHeight = 10
+SunSteps = 27                ; D10-03: 2 lines per step, the sun sets only at time 0
 SkyFirstLine = 29            ; first line of the sky kernel
 CloudTop = 35                ; first cloud line; the sun starts here
 HorizonTop = 94              ; grass starts (D07-24)
@@ -176,7 +178,7 @@ SecFrames ds 1               ; 07: frames of the current second
 Distance ds 2                ; 07: remaining units, 4 BCD digits
 TimeLeft ds 1                ; 07: seconds, BCD
 Tier ds 1                    ; 08: day length class 0..4 = min(Level, 4)
-SunPos ds 1                  ; 08: 15 (high) .. 0, proportional to the time left
+SunPos ds 1                  ; 08: SunSteps (high) .. 0, proportional to the time left
 SunRem ds 1
 RamEnd ds 0
 ; Kept from one day to the next (cleared only by a new game).
@@ -798,7 +800,7 @@ Note:
         beq AlertVol
         bne PlayTone            ; always
 AlertTime:
-        cmp #6                  ; BCD 1..5: a beep as each of them starts
+        cmp #AlertSeconds+1     ; BCD 1..10: a beep as each of them starts
         bcs AlertVol
         lda SecFrames
         cmp #AlertFrames
@@ -1022,12 +1024,11 @@ HouseInside:
         sta DoorX
 HouseReady:
         stx XFinish
-        lda SunPos              ; 15 (top of the clouds) .. 0 (set)
-        asl
+        lda SunPos              ; 27 (top of the clouds) .. 0 (set)
         asl
         eor #$ff
         clc
-        adc #96                 ; 95 - 4*position: 35 .. 95 (hidden)
+        adc #90                 ; 89 - 2*position: 35 .. 89 (hidden from 88)
         sta SunTop
         lda GameState           ; the road stops with the world
         bne RoadStill
@@ -1329,7 +1330,7 @@ TierReady:
         sta DoorX
         lda DayTime,x            ; max(40, 60 - 5*(day-1)) s (D01-41)
         sta TimeLeft
-        lda #15
+        lda #SunSteps
         sta SunPos
         rts
 
@@ -1439,6 +1440,12 @@ World:
         clc
         adc WorldStep
         sta WorldGap
+        lda Tier                ; D10-01: the gap shrinks 8 px per day class:
+        asl                     ; 32, 24, 16, 8, 0 for days 1..5 and later
+        asl
+        asl
+        clc
+        adc WorldGap
         cmp #32
         bcc SelectPose
         jsr NearHouse
@@ -1805,9 +1812,9 @@ ClockSecond:
         sbc #1
         sta TimeLeft
         cld
-        lda SunRem               ; SunPos = seconds left * 15 / day length
+        lda SunRem               ; SunPos = seconds left * SunSteps / day length
         sec
-        sbc #15
+        sbc #SunSteps
         bcs SunKeep
         ldx Tier
         adc DaySeconds,x         ; carry clear
