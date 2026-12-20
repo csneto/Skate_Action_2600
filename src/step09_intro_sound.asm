@@ -780,8 +780,8 @@ SkaterDivide:
           ERR
         ENDIF
         lda Rows+10             ; line 97 (D10-05): the barricade column, on the ball,
-        sec                     ; with the same arithmetic as the obstacle above
-        adc #8
+        sec                     ; same arithmetic as the obstacle above; +1 because the
+        adc #9                  ; ball sits one pixel left of a player for the same strobe
 BallDivide:
         sbc #15
         bcs BallDivide
@@ -1202,6 +1202,13 @@ EdgeSet:
         sta Rows+10
         lda #2
         sta Rows+11
+        lda #127                 ; D10-07: P1, black, covers the yellow dash lines of
+        sta P1Top                ; the ditch (127..132) unless the coin has P1
+        lda #$ff
+        sta Rows
+        sta Rows+1
+        sta Rows+2
+        sta Rows+3
 CoinOnly:
         lda CoinActive
         bne ShowCoin
@@ -1242,7 +1249,7 @@ CopyBitmap:                     ; X = last row, Y = its offset from HoleBitmap
         bpl CopyBitmap
         rts
 P1Colors:
-        .byte $00,$0e            ; black hole, white fence
+        .byte $00,$00            ; black hole, black ditch stripe
         .byte $1e,$ae            ; gold 40, cyan 100 coin
 HoleBitmap:                     ; flat filled ellipse, 8 lines inside the 12-line box (D08-09)
         .byte %00000000,%00000000,%00111100,%01111110,%11111111,%11111111

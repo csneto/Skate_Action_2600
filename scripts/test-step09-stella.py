@@ -139,10 +139,10 @@ def column_cases():
         session(f"column-risk-{y}", fixture(y=y) + check(14, Active=1, ObstacleX=106) +
                 check(15, Active=1, FallLeft=15))
     for name, start, x in (("center", 121, 121), ("right", 159, 152), ("left", 251, 0)):
-        session(f"column-{name}", fixture(o=start) + check(1, Active=1, P1Top=0))
+        session(f"column-{name}", fixture(o=start) + check(1, Active=1, P1Top=127))
         data = h.ram_of((h.BASE / f"column-{name}" / "state" / f"{h.ROM.stem}.st0").read_bytes())
         rows = data[h.SYM["Rows"] - 128:h.SYM["Rows"] - 128 + 12]
-        if (rows[10], rows[11]) != (x, 2) or any(rows[:10]):
+        if (rows[10], rows[11]) != (x, 2) or list(rows[:10]) != [255] * 4 + [0] * 6:   # D10-07 stripe
             raise AssertionError((name, list(rows)))
         h.RESULTS.append(dict(session=f"column-{name}", rows=list(rows)))
     session("column-hole-off", fixture(o=121, kind=0) + check(1, Active=1, P1Top=118))

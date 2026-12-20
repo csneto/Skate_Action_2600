@@ -5,7 +5,8 @@
 - D10-05: the barricade is now a black column (a ditch) on the TIA ball across the whole street, so it must be jumped (no dodging by lane). The hole stays a P1 sprite. Collision ignores the lane for barricades. The coin no longer alternates with a barricade. Barricade and hole are no longer clipped at the screen edges (they stay whole at X 0 or 152). The old fence sprite and the shift chain were removed; the idle line 101 now positions the ball.
 - D10-03: the sun now sets over 27 two-line steps and is out of sight only at time 0 (before: hidden about 8-10 s early).
 - D10-04: the time alert starts with 10 s left (was 5).
-- D10-02: sidewalk height unchanged: 24 ROM bytes remain free after all changes. ROM `946af2e53da9…`. Prepare margin in VBLANK rose to 30.5% (no more shifting); overscan 8.0%.
+- D10-02: sidewalk height unchanged: 24 ROM bytes remain free after all changes. ROM `a049db8fc0db…`. Prepare margin in VBLANK rose to 30.5% (no more shifting); overscan 8.0%.
+- D10-07: a black P1 stripe covers the yellow dash lines inside the ditch (not while the coin is on P1); the ball is aligned with the old sprite (+1 px).
 - D10-06: copies of the column (missile NUSIZ) were evaluated and not done: they need their own positioning line and per-copy collision, which does not fit in the free bytes.
 
 ## Etapa 09 — abertura e som
