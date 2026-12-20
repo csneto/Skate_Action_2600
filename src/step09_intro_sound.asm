@@ -344,7 +344,7 @@ DashOff:
         sta PF0                 ; 8
         sta PF1
         sta PF2
-        lda #LineColor          ; white again: the column is drawn with COLUPF
+        lda #0                  ; black again: the column is drawn with COLUPF
         sta COLUPF
         lda #RoadLowLine
         sta Temp
@@ -942,6 +942,8 @@ WalkSame:
         sta LoopCount
         lda Rows+11             ; D10-05: the barricade column on (2) or off (0)
         sta ENABL
+        lda #0                  ; D10-06: the column is black, a ditch across the street
+        sta COLUPF              ; (PF is off in the street, only the ball uses it)
         iny
         jsr SkaterLine          ; line 90: street
         lda #StreetColor
