@@ -159,7 +159,7 @@ PosePtr ds 2
 ColorPtr ds 2
 ScreenX ds 1
 P1Top ds 1
-Rows ds 12
+Rows ds 12                   ; 0..9 P1 bitmap; 10: column X, 11: ENABL (D10-05)
 Line ds 1
 NextP1 ds 1
 P0Top ds 1
@@ -204,11 +204,45 @@ Sound ds 1                   ; 09: effect on channel 0
         SEG Code
         ORG $f000
 ; 09: the two aligned loops open the ROM (no padding before them).
+; Six-digit kernel shared by the score (lines 1-7) and the bottom indicators.
+; Enter with LoopCount = 6; draws 7 lines and returns after the next WSYNC.
+DigitLoop:
+HudLoop:
+        ldy LoopCount           ; 62 (cycles at the end of each instruction, loop body)
+        lda (Digit),y           ; 67
+        sta GRP0                ; 70
+        sta WSYNC
+        lda (Digit+2),y         ; 5
+        sta GRP1                ; 8
+        lda (Digit+4),y         ; 13
+        sta GRP0                ; 16
+        lda (Digit+10),y        ; 21
+        sta Temp                ; 24
+        lda (Digit+8),y         ; 29
+        tax                     ; 31
+        lda (Digit+6),y         ; 36
+        ldy Temp                ; 39
+        sta GRP1                ; 42 digit 2 (P0 copy 2)
+        stx GRP0                ; 45 digit 3 (P1 copy 2)
+        sty GRP1                ; 48 digit 4 (P0 copy 3)
+        sta GRP0                ; 51 digit 5 (P1 copy 3)
+        dec LoopCount           ; 56
+        bpl HudLoop             ; 59
+        IF >HudLoop != >*
+          ERR                   ; the HUD loop branch must not cross a page
+        ENDIF
+        lda #0                  ; after the last copy
+        sta GRP0
+        sta GRP1
+        sta GRP0
+        sta WSYNC
+        rts
+
 PrepareLine:
         tya
         sec
         sbc P1Top
-        cmp #12
+        cmp #10                 ; D10-05: rows 10 and 11 of Rows hold the barricade column
         bcc HasP1
         lda #0
         beq P1Ready
@@ -238,9 +272,7 @@ NextLine:
 ; 09: small tables fill the gap before the aligned street loop.
 Lanes:
         .byte 88,104,120,136
-; Hole uses [Yo+22,Yo+34); ramp uses [Yo+10,Yo+22).
-YBiases:
-        .byte 1,13
+; Hole uses [Yo+22,Yo+34); the barricade spans the whole street (D10-05).
 CoinLanes:
         .byte 76,96,116,136
 CoinPointsLow:
@@ -252,7 +284,7 @@ StreetLine:
         tya                     ; same as PrepareLine, plus the coin or obstacle on P1
         sec
         sbc P1Top
-        cmp #12
+        cmp #10                 ; D10-05: rows 10 and 11 of Rows hold the barricade column
         bcc StreetHasP1
         lda #0
         beq StreetP1Ready
@@ -312,6 +344,8 @@ DashOff:
         sta PF0                 ; 8
         sta PF1
         sta PF2
+        lda #LineColor          ; white again: the column is drawn with COLUPF
+        sta COLUPF
         lda #RoadLowLine
         sta Temp
         iny
@@ -328,6 +362,7 @@ LowerWalk:
         lda #0
         sta GRP0
         sta GRP1
+        sta ENABL               ; the column ends with the street
         ldx LoopCount           ; same joint phase as the upper sidewalk
         sta WSYNC
         lda #WalkColor
@@ -360,6 +395,8 @@ ClearAll:                       ; TIA and RAM; ends with SP=$ff
         bne ClearAll
         lda #4                  ; 09: the tone of the tune and of the time alert
         sta AUDC1
+        lda #$30                ; D10-05: the ball is 8 pixels wide
+        sta CTRLPF
         lda #>Font
         ldx #10
 FontHigh:
@@ -742,12 +779,32 @@ SkaterDivide:
         IF >SkaterDivide != >(SkaterDivide+4)
           ERR
         ENDIF
-        ldx #14                 ; line 97: HMOVE on cycle 74, so no black comb
-LateHmove:                      ; appears and lines 97/98 stay grass
+        lda Rows+10             ; line 97 (D10-05): the barricade column, on the ball,
+        sec                     ; with the same arithmetic as the obstacle above
+        adc #8
+BallDivide:
+        sbc #15
+        bcs BallDivide
+        cmp ($80,x)
+        nop
+        sta.w RESBL
+        sta WSYNC               ; end of line 97
+        eor #7                  ; line 98: fine position of the ball
+        asl
+        asl
+        asl
+        asl
+        sta HMBL
+        nop
+        ldx #11                 ; HMOVE on cycle 74, so no black comb
+LateHmove:                      ; appears and the grass lines stay grass
         dex
-        bne LateHmove           ; 71 cycles
+        bne LateHmove           ; 54 cycles
         sta HMOVE               ; write on cycle 74
         sta WSYNC               ; end of line 98
+        IF >BallDivide != >(BallDivide+4)
+          ERR
+        ENDIF
         IF >LateHmove != >*
           ERR
         ENDIF
@@ -814,8 +871,7 @@ PlayTone:
         ldx #SoundVolume
 AlertVol:
         stx AUDV1
-        sta WSYNC               ; end of line 100
-        sta WSYNC               ; end of line 101
+        sta WSYNC               ; end of line 101 (the extra idle line went to the ball)
         ldy #SkyKernelStart
         jmp NextLine
 ; 08: per day length (Tier 0..4): clock, seconds and sky thresholds.
@@ -884,6 +940,8 @@ WalkSame:
         sec
         sbc #3
         sta LoopCount
+        lda Rows+11             ; D10-05: the barricade column on (2) or off (0)
+        sta ENABL
         iny
         jsr SkaterLine          ; line 90: street
         lda #StreetColor
@@ -901,40 +959,6 @@ SkaterLine:                     ; prepares line Y, shows it, returns early in it
         sta WSYNC
         sta GRP0
         stx COLUP0
-        rts
-
-; Six-digit kernel shared by the score (lines 1-7) and the bottom indicators.
-; Enter with LoopCount = 6; draws 7 lines and returns after the next WSYNC.
-DigitLoop:
-HudLoop:
-        ldy LoopCount           ; 62 (cycles at the end of each instruction, loop body)
-        lda (Digit),y           ; 67
-        sta GRP0                ; 70
-        sta WSYNC
-        lda (Digit+2),y         ; 5
-        sta GRP1                ; 8
-        lda (Digit+4),y         ; 13
-        sta GRP0                ; 16
-        lda (Digit+10),y        ; 21
-        sta Temp                ; 24
-        lda (Digit+8),y         ; 29
-        tax                     ; 31
-        lda (Digit+6),y         ; 36
-        ldy Temp                ; 39
-        sta GRP1                ; 42 digit 2 (P0 copy 2)
-        stx GRP0                ; 45 digit 3 (P1 copy 2)
-        sty GRP1                ; 48 digit 4 (P0 copy 3)
-        sta GRP0                ; 51 digit 5 (P1 copy 3)
-        dec LoopCount           ; 56
-        bpl HudLoop             ; 59
-        IF >HudLoop != >*
-          ERR                   ; the HUD loop branch must not cross a page
-        ENDIF
-        lda #0                  ; after the last copy
-        sta GRP0
-        sta GRP1
-        sta GRP0
-        sta WSYNC
         rts
 
 ; VBLANK: score digit pointers. BuildDigits: X = zero page address of 3 BCD
@@ -1154,19 +1178,38 @@ ClearRows:
         bpl ClearRows
         ldx ObstacleType
         stx P1Kind
-        ; D07-26: the coin is a "$" on P1. With an obstacle on screen they take
-        ; turns, one frame each (30 Hz flicker).
-        lda CoinActive
-        beq CoinNotShown
+        ; D07-26: the coin is a "$" on P1. With a hole on screen they take turns,
+        ; one frame each (30 Hz flicker). D10-05: the barricade is a column on the
+        ; ball (the whole street), so the coin always has P1 to itself then.
         lda Active
-        beq ShowCoin
+        beq CoinOnly
+        lda ObstacleX            ; D10-05: no partial clipping at the edges: the
+        cmp #$f8                 ; hole and the column stay whole at X 0 or 152
+        bcs EdgeLeft
+        cmp #153
+        bcc EdgeSet
+        lda #152
+        bne EdgeSet              ; always
+EdgeLeft:
+        lda #0
+EdgeSet:
+        sta ScreenX
+        txa
+        beq HoleOnP1
+        lda ScreenX              ; barricade: the column's X and ENABL
+        sta Rows+10
+        lda #2
+        sta Rows+11
+CoinOnly:
+        lda CoinActive
+        bne ShowCoin
+        rts
+HoleOnP1:
+        lda CoinActive
+        beq PrepareObstacle
         lda CloudTick           ; counts every frame
         lsr
-        bcs ShowCoin
-CoinNotShown:
-        lda Active
-        bne PrepareObstacle
-        rts
+        bcc PrepareObstacle
 ShowCoin:
         lda CoinType
         clc
@@ -1178,102 +1221,27 @@ ShowCoin:
         sta P1Top
         lda CoinX                ; 1..151: never clipped
         sta ScreenX
-        ldy #31                  ; CoinShape ends 31 bytes after RampBitmap
+        ldy #19                  ; CoinShape ends 19 bytes after HoleBitmap
         ldx #7
         jsr CopyBitmap
         rts
-PrepareObstacle:
+PrepareObstacle:                ; the hole only
         lda ObstacleY
         clc
-        adc TopOffsets,x
+        adc #22
         sta P1Top
-        lda ObstacleX
-        cmp #$f8
-        bcs ClipLeft
-        cmp #153
-        bcs ClipRight
-        sta ScreenX
-        lda #0
-        beq CopyRows
-ClipLeft:
-        eor #$ff
-        clc
-        adc #1
-        bne CopyRows
-ClipRight:
-        ldx #152
-        stx ScreenX
-        sec
-        sbc #152
-CopyRows:                       ; A = columns outside the screen (0..7)
-        sta XStart              ; collision scratch, free during VBLANK
-        ldy #11                 ; RampBitmap, then HoleBitmap 12 bytes later
-        lda ObstacleType
-        bne CopyKind
-        ldy #23
-CopyKind:
-        ldx #11
-        jsr CopyBitmap
-ShiftRows:                      ; shift the 12 rows by XStart columns
-        ldx XStart
-        beq Shifted
-        ldx #>LsrChain
-        stx XStart+1
-        lda ScreenX
-        beq ShiftLeft
-        lda #<(LsrChain+7)
-        bne ShiftEntry          ; always
-ShiftLeft:
-        lda #<(AslChain+7)
-ShiftEntry:
-        sec
-        sbc XStart              ; enter the chain so that X shifts run
-        sta XStart
-        ldx #11
-ShiftRow:
-        lda Rows,x
-        jmp (XStart)
-LsrChain:
-        lsr
-        lsr
-        lsr
-        lsr
-        lsr
-        lsr
-        lsr
-        jmp ShiftStore
-AslChain:
-        asl
-        asl
-        asl
-        asl
-        asl
-        asl
-        asl
-ShiftStore:
-        sta Rows,x
-        dex
-        bpl ShiftRow
-        IF >LsrChain != >(AslChain+7)
-          ERR
-        ENDIF
-Shifted:
-        rts
-CopyBitmap:                     ; X = last row, Y = its offset from RampBitmap
-        lda RampBitmap,y
+        ldy #9                  ; HoleBitmap rows 0..9 (the last two are empty)
+        ldx #9
+CopyBitmap:                     ; X = last row, Y = its offset from HoleBitmap
+        lda HoleBitmap,y
         sta Rows,x
         dey
         dex
         bpl CopyBitmap
         rts
-TopOffsets:
-        .byte 22,10
 P1Colors:
         .byte $00,$0e            ; black hole, white fence
         .byte $1e,$ae            ; gold 40, cyan 100 coin
-RampBitmap:                     ; low white fence: two posts, two slanted rails (D07-20)
-        .byte %11000000,%11000000,%11110000,%11111100,%11001111,%11000011
-        .byte %11000011,%11110011,%11111111,%11001111,%11000011,%00000011
 HoleBitmap:                     ; flat filled ellipse, 8 lines inside the 12-line box (D08-09)
         .byte %00000000,%00000000,%00111100,%01111110,%11111111,%11111111
         .byte %11111111,%11111111,%01111110,%00111100,%00000000,%00000000
@@ -1440,8 +1408,13 @@ World:
         clc
         adc WorldStep
         sta WorldGap
-        lda Tier                ; D10-01: the gap shrinks 8 px per day class:
-        asl                     ; 32, 24, 16, 8, 0 for days 1..5 and later
+        lda Tier                ; D10-01: days 1 and 2 keep 32 px, then 8 px less
+        sec                     ; per day class: 32, 32, 24, 16, 8 (day 5 on)
+        sbc #1
+        bcs GapTier
+        lda #0
+GapTier:
+        asl
         asl
         asl
         clc
@@ -1568,18 +1541,19 @@ CheckHalves:
         bne CheckVertical
         rts
 CheckVertical:
-        ldx ObstacleType
+        lda ObstacleType
+        bne VerticalOverlap     ; D10-05: the barricade column ignores the lane
         lda OldY
         sec
         sbc ObstacleY
         clc
-        adc YBiases,x
+        adc #1
         sta YStart
         lda PlayerY
         sec
         sbc ObstacleY
         clc
-        adc YBiases,x
+        adc #1
         sta YFinish
         cmp #BoxHeight
         bcc VerticalOverlap

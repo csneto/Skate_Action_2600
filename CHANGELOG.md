@@ -1,10 +1,12 @@
 # Changelog
 
 ## Balanceamento (owner request 20/12/2026), step09 in place
-- D10-01: the gap before the next obstacle shrinks 8 px per day class (32, 24, 16, 8, 0 for days 1..5 and later).
+- D10-01: the gap before the next obstacle stays 32 px on days 1 and 2, then shrinks 8 px per day class (24, 16, 8 from day 5 on).
+- D10-05: the barricade is now a white column on the TIA ball across the whole street, so it must be jumped (no dodging by lane). The hole stays a P1 sprite. Collision ignores the lane for barricades. The coin no longer alternates with a barricade. Barricade and hole are no longer clipped at the screen edges (they stay whole at X 0 or 152). The old fence sprite and the shift chain were removed; the idle line 101 now positions the ball.
 - D10-03: the sun now sets over 27 two-line steps and is out of sight only at time 0 (before: hidden about 8-10 s early).
 - D10-04: the time alert starts with 10 s left (was 5).
-- D10-02: sidewalk height unchanged: the changes cost 8 ROM bytes and 24 remain free. ROM `b02edf97e52c…`.
+- D10-02: sidewalk height unchanged: 24 ROM bytes remain free after all changes. ROM `163c58319051…`. Prepare margin in VBLANK rose to 30.5% (no more shifting); overscan 8.0%.
+- D10-06: copies of the column (missile NUSIZ) were evaluated and not done: they need their own positioning line and per-copy collision, which does not fit in the free bytes.
 
 ## Etapa 09 — abertura e som
 - New target `step09`. ROM space recovered with identical behaviour (PR 1).

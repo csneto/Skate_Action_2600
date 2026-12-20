@@ -100,18 +100,76 @@ def title_cases():
                 [at(8), dict(frame=14, pc=pc, lines=262), at(40), dict(frame=46, pc=pc, lines=262)])
 
 
+_plain_session = h.session
+_RETIRED = ("risk-", "dodge")     # D10-05: the barricade is a column now, no dodging
+
+
+def _session(name, *args, **kwargs):
+    if name.startswith(_RETIRED):
+        return None
+    return _plain_session(name, *args, **kwargs)
+
+
+def ramp_cases():
+    """The step05 barricade cases that still apply (X and jump), plus any lane (D10-05)."""
+    for y in (82, 83, 96, 97):
+        session(f"ramp-y{y}", fixture(y=y, o=106) + check(1, FallLeft=15))
+    for o, hit in ((107, False), (106, True), (95, True), (94, False)):
+        session(f"ramp-x{o}", fixture(o=o) + check(1, FallLeft=15 if hit else 0))
+    for age, z, hit in ((0, 0, False), (3, 2, False), (12, 10, False), (33, 1, True)):
+        session(f"ramp-age{age}", fixture(o=106, JumpAge=age, PlayerZ=z) +
+                check(1, FallLeft=15 if hit else 0))
+    session("ramp-held-ground", fixture(o=106, FireHeld=128) + ["joy0Fire #0"] +
+            check(1, FallLeft=15, JumpAge=34))
+    session("ramp-start-jump", fixture(o=106) + ["joy0Fire #0"] +
+            check(1, FallLeft=0, JumpAge=0, PlayerZ=0))
+    session("ramp-cross", fixture(o=122) + ["joy0Fire #0", at(11), "joy0Right #0"] +
+            check(14, PlayerZ=10, FallLeft=0, PassState=1) +
+            check(20, PlayerZ=10, FallLeft=0, Crossings=1) + check(21, Crossings=1))
+    session("jump-duration", START + ["joy0Fire #0"] + check(1, JumpAge=0) +
+            check(13, PlayerZ=10) + check(22, PlayerZ=10) + check(23, PlayerZ=9) +
+            check(34, PlayerZ=1) + check(35, JumpAge=34, PlayerZ=0, CurrentPose=0) +
+            check(36, JumpAge=34))
+
+
+def column_cases():
+    """D10-05: the barricade is a column on the ball: any lane hits, X is clamped,
+    ENABL follows the barricade and P1 stays free for the coin."""
+    for y in (72, 82, 96, 97, 144):
+        session(f"column-risk-{y}", fixture(y=y) + check(14, Active=1, ObstacleX=106) +
+                check(15, Active=1, FallLeft=15))
+    for name, start, x in (("center", 121, 121), ("right", 159, 152), ("left", 251, 0)):
+        session(f"column-{name}", fixture(o=start) + check(1, Active=1, P1Top=0))
+        data = h.ram_of((h.BASE / f"column-{name}" / "state" / f"{h.ROM.stem}.st0").read_bytes())
+        rows = data[h.SYM["Rows"] - 128:h.SYM["Rows"] - 128 + 12]
+        if (rows[10], rows[11]) != (x, 2) or any(rows[:10]):
+            raise AssertionError((name, list(rows)))
+        h.RESULTS.append(dict(session=f"column-{name}", rows=list(rows)))
+    session("column-hole-off", fixture(o=121, kind=0) + check(1, Active=1, P1Top=118))
+    data = h.ram_of((h.BASE / "column-hole-off" / "state" / f"{h.ROM.stem}.st0").read_bytes())
+    rows = data[h.SYM["Rows"] - 128:h.SYM["Rows"] - 128 + 12]
+    if (rows[10], rows[11]) != (0, 0) or not any(rows[:10]):
+        raise AssertionError(("hole", list(rows)))
+    # The coin is not shown in turns with a barricade: always P1Kind coin.
+    session("column-coin", fixture(o=125, CoinActive=1, CoinX=50, CoinY=136) +
+            check(2, P1Kind=2) + check(3, P1Kind=2))
+
+
 def inherited():
+    h.session = _session
     s6.lives_cases = lives_cases
     s6.random_start_cases = random_start_cases
     h.jump_cases()
     h.contact_cases()
-    h.ramp_cases()
+    ramp_cases()
     h.timing()
     s6.lives_cases()
     s6.score_cases()
     s6.coin_cases()
     s6.random_start_cases()
     s6.timing_cases()
+    h.session = _plain_session
+    column_cases()
 
 
 def ram(name, slot, symbol, size=1):
@@ -158,7 +216,7 @@ def step_cases():
         session(f"fast-edge-{o}", clocks(100, Active=1, ObstacleX=o, ObstacleY=96, ObstacleType=1,
                                          PlayerY=96) + h.poke(PixAcc=2) +
                 check(1, ObstacleX=o - 2, WorldStep=2, FallLeft=15 if hit else 0))
-    for y, hit in ((82, False), (83, True), (96, True), (97, False)):
+    for y, hit in ((82, True), (83, True), (96, True), (97, True)):     # D10-05: any lane
         session(f"fast-y{y}", clocks(100, Active=1, ObstacleX=107, ObstacleY=96, ObstacleType=1,
                                      PlayerY=y) + h.poke(PixAcc=2) + check(1, FallLeft=15 if hit else 0))
     # Every phase of both fast and medium speed: a grounded skater is hit exactly once,
@@ -297,12 +355,10 @@ def day_cases():
             check(60, GameState=1) + [FIRE] +
             check(61, GameState=3, Day=1, Lives=3, Tier=0, TimeLeft=0x60))
     expect("over-new-game", 1, "Score", 0x00, 0x00, 0x00)
-    # D10-01: the spawn gap shrinks 8 px per day class (1 px a frame in the slow zone).
-    for tier, frames in ((1, 24), (2, 16), (3, 8)):
+    # D10-01: the spawn gap stays 32 px on days 1 and 2, then shrinks 8 px per day class (1 px a frame in the slow zone).
+    for tier, frames in ((1, 32), (2, 24), (3, 16), (4, 8)):
         session(f"gap-tier{tier}", clocks(10, Tier=tier, Active=0, WorldGap=0) +
                 check(frames - 1, Active=0) + check(frames, Active=1, ObstacleX=159))
-    session("gap-tier4", clocks(10, Day=0x10, Tier=4, Active=0, WorldGap=0) +
-            check(1, Active=1, ObstacleX=159))
     # The cloud drift (one row per frame) must not disturb the road phase.
     for tick in (31, 0, 1, 2, 3):
         name = f"road-phase-{tick}"
