@@ -123,4 +123,8 @@ Vale esta seção. PRs #19 (dias, bônus, céu) e #20 (casa, montanhas, chegada)
 
 ## Etapa 09 — fechamento (19/12/2026)
 
-Vale esta seção. PRs #21 (espaço na ROM), #22 (som e correção do RESET) e #23 (título, telas, melodias e grama) integrados com autorização do proprietário. [Matriz C09](docs/ETAPA_09_MATRIZ.md), [relatório](docs/TEST_REPORT_ETAPA_09.md) e [prompt da Etapa 10](docs/PROMPT_ETAPA_10.md). ROM `step09` `21b7136c20f1…`, RAM 112/128, 32 bytes de ROM livres. Etapa 10 não iniciada.
+Vale esta seção. PRs #21 (espaço na ROM), #22 (som e correção do RESET) e #23 (título, telas, melodias e grama) integrados com autorização do proprietário. [Matriz C09](docs/ETAPA_09_MATRIZ.md), [relatório](docs/TEST_REPORT_ETAPA_09.md) e [prompt da Etapa 10](docs/PROMPT_ETAPA_10.md). ROM `step09` `21b7136c20f1…`, RAM 112/128, 32 bytes de ROM livres. Etapa 10 não iniciada. Balanceamento pedido em 20/12/2026 (obstáculos por dia, sol, alarme de 10 s): ver CHANGELOG; ROM `step09` passa a `a049db8fc0db…`, 24 bytes livres; a barricade virou uma coluna (Ball) de ponta a ponta da rua (D10-05).
+
+
+## Etapas 10 a 12 e 14 (20/12/2026)
+Vale esta seção. PR #24 integrado (balanceamento pedido pelo proprietário: barricada em coluna preta na rua inteira, intervalo por dia, sol e alarme). ROM `step09` `a049db8fc0db…`, 24 bytes de ROM livres, RAM 112/128. [Matriz C10](docs/ETAPA_10_MATRIZ.md) e [relatório](docs/TEST_REPORT_ETAPA_10.md): testes longos de 10.000 quadros por cenário e 30 minutos passaram no interpretador. Pendente: Etapa 13 (hardware real), que exige um Atari 2600 NTSC.

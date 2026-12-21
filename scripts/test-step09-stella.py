@@ -85,7 +85,7 @@ def title_cases():
     """09: power on at the title (C09-03/04). Uses the start without the poke."""
     boot = s6.START = TITLE_START
     session("title-idle", boot + check(120, GameState=3, PlayerX=16, Active=0, RoadPos=0,
-                                       TimeLeft=0x60, SunPos=15, JumpAge=34, Sound=0))
+                                       TimeLeft=0x60, SunPos=27, JumpAge=34, Sound=0))
     session("title-start", boot + check(3, GameState=3) + [FIRE] +
             check(4, GameState=0, JumpAge=34) + check(30, GameState=0, JumpAge=34) +
             [RELEASE, at(31), FIRE] + check(32, JumpAge=0))
@@ -100,18 +100,76 @@ def title_cases():
                 [at(8), dict(frame=14, pc=pc, lines=262), at(40), dict(frame=46, pc=pc, lines=262)])
 
 
+_plain_session = h.session
+_RETIRED = ("risk-", "dodge")     # D10-05: the barricade is a column now, no dodging
+
+
+def _session(name, *args, **kwargs):
+    if name.startswith(_RETIRED):
+        return None
+    return _plain_session(name, *args, **kwargs)
+
+
+def ramp_cases():
+    """The step05 barricade cases that still apply (X and jump), plus any lane (D10-05)."""
+    for y in (82, 83, 96, 97):
+        session(f"ramp-y{y}", fixture(y=y, o=106) + check(1, FallLeft=15))
+    for o, hit in ((107, False), (106, True), (95, True), (94, False)):
+        session(f"ramp-x{o}", fixture(o=o) + check(1, FallLeft=15 if hit else 0))
+    for age, z, hit in ((0, 0, False), (3, 2, False), (12, 10, False), (33, 1, True)):
+        session(f"ramp-age{age}", fixture(o=106, JumpAge=age, PlayerZ=z) +
+                check(1, FallLeft=15 if hit else 0))
+    session("ramp-held-ground", fixture(o=106, FireHeld=128) + ["joy0Fire #0"] +
+            check(1, FallLeft=15, JumpAge=34))
+    session("ramp-start-jump", fixture(o=106) + ["joy0Fire #0"] +
+            check(1, FallLeft=0, JumpAge=0, PlayerZ=0))
+    session("ramp-cross", fixture(o=122) + ["joy0Fire #0", at(11), "joy0Right #0"] +
+            check(14, PlayerZ=10, FallLeft=0, PassState=1) +
+            check(20, PlayerZ=10, FallLeft=0, Crossings=1) + check(21, Crossings=1))
+    session("jump-duration", START + ["joy0Fire #0"] + check(1, JumpAge=0) +
+            check(13, PlayerZ=10) + check(22, PlayerZ=10) + check(23, PlayerZ=9) +
+            check(34, PlayerZ=1) + check(35, JumpAge=34, PlayerZ=0, CurrentPose=0) +
+            check(36, JumpAge=34))
+
+
+def column_cases():
+    """D10-05: the barricade is a column on the ball: any lane hits, X is clamped,
+    ENABL follows the barricade and P1 stays free for the coin."""
+    for y in (72, 82, 96, 97, 144):
+        session(f"column-risk-{y}", fixture(y=y) + check(14, Active=1, ObstacleX=106) +
+                check(15, Active=1, FallLeft=15))
+    for name, start, x in (("center", 121, 121), ("right", 159, 152), ("left", 251, 0)):
+        session(f"column-{name}", fixture(o=start) + check(1, Active=1, P1Top=127))
+        data = h.ram_of((h.BASE / f"column-{name}" / "state" / f"{h.ROM.stem}.st0").read_bytes())
+        rows = data[h.SYM["Rows"] - 128:h.SYM["Rows"] - 128 + 12]
+        if (rows[10], rows[11]) != (x, 2) or list(rows[:10]) != [255] * 4 + [0] * 6:   # D10-07 stripe
+            raise AssertionError((name, list(rows)))
+        h.RESULTS.append(dict(session=f"column-{name}", rows=list(rows)))
+    session("column-hole-off", fixture(o=121, kind=0) + check(1, Active=1, P1Top=118))
+    data = h.ram_of((h.BASE / "column-hole-off" / "state" / f"{h.ROM.stem}.st0").read_bytes())
+    rows = data[h.SYM["Rows"] - 128:h.SYM["Rows"] - 128 + 12]
+    if (rows[10], rows[11]) != (0, 0) or not any(rows[:10]):
+        raise AssertionError(("hole", list(rows)))
+    # The coin is not shown in turns with a barricade: always P1Kind coin.
+    session("column-coin", fixture(o=125, CoinActive=1, CoinX=50, CoinY=136) +
+            check(2, P1Kind=2) + check(3, P1Kind=2))
+
+
 def inherited():
+    h.session = _session
     s6.lives_cases = lives_cases
     s6.random_start_cases = random_start_cases
     h.jump_cases()
     h.contact_cases()
-    h.ramp_cases()
+    ramp_cases()
     h.timing()
     s6.lives_cases()
     s6.score_cases()
     s6.coin_cases()
     s6.random_start_cases()
     s6.timing_cases()
+    h.session = _plain_session
+    column_cases()
 
 
 def ram(name, slot, symbol, size=1):
@@ -158,7 +216,7 @@ def step_cases():
         session(f"fast-edge-{o}", clocks(100, Active=1, ObstacleX=o, ObstacleY=96, ObstacleType=1,
                                          PlayerY=96) + h.poke(PixAcc=2) +
                 check(1, ObstacleX=o - 2, WorldStep=2, FallLeft=15 if hit else 0))
-    for y, hit in ((82, False), (83, True), (96, True), (97, False)):
+    for y, hit in ((82, True), (83, True), (96, True), (97, True)):     # D10-05: any lane
         session(f"fast-y{y}", clocks(100, Active=1, ObstacleX=107, ObstacleY=96, ObstacleType=1,
                                      PlayerY=y) + h.poke(PixAcc=2) + check(1, FallLeft=15 if hit else 0))
     # Every phase of both fast and medium speed: a grounded skater is hit exactly once,
@@ -254,7 +312,7 @@ def hud_cases():
 
 def scenery_cases():
     """Sun position per time left (D07-12) and road scroll (D07-10)."""
-    for pos, top in ((15, 35), (11, 51), (7, 67), (3, 83), (0, 95)):
+    for pos, top in ((27, 35), (20, 49), (13, 63), (6, 77), (1, 87), (0, 89)):
         session(f"sun-{pos}", clocks(10, SunPos=pos, GameState=1) + check(3, SunTop=top))
     session("road", clocks(10, RoadPos=0, Active=0) + check(10, RoadPos=10) +
             h.poke(PlayerX=100, PixAcc=0) + check(18, RoadPos=21) +
@@ -274,7 +332,7 @@ def next_day(name, day, time, tier, **keep):
     """Arrive with `day` in progress and start the following one with FIRE."""
     session(name, clocks(10, distance=(0x00, 0x01), Day=day, Lives=4, Seed=0x33, CoinSeed=0x44) +
             check(70, GameState=2, Lives=4) + [FIRE] +
-            check(71, GameState=0, Lives=4, Tier=tier, TimeLeft=time, SunPos=15,
+            check(71, GameState=0, Lives=4, Tier=tier, TimeLeft=time, SunPos=27,
                   Seed=0x33, CoinSeed=0x44, PlayerX=16, PlayerY=96, Active=0, CoinActive=0, **keep))
     expect(name, 1, "Distance", 0x10, 0x00)
     expect(name, 1, "Score", 0x00, 0x08, 0x00)
@@ -297,9 +355,10 @@ def day_cases():
             check(60, GameState=1) + [FIRE] +
             check(61, GameState=3, Day=1, Lives=3, Tier=0, TimeLeft=0x60))
     expect("over-new-game", 1, "Score", 0x00, 0x00, 0x00)
-    # Obstacle spacing is the same every day: only the clock gets shorter.
-    session("gap-day10", clocks(10, Day=0x10, Tier=4, Active=0, WorldGap=0) +
-            check(31, Active=0) + check(32, Active=1, ObstacleX=159))
+    # D10-01: the spawn gap stays 32 px on days 1 and 2, then shrinks 8 px per day class (1 px a frame in the slow zone).
+    for tier, frames in ((1, 32), (2, 24), (3, 16), (4, 8)):
+        session(f"gap-tier{tier}", clocks(10, Tier=tier, Active=0, WorldGap=0) +
+                check(frames - 1, Active=0) + check(frames, Active=1, ObstacleX=159))
     # The cloud drift (one row per frame) must not disturb the road phase.
     for tick in (31, 0, 1, 2, 3):
         name = f"road-phase-{tick}"
@@ -309,11 +368,11 @@ def day_cases():
         if data[h.SYM["Temp"] - 128] != 3:
             raise AssertionError((name, data[h.SYM["Temp"] - 128]))
         h.RESULTS.append(dict(session=name, road=3))
-    # The sun follows the share of the day left (15 positions per day).
+    # The sun follows the share of the day left (27 positions per day).
     for tier, seconds, day_time in ((0, 1, 60), (0, 30, 60), (4, 1, 40), (4, 8, 40), (4, 40, 40)):
         bcd = day_time // 10 * 16
-        session(f"sun-day-{day_time}-{seconds}", clocks(10, time=bcd, Tier=tier, SunPos=15, SunRem=0) +
-                one_second(seconds) + [dict(SunPos=(day_time - seconds) * 15 // day_time)])
+        session(f"sun-day-{day_time}-{seconds}", clocks(10, time=bcd, Tier=tier, SunPos=27, SunRem=0) +
+                one_second(seconds) + [dict(SunPos=(day_time - seconds) * 27 // day_time)])
     # Sky phase (X at SkyState): more than 75, 50 and 25 percent of the day.
     for tier, limits in ((0, (0x46, 0x31, 0x16)), (1, (0x42, 0x28, 0x14)), (2, (0x38, 0x26, 0x13)),
                          (3, (0x34, 0x23, 0x12)), (4, (0x31, 0x21, 0x11))):

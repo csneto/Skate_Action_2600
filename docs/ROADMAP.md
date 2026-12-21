@@ -15,11 +15,11 @@ Updated 2026-12-07 for agent transfer. Current stage numbering follows actual Gi
 | 07 | COMPLETED (PRs #14–#17 plus closure; see ETAPA_07_MATRIZ, ROM reserve pending) | World speed, distance, scrolling road/PF, solar cycle and time, original-like scenery, "$" coin |
 | 08 | COMPLETED (PRs #19–#20; see ETAPA_08_MATRIZ, ROM reserve pending) | House/arrival, mountains, day transitions, shorter days, game-over conditions |
 | 09 | COMPLETED (PRs #21–#23; see ETAPA_09_MATRIZ) | Title/intro, reset/start flow, audio; retain gameplay performance |
-| 10 | PENDING | Integration, optimization, MVP criteria, long-run emulation tests |
-| 11 | PENDING (proposed split of final validation) | Playtesting, balance, usability, edge cases; owner approves changes |
-| 12 | PENDING (proposed) | Release candidate, repeat complete tests and audit ROM/RAM/stack/cycles |
+| 10 | COMPLETED (PR #24; see ETAPA_10_MATRIZ) | Integration, balance, long-run emulation tests (10,000 frames x 7 and 30 min) |
+| 11 | DONE with Stage 10 (owner-led balance in PR #24) | Playtesting, balance, usability, edge cases; owner approves changes |
+| 12 | DONE: release candidate tag after merge | Release candidate, repeat complete tests and audit ROM/RAM/stack/cycles |
 | 13 | PENDING | Physical Atari 2600 hardware validation (historical Stage 13 reference); document platform and observed differences |
-| 14 | PENDING (proposed) | Final release and archive, reproducible tagged build, documentation and owner sign-off |
+| 14 | DONE except physical sign-off (Stage 13) | Final release and archive, reproducible tagged build, documentation and owner sign-off |
 
 ## Stage-by-stage instructions
 ### 06 — Coins, collection, score, lives, HUD

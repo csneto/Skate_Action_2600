@@ -8,7 +8,7 @@ $expected = @{
     step06 = '6dec2e46c3ec0d36ee3b862502dfdd58ec78b31005ebb9f1425f247111f89151'
     step07 = '30fa0e67e1bc34b8d6499aa92e6a5dcbad39a9c5cccff343dcd2f34ea0c5b076'
     step08 = 'f125b7e4eececed437c633af10a9a10a1de437c9facfe410fb59c553d071bfde'
-    step09 = '21b7136c20f1d5f37f97b80b042cc251184973ee3eacb6e7edeedfecd47772b7'
+    step09 = 'a049db8fc0db71b5873d0528b5ae2e637b97cdbe127abef8bfbb4422154a82d1'
 }
 foreach ($target in 'diagnostic','step03','step04','step05','step06','step07','step08','step09') {
     $dir = if ($target -eq 'diagnostic') { 'build' } else { "build/$target" }

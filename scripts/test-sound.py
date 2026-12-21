@@ -4,7 +4,7 @@
     python scripts/test-sound.py [build/step09/step09.bin build/step09/step09.sym]
 
 Records the audio registers at the end of every frame and checks each effect
-(tone, length, pitch), the priorities, the 5-second alert and silence after
+(tone, length, pitch), the priorities, the 10-second alert and silence after
 RESET and a new day. It checks the register values, not how they sound.
 """
 import importlib.util
@@ -122,12 +122,12 @@ tones = [f[0] for f in over[1:] if f[2]]
 check("last life: crash (until the fall ends) then GAME OVER", tones, [8] * 15 + [6] * 31)
 
 check("GAME OVER by nightfall: no tune", bursts(run(120, {"TimeLeft": 1, "SecFrames": 30}), 3)[1:], [])
-# Alert: one beep as each of the last five seconds starts, none at 6 or 0.
-out = run(460, {"TimeLeft": 7, "SecFrames": 0, "WorldGap": 0, "Active": 0, "Protection": 255})
+# Alert: one beep as each of the last ten seconds starts, none at 11 or 0.
+out = run(760, {"TimeLeft": 0x12, "SecFrames": 0, "WorldGap": 0, "Active": 0, "Protection": 255})
 beeps = bursts(out, 3)
-check("alert: five beeps", [length for _, length in beeps], [8] * 5)
-check("alert: one a second", [b[0] - a[0] for a, b in zip(beeps, beeps[1:])], [60] * 4)
-check("alert: first at 5 s", beeps[0][0] in (123, 124, 125), True)
+check("alert: ten beeps", [length for _, length in beeps], [8] * 10)
+check("alert: one a second", [b[0] - a[0] for a, b in zip(beeps, beeps[1:])], [60] * 9)
+check("alert: first at 10 s", beeps[0][0] in (123, 124, 125), True)
 # A crash mutes the alert while it plays.
 out = run(40, dict(fence, TimeLeft=6, SecFrames=58))
 crash = [n for n in range(1, len(out)) if out[n][2] and out[n][0] == 8]
