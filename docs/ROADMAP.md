@@ -18,8 +18,8 @@ Updated 2026-12-07 for agent transfer. Current stage numbering follows actual Gi
 | 10 | COMPLETED (PR #24; see ETAPA_10_MATRIZ) | Integration, balance, long-run emulation tests (10,000 frames x 7 and 30 min) |
 | 11 | DONE with Stage 10 (owner-led balance in PR #24) | Playtesting, balance, usability, edge cases; owner approves changes |
 | 12 | DONE: release candidate tag after merge | Release candidate, repeat complete tests and audit ROM/RAM/stack/cycles |
-| 13 | PARTIAL (2026-12-23) | Physical Atari 2600 hardware validation (historical Stage 13 reference); document platform and observed differences. Booted and played on a Brazilian PAL-M console via Harmony; sound, FIRE and gameplay OK; day transitions and a long session OK (7 days played in a row, untimed); game starts with both FIRE and the console start/RESET switch |
-| 14 | DONE except physical sign-off (Stage 13) | Final release and archive, reproducible tagged build, documentation and owner sign-off |
+| 13 | DONE (owner accepted the PAL-M test, 2026-12-23) | Physical Atari 2600 hardware validation (historical Stage 13 reference); document platform and observed differences. Booted and played on a Brazilian PAL-M console via Harmony; sound, FIRE and gameplay OK; day transitions and a long session OK (7 days played in a row, untimed); game starts with both FIRE and the console start/RESET switch |
+| 14 | DONE (v1.0.0, owner sign-off 2026-12-23) | Final release and archive, reproducible tagged build, documentation and owner sign-off |
 
 ## Stage-by-stage instructions
 ### 06 — Coins, collection, score, lives, HUD
@@ -53,3 +53,6 @@ Resolve or explicitly accept remaining defects; publish release/tag and reproduc
 
 ## Common gate for every future stage
 Plan first; stable decision IDs + traceability + measurable acceptance matrix; get approval; feature branch; preserve previous accepted ROMs and hashes; implement only stage scope; double builds and CI plus directed Stella controls/negative timing; review and fix blockers; record evidence and deferred items; PR and explicit merge authorization; post-merge CI, local sync, updated docs and prompt for next stage. Do not automatically begin next stage. See AGENTS.md.
+
+
+Project closed on 2026-12-23: the owner accepted the physical test on a Brazilian PAL-M console as sufficient for Stage 13 and signed off ROM v1.0.0 (`a049db8fc0db…`). A test on an NTSC console was not done and was not required by the owner.
