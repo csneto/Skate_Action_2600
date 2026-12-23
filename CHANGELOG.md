@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.0.0 — encerramento (23/12/2026)
+- Etapa 13 aceita pelo proprietário com o teste em Atari 2600 PAL-M (Harmony, TV Philips): som, controle, jogabilidade, 7 dias e início com FIRE e com a chave de início passaram. Sem mudança de ROM (`a049db8fc0db…`).
+
 ## Balanceamento (owner request 20/12/2026), step09 in place
 - D10-01: the gap before the next obstacle stays 32 px on days 1 and 2, then shrinks 8 px per day class (24, 16, 8 from day 5 on).
 - D10-05: the barricade is now a black column (a ditch) on the TIA ball across the whole street, so it must be jumped (no dodging by lane). The hole stays a P1 sprite. Collision ignores the lane for barricades. The coin no longer alternates with a barricade. Barricade and hole are no longer clipped at the screen edges (they stay whole at X 0 or 152). The old fence sprite and the shift chain were removed; the idle line 101 now positions the ball.
