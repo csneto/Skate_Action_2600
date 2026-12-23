@@ -152,6 +152,8 @@ Onde ler: [roadmap](ROADMAP.md).
 ### Etapa 14: v1.0.0
 Release publicada com a ROM de 4096 bytes e o arquivo de somas de verificação. SHA-256 da ROM: `a049db8fc0db71b5873d0528b5ae2e637b97cdbe127abef8bfbb4422154a82d1`. O projeto foi encerrado em 23/12/2026 com a aprovação do dono.
 
+**O resultado em vídeo.** Uma partida jogada pelo autor na v1.0.0 (1 min 24 s): [assistir no YouTube](https://youtu.be/bihKD9Jon7k).
+
 ## 5. Lições que ficaram
 
 - **Medir antes de afirmar.** Cada etapa deixou números (ciclos, bytes, quadros) e uma lista do que não foi verificado.

@@ -2,6 +2,11 @@
 
 Port do jogo ASCII em C++ Skate Action (2011) para o Atari 2600, concluído na v1.0.0. Para a história e todas as fases do projeto, leia [docs/FASES_DO_PROJETO.md](docs/FASES_DO_PROJETO.md).
 
+## Veja o jogo rodando
+
+Partida jogada na v1.0.0, com 1 min 24 s: [assistir no YouTube](https://youtu.be/bihKD9Jon7k).
+
+
 ## Build local
 
 Na raiz do repositório:
