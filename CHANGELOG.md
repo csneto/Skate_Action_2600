@@ -1,5 +1,8 @@
 # Changelog
 
+## Código comentado (23/12/2026)
+- `src/step09_intro_sound.asm` ganhou comentários didáticos em português (visão geral do hardware e do jogo, kernel linha a linha, regras, tabelas). Só comentários: a ROM continua `a049db8fc0db…`, e o código sem comentários foi comparado com o da v1.0.0.
+
 ## v1.0.0 — encerramento (23/12/2026)
 - Etapa 13 aceita pelo proprietário com o teste em Atari 2600 PAL-M (Harmony, TV Philips): som, controle, jogabilidade, 7 dias e início com FIRE e com a chave de início passaram. Sem mudança de ROM (`a049db8fc0db…`).
 
