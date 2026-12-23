@@ -18,7 +18,7 @@ Updated 2026-12-07 for agent transfer. Current stage numbering follows actual Gi
 | 10 | COMPLETED (PR #24; see ETAPA_10_MATRIZ) | Integration, balance, long-run emulation tests (10,000 frames x 7 and 30 min) |
 | 11 | DONE with Stage 10 (owner-led balance in PR #24) | Playtesting, balance, usability, edge cases; owner approves changes |
 | 12 | DONE: release candidate tag after merge | Release candidate, repeat complete tests and audit ROM/RAM/stack/cycles |
-| 13 | PENDING | Physical Atari 2600 hardware validation (historical Stage 13 reference); document platform and observed differences |
+| 13 | PARTIAL (2026-12-23) | Physical Atari 2600 hardware validation (historical Stage 13 reference); document platform and observed differences. Booted and played on a Brazilian PAL-M console via Harmony; sound, FIRE and gameplay OK; RESET, long play and day transitions not verified |
 | 14 | DONE except physical sign-off (Stage 13) | Final release and archive, reproducible tagged build, documentation and owner sign-off |
 
 ## Stage-by-stage instructions
@@ -45,6 +45,8 @@ Freeze approved features; review source/license/provenance, clean checkout/build
 
 ### 13 — Physical hardware
 Use actual NTSC Atari 2600 and compatible cartridge/test hardware if available and owner-authorized. Validate boot/reset, joystick/FIRE, timing/display, sprite artifacts, audio, long play and day transitions. Record hardware/revision, ROM SHA, observations and any differences; lack of hardware remains a blocker for physical sign-off, not a fabricated pass.
+
+Record of 2026-12-23 (owner report): ROM v1.0.0 (`a049db8fc0db…`) ran on a Brazilian PAL-M Atari 2600 with a Harmony cartridge and a Philips TV. Sound, joystick/FIRE and gameplay were normal. Colours appeared hue-shifted, as did commercial NTSC cartridges on the same console, and the owner corrected them on the console, with no ROM change. Not verified on hardware: RESET, long play, day transitions. The console is PAL-M rather than NTSC, so full physical sign-off stays pending.
 
 ### 14 — Final release (proposed)
 Resolve or explicitly accept remaining defects; publish release/tag and reproducible BIN plus checksums, source and instructions in private repo as authorized. Archive final decision log, matrix, test evidence, known limitations, credits and licensing decision. Do not redistribute original executables or third-party tools without review.
