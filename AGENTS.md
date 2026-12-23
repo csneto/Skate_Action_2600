@@ -1,6 +1,6 @@
 # Instructions for agents — Skate Action 2600
 
-Start here on every new agent/session. Project owner: Carlos Silva Neto. Private repository: csneto/Skate_Action_2600. Goal: port the author's 2011 ASCII C++ Skate Action v1.7 to the original Atari 2600, not a remake for a modern platform.
+Start here on every new agent/session. Project owner: Carlos Silva Neto. Repository: csneto/Skate_Action_2600 (private until the project closed; the owner asked on 2026-12-23 to make it public, see the guide to all phases in docs/FASES_DO_PROJETO.md). Goal: port the author's 2011 ASCII C++ Skate Action v1.7 to the original Atari 2600, not a remake for a modern platform.
 
 ## Read before coding
 1. [PROJECT_STATE.md](PROJECT_STATE.md) and [CURRENT_TASK.md](CURRENT_TASK.md): actual integration state.
@@ -19,7 +19,7 @@ Precedence: explicit subsequent owner decisions > accepted current stage reports
 - One stage at a time: plan and decisions for owner review; only implement after explicit approval. Create feature branch, keep previous targets, add explicit build/run/debug targets, matrix and test report. Conventional Commits, PR, review and explicit merge authorization; confirm post-merge CI, sync local main, update state/changelog and write next-stage prompt. Do not auto-start the next stage.
 - Never claim tests, physical hardware compatibility, merge or local sync without evidence. Record failures and deferred criteria, not just passing tests. Preserve accepted gameplay unless owner approves changes. Do not silently expand cartridge size, change TV standard or modify scope.
 - Use 300 consecutive frames per directed timing scenario for current incremental acceptance, with stepWhile and negative control; final MVP stability target remains 10,000 frames per scenario and 30 minutes continuous (subject to original archive reconciliation). Keep 16 bytes stack reserved and seek ~10% ROM/CPU headroom. Distinguish kernel from full VBLANK budget.
-- No credentials, tools, generated build directories, or executable originals committed by default. Historical originals may be archived separately once accessible and checked. Keep repo private.
+- No credentials, tools, generated build directories, or executable originals committed by default. Historical originals may be archived separately once accessible and checked. The repository visibility is the owner's decision (private during development, public after the owner's request of 2026-12-23).
 
 - Test scope (owner request, 2026-12-18): during intermediate work and PRs run only a few quick, basic checks (build, hashes, audit and a few directed cases); leave the complete battery for the final version. This overrides the per-PR full runs described above.
 

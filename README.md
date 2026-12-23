@@ -1,6 +1,6 @@
 # Skate Action 2600
 
-Fundação técnica do port Atari 2600. As ROMs incluem diagnóstico, fundação gráfica, movimentação e, na Etapa 05, salto, obstáculos, colisão e recuperação. Placar e áudio permanecem fora do escopo atual.
+Port do jogo ASCII em C++ Skate Action (2011) para o Atari 2600, concluído na v1.0.0. Para a história e todas as fases do projeto, leia [docs/FASES_DO_PROJETO.md](docs/FASES_DO_PROJETO.md).
 
 ## Build local
 
